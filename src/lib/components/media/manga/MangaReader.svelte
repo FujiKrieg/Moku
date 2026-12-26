@@ -86,7 +86,7 @@
 
   const displayChapter = $derived(
     style === "longstrip" && visibleChapterId
-      ? (readerState.readerChapterList.find(c => c.id === visibleChapterId) ?? readerState.activeChapter)
+      ? (seriesState.readerChapterList.find(c => c.id === visibleChapterId) ?? readerState.activeChapter)
       : readerState.activeChapter
   );
 
@@ -101,7 +101,7 @@
 
   function chapterById(id: string) {
     const mediaId = readerState.activeManga?.id;
-    return readerState.readerChapterList.find(c => c.id === id)
+    return seriesState.readerChapterList.find(c => c.id === id)
       ?? (mediaId ? seriesState.chaptersFor(mediaId).find(c => c.id === id) : undefined)
       ?? null;
   }
@@ -150,7 +150,7 @@
   const adjacent = $derived.by(() => {
     const ref = displayChapter ?? readerState.activeChapter;
     if (!ref) return { prev: null, next: null, remaining: [] };
-    return adjacentReaderChapters(readerState.readerChapterList, ref.id);
+    return adjacentReaderChapters(seriesState.readerChapterList, ref.id);
   });
 
   const visibleChunkLastPage = $derived.by(() => {
@@ -593,7 +593,7 @@
       ? (visibleChapterId ?? readerState.activeChapter?.id)
       : readerState.activeChapter?.id;
     const chName = style === "longstrip"
-      ? (readerState.readerChapterList.find(c => c.id === chId)?.name ?? readerState.activeChapter?.name ?? "")
+      ? (seriesState.readerChapterList.find(c => c.id === chId)?.name ?? readerState.activeChapter?.name ?? "")
       : (readerState.activeChapter?.name ?? "");
 
     if (!chId || !readerState.activeManga) return;
@@ -926,7 +926,7 @@
       const chunks = pageViewRef?.getStripChunks() ?? [];
       if (!chunks.length) return;
       const lastChunk = chunks[chunks.length - 1];
-      const list = readerState.readerChapterList;
+      const list = seriesState.readerChapterList;
       const lastIdx = list.findIndex(c => c.id === lastChunk.chapterId);
       if (lastIdx < 0 || lastIdx >= list.length - 1) return;
       const next = list[lastIdx + 1];
@@ -950,7 +950,7 @@
         .then(async urls => {
           const liveChunks = pageViewRef?.getStripChunks() ?? [];
           const liveLastChunk = liveChunks[liveChunks.length - 1];
-          const liveList = readerState.readerChapterList;
+          const liveList = seriesState.readerChapterList;
           const liveLastIndex = liveList.findIndex(c => c.id === lastChunk.chapterId);
           const liveNext = liveLastIndex >= 0 ? liveList[liveLastIndex + 1] : null;
           const currentIdentity: StripAppendIdentity = {
