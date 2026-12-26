@@ -16,6 +16,12 @@
   import { t } from '#lib/i18n/index.svelte.ts'
   import { computeLibraryVirtualWindow, resolveLibraryRowPitch, shouldUpdateLibraryVirtualWindow } from '#lib/core/libraryVirtualWindow.ts'
   import { performanceNow, recordPerformanceSample } from '#lib/core/performance/performanceMetrics.ts'
+  import {
+    finishLibraryScrollCapture,
+    recordLibraryScrollEvent,
+    recordLibraryScrollFrame,
+    startLibraryScrollCapture,
+  } from '#lib/core/performance/libraryScrollDiagnostics.ts'
 
   interface Props {
     items:                  Manga[]
@@ -63,12 +69,37 @@
   let scrollDiagnosticSlowFrames = 0
   let previousTab = tab
 
+  function captureTabKind(): "library" | "downloaded" | "folder" {
+    return tab === "library" ? "library" : tab === "downloaded" ? "downloaded" : "folder"
+  }
+
+  function startScrollDiagnostics() {
+    if (scrollDiagnosticStartedAt !== null || !contentEl) return
+    const now = performanceNow()
+    scrollDiagnosticStartedAt = now
+    startLibraryScrollCapture({
+      tabKind: captureTabKind(),
+      viewMode,
+      itemCount: items.length,
+      viewportWidthPx: contentEl.clientWidth,
+      viewportHeightPx: contentEl.clientHeight,
+      scrollHeightPx: contentEl.scrollHeight,
+      columns: viewMode === "grid" ? columns : 1,
+      rowPitchPx: rowHeight,
+      uiZoom: settingsState.settings.uiZoom ?? 1,
+      devicePixelRatio: typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1,
+      overscanRows: 6,
+    }, Date.now(), now)
+  }
+
   // A folder is a separate browsing context. Never carry the previous folder's
   // virtual scroll offset into the next one.
   $effect(() => {
     const nextTab = tab
     if (nextTab === previousTab) return
     previousTab = nextTab
+    if (scrollDiagnosticsTimer !== null) clearTimeout(scrollDiagnosticsTimer)
+    finishScrollDiagnostics()
     scrollTop = 0
     if (contentEl) contentEl.scrollTop = 0
   })
@@ -79,13 +110,16 @@
       cancelAnimationFrame(scrollFrameRequest)
       scrollFrameRequest = null
     }
-    if (scrollDiagnosticStartedAt !== null && scrollDiagnosticLastFrameAt > 0) {
-      recordPerformanceSample(
-        'library.scroll.frame_gap',
-        scrollDiagnosticMaxFrameGapMs,
-        scrollDiagnosticSlowFrames > 0 ? 'partial' : 'success',
-        scrollDiagnosticSlowFrames,
-      )
+    if (scrollDiagnosticStartedAt !== null) {
+      if (scrollDiagnosticLastFrameAt > 0) {
+        recordPerformanceSample(
+          'library.scroll.frame_gap',
+          scrollDiagnosticMaxFrameGapMs,
+          scrollDiagnosticSlowFrames > 0 ? 'partial' : 'success',
+          scrollDiagnosticSlowFrames,
+        )
+      }
+      finishLibraryScrollCapture()
     }
     scrollDiagnosticStartedAt = null
     scrollDiagnosticLastFrameAt = 0
@@ -93,21 +127,37 @@
     scrollDiagnosticSlowFrames = 0
   }
 
-  // Sample the animation-frame cadence continuously while scrolling. Sampling
-  // only on scroll events confuses pauses between wheel/touch events with blocked frames.
+  // Sample the animation-frame cadence continuously while scrolling. The report
+  // retains periodic checkpoints plus every slow frame, including virtual-window geometry.
   function sampleScrollFrame() {
     scrollFrameRequest = null
     const now = performanceNow()
-    if (scrollDiagnosticStartedAt === null) scrollDiagnosticStartedAt = now
-    if (scrollDiagnosticLastFrameAt > 0) {
-      const frameGap = Math.max(0, now - scrollDiagnosticLastFrameAt)
-      scrollDiagnosticMaxFrameGapMs = Math.max(scrollDiagnosticMaxFrameGapMs, frameGap)
-      if (frameGap >= 32) scrollDiagnosticSlowFrames++
-    }
-    scrollDiagnosticLastFrameAt = now
+    if (scrollDiagnosticStartedAt === null) startScrollDiagnostics()
 
     if (contentEl) {
       const nextScrollTop = contentEl.scrollTop
+      const nextWindow = computeLibraryVirtualWindow(
+        items.length,
+        viewMode === "grid" ? columns : 1,
+        rowHeight,
+        nextScrollTop,
+        viewportHeight,
+      )
+      const renderedCount = renderedItemsEl?.children.length ?? (nextWindow.endIndex - nextWindow.startIndex)
+      recordLibraryScrollFrame(now, {
+        scrollTopPx: nextScrollTop,
+        virtualStartIndex: nextWindow.startIndex,
+        virtualEndIndex: nextWindow.endIndex,
+        renderedItemCount: renderedCount,
+        viewportHeightPx: contentEl.clientHeight,
+        scrollHeightPx: contentEl.scrollHeight,
+      })
+      if (scrollDiagnosticLastFrameAt > 0) {
+        const frameGap = Math.max(0, now - scrollDiagnosticLastFrameAt)
+        scrollDiagnosticMaxFrameGapMs = Math.max(scrollDiagnosticMaxFrameGapMs, frameGap)
+        if (frameGap >= 32) scrollDiagnosticSlowFrames++
+      }
+      scrollDiagnosticLastFrameAt = now
       if (shouldUpdateLibraryVirtualWindow(scrollTop, nextScrollTop, rowHeight)) {
         scrollTop = nextScrollTop
       }
@@ -119,6 +169,8 @@
   }
 
   function onContentScroll() {
+    startScrollDiagnostics()
+    if (contentEl) recordLibraryScrollEvent(contentEl.scrollTop)
     if (scrollDiagnosticsTimer !== null) clearTimeout(scrollDiagnosticsTimer)
     scrollDiagnosticsTimer = setTimeout(finishScrollDiagnostics, 450)
     if (scrollFrameRequest === null) {
