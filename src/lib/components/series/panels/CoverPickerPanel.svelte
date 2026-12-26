@@ -94,6 +94,7 @@
   }
 
   let candidateBuildRun = 0;
+  let candidateBuildAbort: AbortController | null = null;
   let previousMangaId: string | null = null;
 
   $effect(() => {
@@ -101,6 +102,9 @@
     const currentMangaId = manga.id;
     const mangaChanged = previousMangaId !== currentMangaId;
     previousMangaId = currentMangaId;
+    candidateBuildAbort?.abort();
+    const controller = new AbortController();
+    candidateBuildAbort = controller;
     const run = ++candidateBuildRun;
 
     if (mangaChanged) {
@@ -115,16 +119,18 @@
     }
 
     hashingDone = false;
-    dedupeByImage(snap)
+    dedupeByImage(snap, controller.signal)
       .then((deduped) => {
-        if (run !== candidateBuildRun || currentMangaId !== manga.id) return;
+        if (run !== candidateBuildRun || currentMangaId !== manga.id || controller.signal.aborted) return;
+        if (candidateBuildAbort === controller) candidateBuildAbort = null;
         const merged = includeExternalCandidates(deduped);
         const preferredUrl = mangaChanged ? null : untrack(() => current?.url ?? null);
         applyCandidateSnapshot(merged, preferredUrl);
         hashingDone = true;
       })
       .catch(() => {
-        if (run !== candidateBuildRun || currentMangaId !== manga.id) return;
+        if (run !== candidateBuildRun || currentMangaId !== manga.id || controller.signal.aborted) return;
+        if (candidateBuildAbort === controller) candidateBuildAbort = null;
         const merged = includeExternalCandidates(snap);
         const preferredUrl = mangaChanged ? null : untrack(() => current?.url ?? null);
         applyCandidateSnapshot(merged, preferredUrl);
@@ -270,6 +276,8 @@
 
   onDestroy(() => {
     candidateBuildRun++;
+    candidateBuildAbort?.abort();
+    candidateBuildAbort = null;
     globalSearchAbort?.abort();
     globalSearchRun++;
   });
