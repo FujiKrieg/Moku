@@ -101,7 +101,10 @@ fn normalized_path_for_comparison(path: &Path) -> Result<String, String> {
         return Err(format!("test data directory must be absolute: {}", path.display()));
     }
 
-    let mut normalized = PathBuf::new();
+    // Reject traversal before touching the filesystem. Then resolve the
+    // deepest existing ancestor so symlinks/junctions in an existing profile
+    // parent cannot disguise a path that aliases the normal Moku data folder.
+    let mut cleaned = PathBuf::new();
     for component in path.components() {
         match component {
             Component::CurDir => {}
@@ -111,11 +114,50 @@ fn normalized_path_for_comparison(path: &Path) -> Result<String, String> {
                     path.display()
                 ));
             }
-            other => normalized.push(other.as_os_str()),
+            other => cleaned.push(other.as_os_str()),
         }
     }
 
-    let mut value = normalized.to_string_lossy().replace('\\', "/");
+    let mut prefix = cleaned;
+    let mut unresolved = Vec::new();
+    loop {
+        match std::fs::symlink_metadata(&prefix) {
+            Ok(_) => break,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                let name = prefix.file_name().ok_or_else(|| {
+                    format!(
+                        "could not resolve an existing parent for test data directory: {}",
+                        path.display()
+                    )
+                })?;
+                unresolved.push(name.to_os_string());
+                if !prefix.pop() {
+                    return Err(format!(
+                        "could not resolve an existing parent for test data directory: {}",
+                        path.display()
+                    ));
+                }
+            }
+            Err(error) => {
+                return Err(format!(
+                    "could not inspect test data directory {}: {error}",
+                    path.display()
+                ));
+            }
+        }
+    }
+
+    let mut resolved = std::fs::canonicalize(&prefix).map_err(|error| {
+        format!(
+            "could not resolve test data directory {}: {error}",
+            path.display()
+        )
+    })?;
+    for component in unresolved.iter().rev() {
+        resolved.push(component);
+    }
+
+    let mut value = resolved.to_string_lossy().replace('\\', "/");
     while value.len() > 1 && value.ends_with('/') {
         value.pop();
     }
@@ -130,9 +172,9 @@ fn test_paths_overlap(left: &Path, right: &Path) -> Result<bool, String> {
     let right = normalized_path_for_comparison(right)?;
     let contains = |root: &str, candidate: &str| {
         candidate == root
-            || candidate
-                .strip_prefix(root)
-                .is_some_and(|suffix| suffix.starts_with('/'))
+            || candidate.strip_prefix(root).is_some_and(|suffix| {
+                root.ends_with('/') || suffix.starts_with('/')
+            })
     };
     Ok(contains(&left, &right) || contains(&right, &left))
 }
@@ -807,6 +849,34 @@ mod data_dir_tests {
         .expect_err("Moku Test must not fall back to a shared or current directory");
 
         assert!(error.contains("isolated Moku Test"));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn test_build_rejects_a_junction_alias_of_the_normal_data_directory() {
+        use super::test_paths_overlap;
+        use std::os::windows::fs::symlink_dir;
+
+        let root = temp_root(&format!("Moku-Path-Alias-{}", std::process::id()));
+        let normal_base = root.join("normal");
+        let alias = root.join("test-alias");
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&normal_base).expect("create normal data root");
+
+        if let Err(error) = symlink_dir(&normal_base, &alias) {
+            let _ = std::fs::remove_dir_all(&root);
+            eprintln!("directory symlinks unavailable on this runner; skipping alias assertion: {error}");
+            return;
+        }
+
+        let candidate = alias.join("Tsunagu");
+        let protected = normal_base.join("Tsunagu");
+        let overlap = test_paths_overlap(&candidate, &protected)
+            .expect("canonical comparison should resolve the junction");
+        assert!(overlap, "a junction alias must not bypass profile isolation");
+
+        std::fs::remove_dir(&alias).expect("remove test junction");
+        std::fs::remove_dir_all(&root).expect("remove temporary test directories");
     }
 
     #[test]
