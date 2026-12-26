@@ -1,6 +1,6 @@
 # ADR-0001 — Identidade de extensões isolada por repositório
 
-**Status:** direção arquitetural aprovada para implementação; nenhuma migration ou mudança funcional iniciada neste ADR.  
+**Status:** fundação parcialmente implementada; coexistência de extensões com o mesmo packageName em repositórios diferentes ainda não está ativa em produção. Migrations 0041/0042 e parte da fundação de runtime/sync já existem; ver auditoria atual na seção 14.  
 **Data:** 22/12/2026  
 **Escopo:** Tsunagu (SQLite, API, sync e sandbox) + Moku Desktop (catálogo e uso das extensões).  
 **Branches:** somente \`work/windows-desktop\` nos forks \`mYagoSec/Tsunagu\` e \`mYagoSec/Moku\`.
@@ -216,3 +216,35 @@ Nenhuma migration de produção começa antes de os helpers de identidade, o han
 - Foram adicionados três arquivos no Tsunagu, sem migration e sem alteração de runtime: `backend/internal/repository/identity.go` e `identity_test.go` implementam/testam a chave hash canônica; `sandbox/src/test/kotlin/tsunagu/loader/ChildFirstURLClassLoaderTest.kt` compila duas classes de mesmo FQCN em diretórios diferentes e verifica que os dois classloaders mantêm definições e valores separados.
 - Commits da prova: helper `518a51ee`, teste Go `8ba9f241`, teste JVM `abe12eb9`. Actions push `51213081647` e PR `51213086101` estavam em andamento na última consulta (backend e sandbox); não declarar o teste aprovado até ambos terminarem.
 - Nenhuma migration, mudança GraphQL, modificação de ExtensionRegistry ou operação de usuário foi executada neste bloco. O teste JVM prova isolamento de classloaders, não ainda coexistência ponta a ponta no registry; esse segundo teste depende da implementação de runtime_id.
+
+
+## 14. Auditoria atual do estado real (26/12/2026)
+
+A seção 13 é registro histórico da auditoria inicial e está parcialmente superada. Estado atual:
+
+### Implementado na branch
+- Production migration 0041: repository_key estável e archived_at; canonicalização/hash em Go; colisões canônicas abortam a migration com rollback.
+- Production migration 0042: repository_key/repository_name em media_sources e repository_key em extension_source_variants, com backfill apenas pelo FK/owner/package exatos e NULL quando a proveniência não pode ser comprovada.
+- Helper de chave de repositório e codec source/chapter identity V2 com testes de validação/canonicalização.
+- sourceIdentityForMediaSourceV2 prefere snapshot persistido e só deriva origem live se o vínculo extension/package exato prova o dono; testes cobrem remoção, sideload e casos ambíguos.
+- Sandbox ExtensionRegistry usa runtimeId nos maps de loaded extensions, pending files, locks e access gates; paths de artifacts/RPC usam runtime IDs. Loader preserva variantes de idioma de um factory sob classloader dedicado; teste JVM prova mesmo FQCN em dois classloaders.
+- Moku Sync possui PeerHello, protocolVersion/capabilities, campo Capabilities em ExchangeRequest, preflight do cliente para deltas V2 e bloqueio HTTP 409 quando incompatível; servidor valida incoming/outgoing ops dentro da transação.
+- Moku HEAD 095275d84d1ac4f0b0e759064c6e9ebdca5bdc37; Tsunagu HEAD 82b70b9cd309beb5db41d71971f7decbd242fae5. Moku Validation 52017379011 e Tsunagu CI 52015014100 concluíram success.
+
+### Ainda não implementado em produção — bloqueio de coexistência
+- extensions ainda conserva UNIQUE global package_name; backend/internal/db/queries/extensions.sql mantém ON CONFLICT(package_name).
+- extension_source_variants ainda usa PK (package_name, source_id), sem repository_key na PK.
+- supportedSyncCapabilities() retorna deliberadamente lista vazia; Sync ainda não anuncia repository-source-identity-v2. sources.go ainda lê/projeta chaves V1 por packageName/externalID. Codec V2 e helper de proveniência ainda não significam Sync V2 ativo.
+- repository_identity_v2_migration_test.go é protótipo test-only, rebuild sintético iniciado no schema 0040. Não existe migration de produção que habilite duplicatas; o schema real chega a 0044.
+- Registry runtimeId está preparado, mas sem migration persistente de runtime_id e sem duas extension rows com mesmo packageName permitidas no banco, não existe coexistência completa.
+
+### Próximas etapas obrigatórias
+1. Completar dual-read/projeção V2 source/chapter keys, preservando V1; cobrir remoção/split/order/merge e compatibilidade bidirecional.
+2. Provar handshake/Exchange com peer antigo e novo: V1 continua se não há ops V2; operação V2 bloqueia explicitamente se peer não oferece capability; nunca aplicar delta parcialmente antes do check. Só anunciar capability após todas as projeções/readers/writers implementadas.
+3. Atualizar protótipo de migration para partir da estrutura real 0044 e ampliar fixtures/asserções de integridade.
+4. Implementar migration transacional de produção: trocar UNIQUE(package_name) por UNIQUE(repository_id, package_name); chave de variants incluindo repository_key; runtime_id único/persistente; índices/triggers/queries SQLC ajustados; preservar IDs locais e verificar row counts, foreign keys, triggers e rollback.
+5. Atualizar GraphQL/REST, install/update/uninstall, sandbox paths/cache/artifact backup, Moku catalog/installed/search/actions e import/export. Ações devem receber extension row ID/repository identity, nunca packageName sozinho.
+6. Testar dois repositórios de fixture com packageName, sourceId e externalId iguais; provar isolamento de instalação/runtime/cache/capítulos/origem/backup/re-add/sync e operação independente.
+
+### Garantia de preservação
+Nenhuma linha existente deve ser movida entre repositórios apenas por packageName/título. Preservar obras, IDs locais, sources, variantes, capítulos, downloads/arquivos, progresso, bookmarks, histórico, pastas, tags, gêneros, overrides/capas/cache, trackers, preferências e sync. Proveniência desconhecida continua NULL e exige relink explícito; nunca inferir por título ou numeric sourceId isolado. Migration só em DB fixture/cópia isolada até a matriz integral passar; nenhum banco real do usuário é ambiente de teste.
