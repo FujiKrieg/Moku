@@ -55,7 +55,13 @@
     scrollExportState = 'idle'
     try {
       refreshLibraryScrollMetrics()
-      const report = buildLibraryScrollDiagnosticsReport()
+      const report = JSON.stringify({
+        schemaVersion: 1,
+        reportType: 'moku.library-scroll-performance',
+        generatedAt: new Date().toISOString(),
+        libraryScroll: JSON.parse(buildLibraryScrollDiagnosticsReport()),
+        appPerformance: JSON.parse(buildPerformanceMetricsReport(getPerformanceMetricsSnapshot(160, 80))),
+      }, null, 2)
       const blob = new Blob([report], { type: 'application/json' })
       const url = URL.createObjectURL(blob)
       const anchor = document.createElement('a')
