@@ -26,6 +26,61 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
 
+      - name: Wait for successful Moku validation on the pinned revision
+        id: moku_ci
+        shell: pwsh
+        env:
+          MOKU_SHA: ${{ github.sha }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $headers = @{
+            Accept = "application/vnd.github+json"
+            "X-GitHub-Api-Version" = "2022-11-28"
+            "User-Agent" = "Moku-Test-Installer"
+          }
+          $uri = "https://api.github.com/repos/mYagoSec/Moku/actions/runs?branch=work/windows-desktop&per_page=100"
+          $required = @("Moku Desktop Validation", "Windows Rust Validation")
+          $deadline = (Get-Date).AddMinutes(45)
+          $verified = @{}
+
+          while ((Get-Date) -lt $deadline) {
+            $response = Invoke-RestMethod -Uri $uri -Headers $headers -Method Get
+            $exactRuns = @($response.workflow_runs | Where-Object {
+              $_.head_branch -eq "work/windows-desktop" -and
+              $_.head_sha -eq $env:MOKU_SHA -and $_.event -in @("push", "pull_request")
+            } | Sort-Object created_at -Descending)
+
+            foreach ($workflowName in $required) {
+              if ($verified.ContainsKey($workflowName)) { continue }
+
+              $latest = $exactRuns | Where-Object { $_.name -eq $workflowName } | Select-Object -First 1
+              if ($latest -and $latest.status -eq "completed" -and $latest.conclusion -eq "success") {
+                $verified[$workflowName] = $latest
+                Write-Host "$workflowName passed on $env:MOKU_SHA (run $($latest.id))."
+                continue
+              }
+
+              if ($latest -and $latest.status -eq "completed" -and
+                  $latest.conclusion -in @("failure", "timed_out", "action_required")) {
+                throw "$workflowName run $($latest.id) for $env:MOKU_SHA concluded $($latest.conclusion)."
+              }
+            }
+
+            if ($verified.Count -eq $required.Count) {
+              "desktop_run_id=$($verified['Moku Desktop Validation'].id)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+              "rust_run_id=$($verified['Windows Rust Validation'].id)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+              "tested_sha=$env:MOKU_SHA" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+              break
+            }
+
+            Write-Host "Waiting for successful Moku frontend and Windows Rust CI on $env:MOKU_SHA."
+            Start-Sleep -Seconds 60
+          }
+
+          if ($verified.Count -ne $required.Count) {
+            throw "Timed out waiting for Moku CI on pinned revision $env:MOKU_SHA."
+          }
+
       - name: Resolve current Tsunagu fork branch
         id: tsunagu
         shell: pwsh
@@ -256,6 +311,9 @@ jobs:
           Set-Content -Path (Join-Path "artifacts" ($name + ".sha256")) -Value "$hash  $name" -Encoding ascii
           @(
             "Moku commit: ${{ github.sha }}"
+            "Moku Desktop CI run: ${{ steps.moku_ci.outputs.desktop_run_id }}"
+            "Moku Rust CI run: ${{ steps.moku_ci.outputs.rust_run_id }}"
+            "Moku CI tested commit: ${{ steps.moku_ci.outputs.tested_sha }}"
             "Tsunagu commit: ${{ steps.tsunagu.outputs.sha }}"
             "Tsunagu CI run: ${{ steps.tsunagu_ci.outputs.run_id }}"
             "Tsunagu CI event: ${{ steps.tsunagu_ci.outputs.event }}"
