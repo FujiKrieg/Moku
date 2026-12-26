@@ -145,7 +145,6 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
     focal: Manga,
     snapshot: Manga,
     syncTimestamp?: string | null,
-    forceLegacyMetadataRefresh = false,
   ) {
     const extensionId = snapshot.extensionId?.trim();
     const externalId = snapshot.sourceEntryId?.trim();
@@ -188,7 +187,7 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
       && (!source.sourceId || source.sourceId === "0")
     );
     if (legacyRows.length === 1 && selectedRequest &&
-        (forceLegacyMetadataRefresh || selectedRequest.extensionId !== extensionId)) {
+        selectedRequest.extensionId !== extensionId) {
       try {
         const exactVariant = await loadSeriesMetadata({
           id: focal.id,
@@ -253,7 +252,7 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
     try {
       if (hasLocalPreviewSnapshot) {
         measurementStatus = "cache_hit";
-        void loadPreviewChapterInventory(focal, previewSnapshot, previewSnapshot.chaptersSyncedAt, true)
+        void loadPreviewChapterInventory(focal, previewSnapshot, previewSnapshot.chaptersSyncedAt)
           .catch((error) => console.warn("preview: source chapters unavailable", error));
         return;
       }
