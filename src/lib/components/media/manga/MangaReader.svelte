@@ -19,6 +19,7 @@
   import { loadChapter, teardownReader, getNextPrefetchUrls, getPagesForChapter } from "#lib/components/media/manga/lib/chapterLoader.ts";
   import { historyState }                                    from "#lib/state/history.svelte.ts";
   import { seriesState } from "#lib/state/series.svelte.ts";
+  import { adjacentReaderChapters } from "#lib/core/chapterList.ts";
   import { tsunagu }                                         from "#lib/server-adapters/tsunagu/index.ts";
   import { baseUrl }                                         from "#lib/server-adapters/tsunagu/gql.ts";
   import { setReading }                                      from "#lib/core/discord.ts";
@@ -85,7 +86,7 @@
 
   const displayChapter = $derived(
     style === "longstrip" && visibleChapterId
-      ? (readerState.activeChapterList.find(c => c.id === visibleChapterId) ?? readerState.activeChapter)
+      ? (readerState.readerChapterList.find(c => c.id === visibleChapterId) ?? readerState.activeChapter)
       : readerState.activeChapter
   );
 
@@ -100,7 +101,7 @@
 
   function chapterById(id: string) {
     const mediaId = readerState.activeManga?.id;
-    return readerState.activeChapterList.find(c => c.id === id)
+    return readerState.readerChapterList.find(c => c.id === id)
       ?? (mediaId ? seriesState.chaptersFor(mediaId).find(c => c.id === id) : undefined)
       ?? null;
   }
@@ -145,17 +146,11 @@
     readerState.uiVisible
   );
 
-  // Keep page turns, long-strip appends and chapter lookup on the same source-ordered list as chapterNav().
+  // Page turns and long-strip appends must follow source order, independent of Library display sorting.
   const adjacent = $derived.by(() => {
     const ref = displayChapter ?? readerState.activeChapter;
-    if (!ref || !readerState.activeChapterList.length) return { prev: null, next: null, remaining: [] };
-    const idx = readerState.activeChapterList.findIndex(c => c.id === ref.id);
-    if (idx === -1) return { prev: null, next: null, remaining: [] };
-    return {
-      prev:      idx > 0                                        ? readerState.activeChapterList[idx - 1] : null,
-      next:      idx < readerState.activeChapterList.length - 1 ? readerState.activeChapterList[idx + 1] : null,
-      remaining: readerState.activeChapterList.slice(idx + 1),
-    };
+    if (!ref) return { prev: null, next: null, remaining: [] };
+    return adjacentReaderChapters(readerState.readerChapterList, ref.id);
   });
 
   const visibleChunkLastPage = $derived.by(() => {
@@ -598,7 +593,7 @@
       ? (visibleChapterId ?? readerState.activeChapter?.id)
       : readerState.activeChapter?.id;
     const chName = style === "longstrip"
-      ? (readerState.activeChapterList.find(c => c.id === chId)?.name ?? readerState.activeChapter?.name ?? "")
+      ? (readerState.readerChapterList.find(c => c.id === chId)?.name ?? readerState.activeChapter?.name ?? "")
       : (readerState.activeChapter?.name ?? "");
 
     if (!chId || !readerState.activeManga) return;
@@ -931,7 +926,7 @@
       const chunks = pageViewRef?.getStripChunks() ?? [];
       if (!chunks.length) return;
       const lastChunk = chunks[chunks.length - 1];
-      const list = readerState.activeChapterList;
+      const list = readerState.readerChapterList;
       const lastIdx = list.findIndex(c => c.id === lastChunk.chapterId);
       if (lastIdx < 0 || lastIdx >= list.length - 1) return;
       const next = list[lastIdx + 1];
@@ -955,7 +950,7 @@
         .then(async urls => {
           const liveChunks = pageViewRef?.getStripChunks() ?? [];
           const liveLastChunk = liveChunks[liveChunks.length - 1];
-          const liveList = readerState.activeChapterList;
+          const liveList = readerState.readerChapterList;
           const liveLastIndex = liveList.findIndex(c => c.id === lastChunk.chapterId);
           const liveNext = liveLastIndex >= 0 ? liveList[liveLastIndex + 1] : null;
           const currentIdentity: StripAppendIdentity = {
