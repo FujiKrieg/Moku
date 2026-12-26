@@ -25,6 +25,7 @@
   import { seriesState, seriesHref, loadSeriesMetadata } from "#lib/state/series.svelte.ts";
   import { installedExtensionsState, loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.ts";
   import { buildChapterSourceRequests, preferredLegacySourceLanguage } from "#lib/core/chapterSourceSelection.ts";
+  import { canonicalLang } from "#lib/core/lang.ts";
   import { selectMediaSourceVariant } from "#lib/core/sourceVariantSelection.ts";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 
