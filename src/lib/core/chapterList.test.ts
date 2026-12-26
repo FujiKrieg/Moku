@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Chapter } from "#lib/types/index.ts";
-import { buildChapterList, buildReaderChapterList, deriveChapterNumber, pickResume, readProgress } from "#lib/core/chapterList.ts";
+import { adjacentReaderChapters, buildChapterList, buildReaderChapterList, deriveChapterNumber, pickResume, readProgress } from "#lib/core/chapterList.ts";
 
 function ch(n: number, over: Partial<Chapter> = {}): Chapter {
   return {
@@ -139,4 +139,34 @@ test("reader chapter order preserves scanlator preferences without reordering so
   });
 
   assert.deepEqual(reader.map(c => c.id), ["preferred-copy", "next-chapter"]);
+});
+
+test("reader previous/next navigation follows canonical source order, not library display sorting", () => {
+  const chapters = [
+    ch(3, { id: "source-first", sourceOrder: 0 }),
+    ch(1, { id: "source-second", sourceOrder: 1 }),
+    ch(2, { id: "source-third", sourceOrder: 2 }),
+  ];
+  const library = buildChapterList(chapters, { sortMode: "chapterNumber", sortDir: "desc" });
+  const reader = buildReaderChapterList(chapters, { sortMode: "chapterNumber", sortDir: "desc" });
+
+  assert.deepEqual(library.map((chapter) => chapter.id), [
+    "source-first",
+    "source-third",
+    "source-second",
+  ]);
+
+  const adjacent = adjacentReaderChapters(reader, "source-second");
+  assert.equal(adjacent.prev?.id, "source-first");
+  assert.equal(adjacent.next?.id, "source-third");
+  assert.deepEqual(adjacent.remaining.map((chapter) => chapter.id), ["source-third"]);
+});
+
+test("reader navigation returns no guessed neighbors for an unknown chapter", () => {
+  const reader = buildReaderChapterList([ch(1), ch(2)]);
+  assert.deepEqual(adjacentReaderChapters(reader, "missing"), {
+    prev: null,
+    next: null,
+    remaining: [],
+  });
 });
