@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 
@@ -96,6 +96,47 @@ fn tsunagu_bin(app: &AppHandle) -> Option<PathBuf> {
     p.exists().then_some(p)
 }
 
+fn normalized_path_for_comparison(path: &Path) -> Result<String, String> {
+    if !path.is_absolute() {
+        return Err(format!("test data directory must be absolute: {}", path.display()));
+    }
+
+    let mut normalized = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                return Err(format!(
+                    "test data directory must not contain parent traversal: {}",
+                    path.display()
+                ));
+            }
+            other => normalized.push(other.as_os_str()),
+        }
+    }
+
+    let mut value = normalized.to_string_lossy().replace('\\', "/");
+    while value.len() > 1 && value.ends_with('/') {
+        value.pop();
+    }
+    if cfg!(windows) {
+        value = value.to_lowercase();
+    }
+    Ok(value)
+}
+
+fn test_paths_overlap(left: &Path, right: &Path) -> Result<bool, String> {
+    let left = normalized_path_for_comparison(left)?;
+    let right = normalized_path_for_comparison(right)?;
+    let contains = |root: &str, candidate: &str| {
+        candidate == root
+            || candidate
+                .strip_prefix(root)
+                .is_some_and(|suffix| suffix.starts_with('/'))
+    };
+    Ok(contains(&left, &right) || contains(&right, &left))
+}
+
 fn resolve_tsunagu_data_dir(
     test_build: bool,
     override_dir: Option<PathBuf>,
@@ -105,9 +146,25 @@ fn resolve_tsunagu_data_dir(
 ) -> Result<PathBuf, String> {
     let directory_name = if is_linux { "tsunagu" } else { "Tsunagu" };
 
-    // A Moku Test build is deliberately isolated. Ignore global overrides and
-    // fail closed if Tauri cannot resolve this app's own configuration folder.
     if test_build {
+        // Preserve an explicitly configured Moku Test profile, but never allow
+        // it to be the normal Moku/Tsunagu data directory or a parent/child of it.
+        if let Some(path) = override_dir {
+            let normal_base = platform_default_dir.ok_or_else(|| {
+                "could not verify that the Moku Test data directory is separate from normal Moku data".to_string()
+            })?;
+            let normal_data_dir = normal_base.join(directory_name);
+            if test_paths_overlap(&path, &normal_data_dir)? {
+                return Err(format!(
+                    "Moku Test rejected TSUNAGU_DATA_DIR because it overlaps normal Moku data: {}",
+                    path.display()
+                ));
+            }
+            return Ok(path);
+        }
+
+        // Without an explicit test profile, use the directory tied to the
+        // test app's distinct Tauri bundle identifier. Fail closed if unavailable.
         let base = app_config_dir.ok_or_else(|| {
             "could not resolve the isolated Moku Test application data directory".to_string()
         })?;
@@ -606,26 +663,90 @@ mod data_dir_tests {
     use std::path::PathBuf;
 
     #[test]
-    fn test_build_ignores_global_data_override_and_uses_app_config_dir() {
+    fn test_build_preserves_a_separate_explicit_profile_directory() {
+        let base = std::env::temp_dir();
+        let custom_profile = base.join("Moku-Test-Profile-20261221").join("Tsunagu");
+        let normal_data_base = base.join("Normal-AppData");
+        let app_config_dir = base.join("Moku-Test-AppConfig");
+
         let resolved = resolve_tsunagu_data_dir(
             true,
-            Some(PathBuf::from("shared-global-data")),
-            Some(PathBuf::from("moku-test-config")),
-            Some(PathBuf::from("normal-platform-config")),
+            Some(custom_profile.clone()),
+            Some(app_config_dir),
+            Some(normal_data_base),
             false,
         )
-        .expect("Moku Test should resolve its own application config directory");
+        .expect("a distinct absolute test profile should be preserved");
 
-        assert_eq!(resolved, PathBuf::from("moku-test-config").join("Tsunagu"));
+        assert_eq!(resolved, custom_profile);
+    }
+
+    #[test]
+    fn test_build_rejects_the_normal_shared_directory_and_overlapping_paths() {
+        let normal_base = std::env::temp_dir().join("Moku-Shared-AppData");
+        let shared_data = normal_base.join("Tsunagu");
+        let app_config_dir = normal_base.join("Moku-Test-AppConfig");
+
+        for unsafe_path in [
+            shared_data.clone(),
+            shared_data.join("nested"),
+            normal_base.clone(),
+            shared_data.join("..").join("Tsunagu"),
+        ] {
+            let error = resolve_tsunagu_data_dir(
+                true,
+                Some(unsafe_path),
+                Some(app_config_dir.clone()),
+                Some(normal_base.clone()),
+                false,
+            )
+            .expect_err("test profile must not overlap normal Moku data");
+            assert!(error.contains("Moku Test") || error.contains("parent traversal"));
+        }
+    }
+
+    #[test]
+    fn test_build_rejects_a_shared_path_even_when_casing_differs_on_windows() {
+        if !cfg!(windows) {
+            return;
+        }
+
+        let normal_base = std::env::temp_dir().join("Moku-Shared-AppData");
+        let shared_data = normal_base.join("Tsunagu");
+        let alternate_case = PathBuf::from(shared_data.to_string_lossy().to_uppercase());
+
+        let error = resolve_tsunagu_data_dir(
+            true,
+            Some(alternate_case),
+            Some(normal_base.join("Moku-Test-AppConfig")),
+            Some(normal_base),
+            false,
+        )
+        .expect_err("Windows path comparison must be case-insensitive");
+        assert!(error.contains("overlaps normal Moku data"));
+    }
+
+    #[test]
+    fn test_build_fails_closed_when_the_override_cannot_be_verified() {
+        let error = resolve_tsunagu_data_dir(
+            true,
+            Some(std::env::temp_dir().join("Moku-Test-Profile")),
+            Some(std::env::temp_dir().join("Moku-Test-AppConfig")),
+            None,
+            false,
+        )
+        .expect_err("Moku Test must verify the normal data root before accepting an override");
+
+        assert!(error.contains("could not verify"));
     }
 
     #[test]
     fn test_build_fails_closed_when_isolated_config_dir_is_unavailable() {
         let error = resolve_tsunagu_data_dir(
             true,
-            Some(PathBuf::from("shared-global-data")),
             None,
-            Some(PathBuf::from("normal-platform-config")),
+            None,
+            Some(std::env::temp_dir()),
             false,
         )
         .expect_err("Moku Test must not fall back to a shared or current directory");
