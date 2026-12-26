@@ -24,7 +24,7 @@
   import { downloadStore }     from "#lib/state/downloads.svelte.ts";
   import { seriesState, seriesHref, loadSeriesMetadata } from "#lib/state/series.svelte.ts";
   import { installedExtensionsState, loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.ts";
-  import { buildChapterSourceRequests } from "#lib/core/chapterSourceSelection.ts";
+  import { buildChapterSourceRequests, preferredLegacySourceLanguage } from "#lib/core/chapterSourceSelection.ts";
   import { selectMediaSourceVariant } from "#lib/core/sourceVariantSelection.ts";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 
@@ -140,7 +140,12 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
     if (n > 0) addToast({ kind: "success", title: t("shared.preview.seriesLinked"), body: t("shared.preview.newLinksFound", { count: n }) });
   }
 
-  async function loadPreviewChapterInventory(focal: Manga, snapshot: Manga, syncTimestamp?: string | null) {
+  async function loadPreviewChapterInventory(
+    focal: Manga,
+    snapshot: Manga,
+    syncTimestamp?: string | null,
+    forceLegacyMetadataRefresh = false,
+  ) {
     const extensionId = snapshot.extensionId?.trim();
     const externalId = snapshot.sourceEntryId?.trim();
     if (!extensionId || !externalId || snapshot.extensionRemovedAt) {
@@ -155,17 +160,46 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
         : loadInstalledExtensions().catch(() => installedExtensionsState.items),
     ]);
     const routeLanguage = installed.find((extension) => extension.id === extensionId)?.lang ?? "unknown";
+    const enabledLanguages = settingsState.settings.enabledExtensionLangs ?? ["all", "en", "pt-br"];
+    const languageOrder = settingsState.settings.extensionLanguageOrder ?? ["pt-br", "en", "all"];
     const selectedSource = selectMediaSourceVariant(sourceRows, extensionId, externalId, routeLanguage);
-    const selectedLanguage = selectedSource?.extensionLang ?? routeLanguage;
+    const inferredLegacyLanguage = selectedSource && (!selectedSource.sourceId || selectedSource.sourceId === "0")
+      ? preferredLegacySourceLanguage(selectedSource, extensionId, enabledLanguages, languageOrder, installed)
+      : null;
+    const selectedLanguage = inferredLegacyLanguage ?? selectedSource?.extensionLang ?? routeLanguage;
     const sourceRequests = buildChapterSourceRequests(
       sourceRows,
       extensionId,
       externalId,
       selectedLanguage,
-      settingsState.settings.enabledExtensionLangs ?? ["all", "en", "pt-br"],
-      settingsState.settings.extensionLanguageOrder ?? ["pt-br", "en", "all"],
+      enabledLanguages,
+      languageOrder,
       installed,
     );
+    const selectedRequest = selectedLanguage === "all"
+      ? undefined
+      : sourceRequests.find((request) => canonicalLang(request.language) === canonicalLang(selectedLanguage));
+    const baseExtensionId = extensionId.split("@", 1)[0];
+    const legacyRows = (sourceRows ?? []).filter((source) =>
+      source.kind === "extension"
+      && source.extensionId === baseExtensionId
+      && source.externalId === externalId
+      && (!source.sourceId || source.sourceId === "0")
+    );
+    if (legacyRows.length === 1 && selectedRequest &&
+        (forceLegacyMetadataRefresh || selectedRequest.extensionId !== extensionId)) {
+      try {
+        const exactVariant = await loadSeriesMetadata({
+          id: focal.id,
+          inLibrary: snapshot.inLibrary ?? focal.inLibrary,
+          extensionId: selectedRequest.extensionId,
+          sourceEntryId: externalId,
+        }, true);
+        if (openedFor === focal.id && exactVariant.id === focal.id) manga = exactVariant;
+      } catch (error) {
+        console.warn("preview: exact legacy language refresh failed; keeping the available title snapshot", error);
+      }
+    }
     await seriesState.loadChapters(
       focal.id,
       false,
@@ -213,7 +247,7 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
     try {
       if (hasLocalPreviewSnapshot) {
         measurementStatus = "cache_hit";
-        void loadPreviewChapterInventory(focal, previewSnapshot, previewSnapshot.chaptersSyncedAt)
+        void loadPreviewChapterInventory(focal, previewSnapshot, previewSnapshot.chaptersSyncedAt, true)
           .catch((error) => console.warn("preview: source chapters unavailable", error));
         return;
       }

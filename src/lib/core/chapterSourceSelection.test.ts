@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { MediaSource } from "#lib/server-adapters/types.ts";
-import { buildChapterSourceRequests } from "#lib/core/chapterSourceSelection.ts";
+import { buildChapterSourceRequests, preferredLegacySourceLanguage } from "#lib/core/chapterSourceSelection.ts";
 
 function source(overrides: Partial<MediaSource> & Pick<MediaSource, "extensionId" | "sourceId" | "externalId" | "extensionLang">): MediaSource {
  return { id: `${overrides.extensionId}-${overrides.sourceId ?? "default"}`, kind: "extension", extensionName: "Reader", extensionIconUrl: null, packageName: "org.example.reader", title: "Naruto", coverUrl: null, active: false, priority: 0, chapterCount: 0, available: true, extensionRemovedAt: null, chaptersSyncedAt: "2026-12-25T00:00:00Z", addedAt: "2026-12-25T00:00:00Z", ...overrides };
@@ -101,4 +101,43 @@ test("legacy rows never infer a variant from another package", () => {
  const legacy = source({ extensionId: "42", sourceId: null, externalId: "naruto", extensionLang: "pt-br" });
  const installed = [{ id: "42@10", lang: "pt-br", pkgName: "org.other.reader" }];
  assert.equal(buildChapterSourceRequests([legacy], "42", "naruto", "pt-br", enabled, order, installed)[0].extensionId, "42");
+});
+
+
+test("explicit PT-BR route refreshes an untyped legacy source through the exact variant", () => {
+ const legacyEnglishLabel = source({
+  extensionId: "42", sourceId: null, externalId: "naruto", extensionLang: "en",
+ });
+ const installed = [
+  { id: "42", lang: "en", pkgName: "org.example.reader" },
+  { id: "42@10", lang: "pt-br", pkgName: "org.example.reader" },
+ ];
+ const result = buildChapterSourceRequests(
+  [legacyEnglishLabel], "42@10", "naruto", "pt-br", enabled, order, installed,
+ );
+ assert.equal(result[0].extensionId, "42@10");
+ assert.equal(result[0].language, "pt-br");
+ assert.equal(result[0].chaptersSyncedAt, null);
+});
+
+test("legacy library language uses the configured preference only for one installed same-package variant", () => {
+ const legacyEnglishLabel = source({
+  extensionId: "42", sourceId: null, externalId: "naruto", extensionLang: "en",
+ });
+ const installed = [
+  { id: "42", lang: "en", pkgName: "org.example.reader" },
+  { id: "42@10", lang: "pt-br", pkgName: "org.example.reader" },
+ ];
+ assert.equal(
+  preferredLegacySourceLanguage(legacyEnglishLabel, "42", enabled, order, installed),
+  "pt-br",
+ );
+ assert.equal(
+  preferredLegacySourceLanguage(legacyEnglishLabel, "42", ["en", "all"], order, installed),
+  "en",
+ );
+ assert.equal(
+  preferredLegacySourceLanguage(legacyEnglishLabel, "42@10", enabled, order, installed),
+  null,
+ );
 });

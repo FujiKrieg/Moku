@@ -51,6 +51,31 @@ function uniqueInstalledVariant(
   return candidates.length === 1 ? candidates[0].id : null;
 }
 
+/**
+ * A legacy library row without SourceID may only carry the extension's default
+ * language label. When the user opens it through the library, use the configured
+ * language preference only if exactly one installed variant from that same
+ * package is available. Explicit variant routes remain authoritative.
+ */
+export function preferredLegacySourceLanguage(
+  source: MediaSource | undefined,
+  extensionId: string,
+  enabledLanguages: readonly string[],
+  languageOrder: readonly string[],
+  installedVariants: readonly InstalledLanguageVariant[] = [],
+): string | null {
+  if (!source || (source.sourceId && source.sourceId !== "0") || routeParts(extensionId).variant) return null;
+  const enabled = new Set(enabledLanguages.map(canonicalLang));
+  const variants = installedVariantsForSource(source, extensionId, installedVariants);
+  for (const language of [...new Set(languageOrder.map(canonicalLang))]) {
+    if (!enabled.has(language) || !["all", "en", "pt-br"].includes(language)) continue;
+    if (variants.filter((variant) => canonicalLang(variant.lang) === language).length === 1) {
+      return language;
+    }
+  }
+  return null;
+}
+
 function selectedRequest(
   sources: readonly MediaSource[],
   extensionId: string,
@@ -58,12 +83,23 @@ function selectedRequest(
   language: string,
   installedVariants: readonly InstalledLanguageVariant[] = [],
 ): ChapterSourceRequest {
-  const match = sources.find((source) => matchesSelectedSource(source, extensionId, externalId, language));
   const route = routeParts(extensionId);
+  const matchingLanguageSource = sources.find((source) => matchesSelectedSource(source, extensionId, externalId, language));
+  // A saved source imported without SourceID may still be the only source row
+  // for this package/entry. Keep it as the cache timestamp/availability record
+  // even when an explicit variant route supplies the exact language identity.
+  const legacyCandidates = sources.filter((source) =>
+    source.kind === "extension"
+    && source.extensionId === route.base
+    && source.externalId === externalId
+    && (!source.sourceId || source.sourceId === "0")
+  );
+  const match = matchingLanguageSource ?? (legacyCandidates.length === 1 ? legacyCandidates[0] : undefined);
   let resolvedExtensionId = extensionId;
   let inferredLanguageVariant = false;
   if (route.variant) {
     resolvedExtensionId = extensionId;
+    inferredLanguageVariant = !!match && (!match.sourceId || match.sourceId === "0");
   } else if (match?.sourceId && match.sourceId !== "0") {
     resolvedExtensionId = route.base + "@" + match.sourceId;
   } else {

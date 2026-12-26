@@ -18,7 +18,7 @@
   import { saveScroll, getScroll }     from '#lib/state/app.svelte.ts'
   import { seriesState, seriesHref, loadSeriesMetadata, resolveMediaId } from '#lib/state/series.svelte.ts'
   import { installedExtensionsState, loadInstalledExtensions } from '#lib/state/installedExtensions.svelte.ts'
-  import { buildChapterSourceRequests, type ChapterSourceRequest } from '#lib/core/chapterSourceSelection.ts'
+  import { buildChapterSourceRequests, preferredLegacySourceLanguage, type ChapterSourceRequest } from '#lib/core/chapterSourceSelection.ts'
   import { canonicalLang } from '#lib/core/lang.ts'
   import { selectMediaSourceVariant } from '#lib/core/sourceVariantSelection.ts'
   import { readerState } from '#lib/state/mangaReader.svelte.ts'
@@ -249,7 +249,7 @@
       const inLibrary = libraryState.loading ? undefined : isInLibrary({ id, inLibrary: false })
       // Render the title as soon as its stored metadata is ready. Remote chapter
       // synchronization continues independently and updates the list when it finishes.
-      const m = await loadSeriesMetadata({ id, inLibrary, extensionId: hasSource ? extensionId : undefined, sourceEntryId }, force)
+      let m = await loadSeriesMetadata({ id, inLibrary, extensionId: hasSource ? extensionId : undefined, sourceEntryId }, force)
       if (ctrl.signal.aborted) return null
       manga = m
       seriesState.activeManga = m
@@ -265,8 +265,11 @@
         const [baseExtensionId] = extensionId.split("@", 2)
         const routeExtension = installed.find((extension) => extension.id === extensionId)
         const routeLanguage = routeExtension?.lang ?? "unknown"
-        // Library URLs can retain the base ID; use the active attached source
-        // there, but keep the installed language for direct source/preview routes.
+        const enabledExtensionLanguages = settingsState.settings.enabledExtensionLangs ?? ["all", "en", "pt-br"]
+        const extensionLanguageOrder = settingsState.settings.extensionLanguageOrder ?? ["pt-br", "en", "all"]
+        // A library route can retain the base ID while its legacy source row has
+        // no SourceID. Use the user's language priority only when one installed
+        // same-package variant is unambiguous; direct variant routes stay exact.
         const selectedSource = selectMediaSourceVariant(
           m.sources,
           extensionId,
@@ -274,14 +277,60 @@
           routeLanguage,
           !!mid,
         )
-        const selectedLanguage = selectedSource?.extensionLang ?? routeLanguage
-        const selectedSourceVariantId = selectedSource?.sourceId
-        const selectedInstalledExtension = selectedSource
+        const inferredLegacyLanguage = selectedSource && (!selectedSource.sourceId || selectedSource.sourceId === "0")
+          ? preferredLegacySourceLanguage(
+              selectedSource,
+              extensionId,
+              enabledExtensionLanguages,
+              extensionLanguageOrder,
+              installed,
+            )
+          : null
+        const selectedLanguage = inferredLegacyLanguage ?? selectedSource?.extensionLang ?? routeLanguage
+        selectedSourceRequests = buildChapterSourceRequests(
+          m.sources,
+          extensionId,
+          sourceEntryId,
+          selectedLanguage,
+          enabledExtensionLanguages,
+          extensionLanguageOrder,
+          installed,
+        )
+        const selectedRequest = selectedLanguage === "all"
+          ? undefined
+          : selectedSourceRequests.find((request) =>
+              canonicalLang(request.language) === canonicalLang(selectedLanguage)
+            )
+        const legacySourceNeedsExactMetadata = !!selectedSource
+          && (!selectedSource.sourceId || selectedSource.sourceId === "0")
+          && !!selectedRequest
+          && selectedRequest.extensionId !== extensionId
+        if (legacySourceNeedsExactMetadata && selectedRequest) {
+          // The base route may have returned the APK's preferred language before
+          // the missing legacy SourceID could be inferred. Refresh once through
+          // the exact selected variant; Tsunagu binds that identity as it updates
+          // the listing, so later opens return to the cache path.
+          try {
+            const exactVariant = await loadSeriesMetadata({
+              id,
+              inLibrary,
+              extensionId: selectedRequest.extensionId,
+              sourceEntryId,
+            }, true)
+            if (ctrl.signal.aborted) return null
+            if (exactVariant.id === id) {
+              m = exactVariant
+              manga = exactVariant
+              seriesState.activeManga = exactVariant
+              trackLinks = exactVariant.trackLinks ?? trackLinks
+            }
+          } catch (error) {
+            console.warn("series: exact legacy language refresh failed; keeping the available title snapshot", error)
+          }
+        }
+        const selectedInstalledExtension = selectedRequest
           ? installed.find((extension) =>
-              extension.id === `${baseExtensionId}@${selectedSourceVariantId}`
-              && canonicalLang(extension.lang) === canonicalLang(selectedLanguage)
-            ) ?? installed.find((extension) =>
-              extension.id === baseExtensionId
+              extension.id === selectedRequest.extensionId
               && canonicalLang(extension.lang) === canonicalLang(selectedLanguage)
             )
           : routeExtension
@@ -290,15 +339,6 @@
           : ""
         selectedSourceLabel = selectedInstalledExtension?.displayName
           ?? (selectedSource?.extensionName ? `${selectedSource.extensionName}${languageSuffix}` : null)
-        selectedSourceRequests = buildChapterSourceRequests(
-          m.sources,
-          extensionId,
-          sourceEntryId,
-          selectedLanguage,
-          settingsState.settings.enabledExtensionLangs ?? ["all", "en", "pt-br"],
-          settingsState.settings.extensionLanguageOrder ?? ["pt-br", "en", "all"],
-          installed,
-        )
       }
 
       const hasActiveSource = !!m.extensionId && !m.extensionRemovedAt
