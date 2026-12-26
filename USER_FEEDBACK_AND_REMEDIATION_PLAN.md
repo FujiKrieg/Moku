@@ -2634,3 +2634,27 @@ Testar persistência, 1/10 itens, cinco pins, feeds individuais/combinados, Popu
 - Moku validation run `51945443445`: success integral em `a7ffffa97503ef8ceac4c69eba10771b3a2cd496`.
 - Tsunagu CI run `51944639835`: success integral em `54b613afd2150ff9884a100f6570b64e03a65ff8`.
 - Windows Test Installer run `51945443433`: ainda construindo no último checkpoint. Não marcar build nem entregar setup até o artefato exato ser verificado.
+
+### 44.3. Correção final de metadados e inventário PT-BR em fontes legacy (26/12/2026)
+
+**Causa adicional encontrada**
+- Mesmo depois de a rota e a sincronização dos capítulos identificarem a variante correta, uma obra já hidratada podia retornar do fast path de ResolveMediaForExtension com DetailsFetchedAt preenchido. Em uma fonte legacy sem legacy_source_id, a ficha inglesa permanecia em cache mesmo quando o usuário abria a variante PT-BR.
+
+**Correções**
+- Moku agora infere a variante preferida a partir das configurações de idioma somente quando existe uma única variante instalada do mesmo pacote/extension row. Não adivinha pacote ausente, procedência diferente ou candidatos ambíguos.
+- A rota de biblioteca que ainda usa ID-base passa a resolver os detalhes uma única vez pelo ID da variante selecionada; o resultado corrigido também atualiza a chave de cache da rota-base.
+- A prévia usa a mesma seleção e só reconsulta metadata quando precisa sair do ID-base para uma variante específica. Não força nova consulta quando a default já é a variante correta.
+- Tsunagu, no fast path de uma obra já hidratada, compara a variante explicitamente selecionada com o SourceID preferido real da extensão. Se a fonte é legacy, não tem SourceID e a variante é não padrão, busca detalhes pela variante exata antes do sync; a atualização existente de titles.ForSource persiste o SourceID na mesma fonte.
+- Depois da primeira correção, novas aberturas reutilizam os metadados e inventário da fonte identificada. A variante default e fontes já identificadas permanecem no caminho rápido.
+
+**Testes e CI**
+- Testes Moku: rota PT-BR explícita com source legacy sem SourceID, inferência por idioma/pacote, ambiguidade e prioridade configurada.
+- Testes Tsunagu: refresh apenas quando falta identidade da variante e atualização de título/descrição PT-BR sobre a mesma linha legacy.
+- Tsunagu commit 8c67c572408c0d67c6c5b57cf79ba740082d83af: CI push 51980507635 e PR 51980514278 concluíram success, incluindo backend build/vet/test, cross-compile e sandbox Gradle.
+- Moku commit 4bdcb0630bb96a427686d235f08c8a5eeeffe758: validation 51980748302 success; commit de workflow 2662119c9abefe372b49fd06ec1d8473390545d2: validation 51980927200 success.
+- Otimização final de prévia no commit c0af4854656e5b4e7a53ef34e8bcffc365fa6b6b: validation 51986302371 estava em execução no último checkpoint.
+
+**Entrega e validação pendente**
+- Windows Test Installer agora é manual (workflow_dispatch). Um run automático antigo, 51980748268, terminou success no commit 4bdcb06 antes da alteração do gatilho; o artefato não foi baixado, inspecionado nem distribuído. Não preparar novo Setup para esta correção pequena.
+- Teste manual no Moku Test permanece obrigatório: Xcomic PT-BR e MangaBowl PT-BR precisam apresentar título/sinopse, nomes e numeração dos capítulos e páginas/imagens da mesma variante; reabrir a obra para confirmar o cache corrigido sem consulta remota repetida.
+- Não considerar a questão funcionalmente aceita só porque o rótulo mostra PT-BR. Manter bloqueados repository isolation e o roadmap Chapters até o teste manual completo.
