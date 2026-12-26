@@ -38,6 +38,11 @@ export interface LibraryScrollFrameSample {
   scrollHeightPx: number;
 }
 
+export interface LibraryScrollLongTaskSample {
+  offsetMs: number;
+  durationMs: number;
+}
+
 export interface LibraryScrollSession {
   id: number;
   startedAt: string;
@@ -63,6 +68,9 @@ export interface LibraryScrollSession {
   };
   directionChanges: number;
   totalScrollDistancePx: number;
+  maxLongTaskDurationMs: number;
+  droppedLongTaskCount: number;
+  longTasks: LibraryScrollLongTaskSample[];
   samples: LibraryScrollFrameSample[];
 }
 
@@ -157,6 +165,9 @@ export function startLibraryScrollCapture(
     frameGapHistogram: emptyHistogram(),
     directionChanges: 0,
     totalScrollDistancePx: 0,
+    maxLongTaskDurationMs: 0,
+    droppedLongTaskCount: 0,
+    longTasks: [],
     samples: [],
   });
   return id;
@@ -235,6 +246,20 @@ export function recordLibraryScrollFrame(
   session.lastScrollTopPx = scrollTop;
 }
 
+export function recordLibraryScrollLongTask(startTimeMs: number, durationMs: number): void {
+  const session = activeSessions[activeSessions.length - 1];
+  if (!session || !Number.isFinite(startTimeMs) || !Number.isFinite(durationMs) || durationMs < 50) return;
+  session.maxLongTaskDurationMs = Math.max(session.maxLongTaskDurationMs, durationMs);
+  session.longTasks.push({
+    offsetMs: Math.max(0, Math.round(startTimeMs - session.startedAtMonotonicMs)),
+    durationMs: Math.round(durationMs * 10) / 10,
+  });
+  if (session.longTasks.length > 80) {
+    session.longTasks.shift();
+    session.droppedLongTaskCount++;
+  }
+}
+
 export function finishLibraryScrollCapture(wallNowMs = Date.now()): void {
   const session = activeSessions.pop();
   if (!session) return;
@@ -246,6 +271,7 @@ export function finishLibraryScrollCapture(wallNowMs = Date.now()): void {
     durationMs: Math.max(0, Math.round(wallNowMs - startedAtWallMs)),
     context: { ...visible.context },
     frameGapHistogram: { ...visible.frameGapHistogram },
+    longTasks: visible.longTasks.map((task) => ({ ...task })),
     samples: visible.samples.map((sample) => ({ ...sample })),
   };
   completedSessions.push(completed);
@@ -263,6 +289,7 @@ export function getLibraryScrollDiagnosticsSnapshot(): {
     ...session,
     context: { ...session.context },
     frameGapHistogram: { ...session.frameGapHistogram },
+    longTasks: session.longTasks.map((task) => ({ ...task })),
     samples: session.samples.map((sample) => ({ ...sample })),
   }));
   return {
