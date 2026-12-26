@@ -91,7 +91,9 @@
       uiZoom: settingsState.settings.uiZoom ?? 1,
       devicePixelRatio: typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1,
       overscanRows: 6,
-      if (typeof PerformanceObserver !== "undefined" && PerformanceObserver.supportedEntryTypes?.includes("longtask")) {
+    }, Date.now(), now)
+
+    if (typeof PerformanceObserver !== "undefined" && PerformanceObserver.supportedEntryTypes?.includes("longtask")) {
       try {
         scrollLongTaskObserver = new PerformanceObserver((list) => {
           for (const entry of list.getEntries()) {
@@ -103,7 +105,6 @@
         scrollLongTaskObserver = null
       }
     }
-  }, Date.now(), now)
   }
 
   // A folder is a separate browsing context. Never carry the previous folder's
