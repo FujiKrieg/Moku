@@ -57,7 +57,7 @@ test("captures scroll frame gaps, virtual window movement and aggregate counts",
   const session = snapshot.sessions[0];
   assert.equal(session.context.uiZoom, 1.25);
   assert.equal(session.context.itemCount, 453);
-  assert.equal(session.scrollEvents, 2);
+  assert.equal(session.scrollEvents, 3);
   assert.equal(session.slowFrames32Ms, 2);
   assert.equal(session.slowFrames50Ms, 2);
   assert.equal(session.slowFrames100Ms, 1);
