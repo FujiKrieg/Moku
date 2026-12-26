@@ -139,51 +139,63 @@ fn test_paths_overlap(left: &Path, right: &Path) -> Result<bool, String> {
 
 fn resolve_tsunagu_data_dir(
     test_build: bool,
-    override_dir: Option<PathBuf>,
+    normal_override_dir: Option<PathBuf>,
+    test_override_dir: Option<PathBuf>,
     app_config_dir: Option<PathBuf>,
     platform_default_dir: Option<PathBuf>,
     is_linux: bool,
 ) -> Result<PathBuf, String> {
     let directory_name = if is_linux { "tsunagu" } else { "Tsunagu" };
 
-    if test_build {
-        // Preserve an explicitly configured Moku Test profile, but never allow
-        // it to be the normal Moku/Tsunagu data directory or a parent/child of it.
-        if let Some(path) = override_dir {
-            let normal_base = platform_default_dir.ok_or_else(|| {
-                "could not verify that the Moku Test data directory is separate from normal Moku data".to_string()
-            })?;
-            let normal_data_dir = normal_base.join(directory_name);
-            if test_paths_overlap(&path, &normal_data_dir)? {
-                return Err(format!(
-                    "Moku Test rejected TSUNAGU_DATA_DIR because it overlaps normal Moku data: {}",
-                    path.display()
-                ));
-            }
+    if !test_build {
+        if let Some(path) = normal_override_dir {
             return Ok(path);
         }
 
-        // Without an explicit test profile, use the directory tied to the
-        // test app's distinct Tauri bundle identifier. Fail closed if unavailable.
-        let base = app_config_dir.ok_or_else(|| {
-            "could not resolve the isolated Moku Test application data directory".to_string()
-        })?;
+        let base = platform_default_dir
+            .or(app_config_dir)
+            .unwrap_or_else(|| PathBuf::from("."));
         return Ok(base.join(directory_name));
     }
 
-    if let Some(path) = override_dir {
-        return Ok(path);
+    // Moku Test never consumes the normal app's TSUNAGU_DATA_DIR override.
+    // Its optional profile override has a dedicated variable and is checked
+    // against both normal Moku data locations before it is accepted.
+    let normal_base = platform_default_dir.ok_or_else(|| {
+        "could not verify that the Moku Test data directory is separate from normal Moku data"
+            .to_string()
+    })?;
+    let mut protected_dirs = vec![normal_base.join(directory_name)];
+    if let Some(path) = normal_override_dir {
+        protected_dirs.push(path);
     }
 
-    let base = platform_default_dir
-        .or(app_config_dir)
-        .unwrap_or_else(|| PathBuf::from("."));
-    Ok(base.join(directory_name))
+    let candidate = match test_override_dir {
+        Some(path) => path,
+        None => {
+            let base = app_config_dir.ok_or_else(|| {
+                "could not resolve the isolated Moku Test application data directory".to_string()
+            })?;
+            base.join(directory_name)
+        }
+    };
+
+    for protected in protected_dirs {
+        if test_paths_overlap(&candidate, &protected)? {
+            return Err(format!(
+                "Moku Test rejected its data directory because it overlaps normal Moku data: {}",
+                candidate.display()
+            ));
+        }
+    }
+
+    Ok(candidate)
 }
 
 fn tsunagu_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
     let test_build = option_env!("MOKU_TEST_BUILD").is_some();
-    let override_dir = std::env::var_os("TSUNAGU_DATA_DIR").map(PathBuf::from);
+    let normal_override_dir = std::env::var_os("TSUNAGU_DATA_DIR").map(PathBuf::from);
+    let test_override_dir = std::env::var_os("MOKU_TEST_TSUNAGU_DATA_DIR").map(PathBuf::from);
     let app_config_dir = app.path().app_config_dir().ok();
     let platform_default_dir = if cfg!(target_os = "linux") {
         dirs::data_dir()
@@ -192,7 +204,8 @@ fn tsunagu_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
     };
     let dir = resolve_tsunagu_data_dir(
         test_build,
-        override_dir,
+        normal_override_dir,
+        test_override_dir,
         app_config_dir,
         platform_default_dir,
         cfg!(target_os = "linux"),
@@ -658,30 +671,52 @@ mod data_dir_tests {
     use super::resolve_tsunagu_data_dir;
     use std::path::PathBuf;
 
+    fn temp_root(name: &str) -> PathBuf {
+        std::env::temp_dir().join(name)
+    }
+
     #[test]
-    fn test_build_preserves_a_separate_explicit_profile_directory() {
-        let base = std::env::temp_dir();
-        let custom_profile = base.join("Moku-Test-Profile-20261221").join("Tsunagu");
-        let normal_data_base = base.join("Normal-AppData");
-        let app_config_dir = base.join("Moku-Test-AppConfig");
+    fn test_build_uses_a_dedicated_override_and_not_the_normal_override() {
+        let normal_base = temp_root("Moku-Normal-AppData");
+        let test_profile = temp_root("Moku-Test-Profile-20261221").join("Tsunagu");
+        let app_config = temp_root("Moku-Test-AppConfig");
 
         let resolved = resolve_tsunagu_data_dir(
             true,
-            Some(custom_profile.clone()),
-            Some(app_config_dir),
-            Some(normal_data_base),
+            Some(normal_base.join("custom-normal-data")),
+            Some(test_profile.clone()),
+            Some(app_config),
+            Some(normal_base),
             false,
         )
-        .expect("a distinct absolute test profile should be preserved");
+        .expect("separate test profile should be accepted");
 
-        assert_eq!(resolved, custom_profile);
+        assert_eq!(resolved, test_profile);
+    }
+
+    #[test]
+    fn test_build_uses_app_config_when_no_test_override_is_set() {
+        let app_config = temp_root("Moku-Test-AppConfig");
+        let normal_base = temp_root("Moku-Normal-AppData");
+
+        let resolved = resolve_tsunagu_data_dir(
+            true,
+            Some(normal_base.join("normal-override")),
+            None,
+            Some(app_config.clone()),
+            Some(normal_base),
+            false,
+        )
+        .expect("test build should use its identifier-specific config directory");
+
+        assert_eq!(resolved, app_config.join("Tsunagu"));
     }
 
     #[test]
     fn test_build_rejects_the_normal_shared_directory_and_overlapping_paths() {
-        let normal_base = std::env::temp_dir().join("Moku-Shared-AppData");
+        let normal_base = temp_root("Moku-Shared-AppData");
         let shared_data = normal_base.join("Tsunagu");
-        let app_config_dir = normal_base.join("Moku-Test-AppConfig");
+        let app_config_dir = temp_root("Moku-Test-AppConfig");
 
         for unsafe_path in [
             shared_data.clone(),
@@ -691,30 +726,52 @@ mod data_dir_tests {
         ] {
             let error = resolve_tsunagu_data_dir(
                 true,
+                None,
                 Some(unsafe_path),
                 Some(app_config_dir.clone()),
                 Some(normal_base.clone()),
                 false,
             )
             .expect_err("test profile must not overlap normal Moku data");
-            assert!(error.contains("Moku Test") || error.contains("parent traversal"));
+            assert!(
+                error.contains("Moku Test") || error.contains("parent traversal"),
+                "unexpected safety error: {error}"
+            );
         }
     }
 
     #[test]
-    fn test_build_rejects_a_shared_path_even_when_casing_differs_on_windows() {
+    fn test_build_rejects_a_path_shared_with_the_normal_environment_override() {
+        let normal_base = temp_root("Moku-Shared-AppData");
+        let profile = normal_base.join("custom-profile");
+        let error = resolve_tsunagu_data_dir(
+            true,
+            Some(profile.clone()),
+            Some(profile),
+            Some(temp_root("Moku-Test-AppConfig")),
+            Some(normal_base),
+            false,
+        )
+        .expect_err("test-specific override must not reuse the normal app override");
+
+        assert!(error.contains("overlaps normal Moku data"));
+    }
+
+    #[test]
+    fn test_build_rejects_shared_paths_even_when_casing_differs_on_windows() {
         if !cfg!(windows) {
             return;
         }
 
-        let normal_base = std::env::temp_dir().join("Moku-Shared-AppData");
+        let normal_base = temp_root("Moku-Shared-AppData");
         let shared_data = normal_base.join("Tsunagu");
         let alternate_case = PathBuf::from(shared_data.to_string_lossy().to_uppercase());
 
         let error = resolve_tsunagu_data_dir(
             true,
+            None,
             Some(alternate_case),
-            Some(normal_base.join("Moku-Test-AppConfig")),
+            Some(temp_root("Moku-Test-AppConfig")),
             Some(normal_base),
             false,
         )
@@ -723,15 +780,16 @@ mod data_dir_tests {
     }
 
     #[test]
-    fn test_build_fails_closed_when_the_override_cannot_be_verified() {
+    fn test_build_fails_closed_when_normal_root_cannot_be_verified() {
         let error = resolve_tsunagu_data_dir(
             true,
-            Some(std::env::temp_dir().join("Moku-Test-Profile")),
-            Some(std::env::temp_dir().join("Moku-Test-AppConfig")),
+            None,
+            Some(temp_root("Moku-Test-Profile")),
+            Some(temp_root("Moku-Test-AppConfig")),
             None,
             false,
         )
-        .expect_err("Moku Test must verify the normal data root before accepting an override");
+        .expect_err("Moku Test must verify the normal data root");
 
         assert!(error.contains("could not verify"));
     }
@@ -740,6 +798,7 @@ mod data_dir_tests {
     fn test_build_fails_closed_when_isolated_config_dir_is_unavailable() {
         let error = resolve_tsunagu_data_dir(
             true,
+            None,
             None,
             None,
             Some(std::env::temp_dir()),
@@ -755,6 +814,7 @@ mod data_dir_tests {
         let resolved = resolve_tsunagu_data_dir(
             false,
             Some(PathBuf::from("user-selected-data")),
+            None,
             Some(PathBuf::from("app-config")),
             Some(PathBuf::from("platform-config")),
             false,
@@ -769,6 +829,7 @@ mod data_dir_tests {
         let windows_style = resolve_tsunagu_data_dir(
             false,
             None,
+            None,
             Some(PathBuf::from("app-config")),
             Some(PathBuf::from("roaming-config")),
             false,
@@ -776,6 +837,7 @@ mod data_dir_tests {
         .expect("normal Windows-style path should resolve");
         let linux_style = resolve_tsunagu_data_dir(
             false,
+            None,
             None,
             Some(PathBuf::from("app-config")),
             Some(PathBuf::from("xdg-data")),
