@@ -38,6 +38,8 @@ test("captures scroll frame gaps, virtual window movement and aggregate counts",
     scrollTopPx: 42, virtualStartIndex: 0, virtualEndIndex: 72,
     renderedItemCount: 72, viewportHeightPx: 820, scrollHeightPx: 18400,
   });
+  // A scroll event between frames must not reset the RAF velocity baseline.
+  recordLibraryScrollEvent(48);
   recordLibraryScrollFrame(1112, {
     scrollTopPx: 186, virtualStartIndex: 12, virtualEndIndex: 84,
     renderedItemCount: 72, viewportHeightPx: 820, scrollHeightPx: 18400,
@@ -60,6 +62,7 @@ test("captures scroll frame gaps, virtual window movement and aggregate counts",
   assert.equal(session.slowFrames50Ms, 2);
   assert.equal(session.slowFrames100Ms, 1);
   assert.equal(session.maxFrameGapMs, 113);
+  assert.equal(session.samples.some((sample) => sample.deltaScrollPx === 144 && sample.velocityPxPerSecond === 1800), true);
   assert.equal(session.maxLongTaskDurationMs, 180);
   assert.equal(session.longTasks.length, 2);
   assert.equal(session.samples.some((sample) => sample.virtualStartIndex === 12), true);
