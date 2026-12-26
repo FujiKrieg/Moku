@@ -1,3 +1,5 @@
+import { mapWithConcurrency } from "#lib/core/cover/mapWithConcurrency.ts";
+
 const THUMB_SIZE  = 16
 const DUPE_THRESH = 0.12
 const hashCache   = new Map<string, Uint8ClampedArray>()
@@ -11,18 +13,52 @@ function toGray(data: Uint8ClampedArray, pixels: number): Uint8ClampedArray {
   return gray
 }
 
-function loadThumb(url: string): Promise<Uint8ClampedArray> {
+function loadThumb(url: string, signal?: AbortSignal): Promise<Uint8ClampedArray> {
   return new Promise((resolve, reject) => {
     const img = new Image()
-    img.crossOrigin = 'anonymous'
-    img.onload = () => {
-      const canvas = document.createElement('canvas')
-      canvas.width = canvas.height = THUMB_SIZE
-      const ctx = canvas.getContext('2d')!
-      ctx.drawImage(img, 0, 0, THUMB_SIZE, THUMB_SIZE)
-      resolve(toGray(ctx.getImageData(0, 0, THUMB_SIZE, THUMB_SIZE).data, THUMB_SIZE * THUMB_SIZE))
+    let settled = false
+
+    const cleanup = () => {
+      signal?.removeEventListener("abort", abort)
+      img.onload = null
+      img.onerror = null
     }
-    img.onerror = reject
+    const finish = (callback: () => void) => {
+      if (settled) return
+      settled = true
+      cleanup()
+      callback()
+    }
+    const abort = () => {
+      img.src = ""
+      finish(() => {
+        const error = new Error("Cover hash cancelled")
+        error.name = "AbortError"
+        reject(error)
+      })
+    }
+
+    if (signal?.aborted) {
+      abort()
+      return
+    }
+
+    img.crossOrigin = "anonymous"
+    signal?.addEventListener("abort", abort, { once: true })
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas")
+        canvas.width = canvas.height = THUMB_SIZE
+        const ctx = canvas.getContext("2d")
+        if (!ctx) throw new Error("Could not create cover hash canvas")
+        ctx.drawImage(img, 0, 0, THUMB_SIZE, THUMB_SIZE)
+        const data = ctx.getImageData(0, 0, THUMB_SIZE, THUMB_SIZE).data
+        finish(() => resolve(toGray(data, THUMB_SIZE * THUMB_SIZE)))
+      } catch (error) {
+        finish(() => reject(error))
+      }
+    }
+    img.onerror = () => finish(() => reject(new Error("Could not load cover image")))
     img.src = url
   })
 }
@@ -33,13 +69,24 @@ function similarity(a: Uint8ClampedArray, b: Uint8ClampedArray): number {
   return diff / (a.length * 255)
 }
 
-export async function getHash(url: string): Promise<Uint8ClampedArray | null> {
+export async function getHash(url: string, signal?: AbortSignal): Promise<Uint8ClampedArray | null> {
+  if (signal?.aborted) {
+    const error = new Error("Cover hash cancelled")
+    error.name = "AbortError"
+    throw error
+  }
   if (hashCache.has(url)) return hashCache.get(url)!
   try {
-    const thumb = await loadThumb(url)
+    const thumb = await loadThumb(url, signal)
+    if (signal?.aborted) {
+      const error = new Error("Cover hash cancelled")
+      error.name = "AbortError"
+      throw error
+    }
     hashCache.set(url, thumb)
     return thumb
-  } catch {
+  } catch (error) {
+    if (signal?.aborted) throw error
     return null
   }
 }
