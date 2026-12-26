@@ -7,6 +7,7 @@ import {
   getLibraryScrollDiagnosticsSnapshot,
   recordLibraryScrollEvent,
   recordLibraryScrollFrame,
+  recordLibraryScrollLongTask,
   startLibraryScrollCapture,
 } from "./libraryScrollDiagnostics.ts";
 
@@ -45,6 +46,8 @@ test("captures scroll frame gaps, virtual window movement and aggregate counts",
     scrollTopPx: 260, virtualStartIndex: 18, virtualEndIndex: 90,
     renderedItemCount: 72, viewportHeightPx: 820, scrollHeightPx: 18400,
   });
+  recordLibraryScrollLongTask(1090, 74.6);
+  recordLibraryScrollLongTask(1130, 180);
   finishLibraryScrollCapture(1_800_000_000_840);
 
   const snapshot = getLibraryScrollDiagnosticsSnapshot();
@@ -57,6 +60,8 @@ test("captures scroll frame gaps, virtual window movement and aggregate counts",
   assert.equal(session.slowFrames50Ms, 2);
   assert.equal(session.slowFrames100Ms, 1);
   assert.equal(session.maxFrameGapMs, 113);
+  assert.equal(session.maxLongTaskDurationMs, 180);
+  assert.equal(session.longTasks.length, 2);
   assert.equal(session.samples.some((sample) => sample.virtualStartIndex === 12), true);
   assert.equal(session.frameGapHistogram.from50To100Ms, 1);
   assert.equal(session.frameGapHistogram.from100To250Ms, 1);
