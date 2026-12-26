@@ -3,6 +3,7 @@ import { linksOf }       from '#lib/state/links.ts'
 import { searchWithScore } from '#lib/core/algorithms/search.ts'
 import { t } from '#lib/i18n/index.svelte.ts'
 import { getHash, areDuplicates } from '#lib/core/cover/coverHash.ts'
+import { mapWithConcurrency } from '#lib/core/cover/mapWithConcurrency.ts'
 
 type CoverManga = { id: string; thumbnailUrl: string; source?: { displayName: string } | null }
 
@@ -81,8 +82,16 @@ export function coverCandidatesSync(
     .map(c => ({ ...c, isActive: c.isActive ?? normalizeUrl(c.url) === normalizeUrl(current) }))
 }
 
-export async function dedupeByImage(candidates: CoverCandidate[]): Promise<CoverCandidate[]> {
-  const hashes = await Promise.all(candidates.map(c => getHash(c.url)))
+export async function dedupeByImage(
+  candidates: CoverCandidate[],
+  signal?: AbortSignal,
+): Promise<CoverCandidate[]> {
+  const hashes = await mapWithConcurrency(
+    candidates,
+    4,
+    (candidate, _index, taskSignal) => getHash(candidate.url, taskSignal),
+    signal,
+  )
   const groups: number[][] = []
 
   for (let i = 0; i < candidates.length; i++) {
