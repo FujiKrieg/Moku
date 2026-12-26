@@ -336,7 +336,7 @@
     backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
   }
   .home-settings {
-    width: min(640px, 100%); height: min(88vh, 900px); max-height: min(88vh, 900px);
+    width: min(640px, 100%); height: min(80vh, 760px); max-height: min(80vh, 760px);
     display: flex; flex-direction: column; overflow: hidden;
     background: var(--bg-surface); border: 1px solid var(--border-base);
     border-radius: var(--radius-xl); box-shadow: 0 24px 70px rgba(0,0,0,0.62);
