@@ -30,7 +30,7 @@ function loadThumb(url: string, signal?: AbortSignal): Promise<Uint8ClampedArray
       callback()
     }
     const abort = () => {
-      img.src = ""
+      img.removeAttribute("src")
       finish(() => {
         const error = new Error("Cover hash cancelled")
         error.name = "AbortError"
