@@ -2658,3 +2658,19 @@ Testar persistência, 1/10 itens, cinco pins, feeds individuais/combinados, Popu
 - Windows Test Installer agora é manual (workflow_dispatch). Um run automático antigo, 51980748268, terminou success no commit 4bdcb06 antes da alteração do gatilho; o artefato não foi baixado, inspecionado nem distribuído. Não preparar novo Setup para esta correção pequena.
 - Teste manual no Moku Test permanece obrigatório: Xcomic PT-BR e Manga Ball PT-BR precisam apresentar título/sinopse, nomes e numeração dos capítulos e páginas/imagens da mesma variante; reabrir a obra para confirmar o cache corrigido sem consulta remota repetida.
 - Não considerar a questão funcionalmente aceita só porque o rótulo mostra PT-BR. Manter bloqueados repository isolation e o roadmap Chapters até o teste manual completo.
+
+
+## 32. Retomada 26/12/2026 — Heatmap, Home Highlights e ícones SVG
+
+### Correções executadas
+- Moku: `ActivityHeatmap.svelte` voltou de `--text-2xs` para `--text-xs` no rótulo do ano, preservando a compensação de zoom. Commit `227374cff95757e4788c993d1efcd5f6344697e9`; Desktop Validation run `52014185730` success.
+- Moku: modal Home Highlights passou de `min(88vh, 900px)` para `min(80vh, 760px)`; body interno continua com scroll, header/footer não encolhem e Save permanece acessível. Commit `e7d96494d480834ee6cd74e3433859ab1f28e9cd`; Desktop Validation run `52014654403` success.
+- Tsunagu: backend agora mantém extensão/MIME corretos de SVG e identifica arquivos SVG de cache antigo com sufixo `.jpg`. Foram acrescentados testes de download/cache em `backend/internal/image/cache_test.go` e de leitura/MIME em `backend/internal/api/rest/covers_test.go`. Commits culminando em `d6f15be958f73fc29513044b97dd9f42dd318ebc`.
+- No momento do registro, Tsunagu CI run `52014641406` ainda estava em execução. Não marcar como validado até concluir backend e sandbox.
+
+### Diagnóstico e pendências mantidas
+- O caminho dos ícones passa por `HomeHighlightsSettings.svelte` -> `ExtensionIcon` -> `Thumbnail` -> `serverImageUrl` -> `/proxy/icon/{id}`. Foi encontrado o erro objetivo de MIME para SVG. A confirmação de que os ícones reportados eram SVG e a verificação visual após a correção dependem do Moku Test.
+- Home em zoom 75% ainda precisa de teste visual; não presumir que o scroll externo está resolvido.
+- Biblioteca continua sem causa raiz comprovada. O sampler `library.scroll.frame_gap` é observabilidade, não correção. Exigir Performance JSON schemaVersion 3 e backend log do mesmo teste em sistema ocioso antes de alterar virtualização.
+- Seek bar e Cover Picker não são regressões abertas; usuário confirmou que estão corrigidos. Não reabrir.
+- Não reintroduzir contagem de páginas/imagens por capítulo ou navegação de capítulos não solicitada.
