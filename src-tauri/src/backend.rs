@@ -855,7 +855,7 @@ mod data_dir_tests {
     #[test]
     fn test_build_rejects_a_junction_alias_of_the_normal_data_directory() {
         use super::test_paths_overlap;
-        use std::os::windows::fs::symlink_dir;
+        use std::process::Command;
 
         let root = temp_root(&format!("Moku-Path-Alias-{}", std::process::id()));
         let normal_base = root.join("normal");
@@ -863,11 +863,20 @@ mod data_dir_tests {
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&normal_base).expect("create normal data root");
 
-        if let Err(error) = symlink_dir(&normal_base, &alias) {
-            let _ = std::fs::remove_dir_all(&root);
-            eprintln!("directory symlinks unavailable on this runner; skipping alias assertion: {error}");
-            return;
-        }
+        // mklink /J creates a directory junction without requiring the
+        // elevated privilege that Windows symbolic links may require.
+        let output = Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(&alias)
+            .arg(&normal_base)
+            .output()
+            .expect("run mklink to create a test junction");
+        assert!(
+            output.status.success(),
+            "could not create test junction: {}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
 
         let candidate = alias.join("Tsunagu");
         let protected = normal_base.join("Tsunagu");
