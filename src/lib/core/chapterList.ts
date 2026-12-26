@@ -86,6 +86,20 @@ export function buildReaderChapterList(chapters: Chapter[], prefs: ChapterDispla
   return buildChapterList(chapters, { ...prefs, sortMode: 'source', sortDir: 'asc' })
 }
 
+export function adjacentReaderChapters(
+  chapters: readonly Chapter[],
+  currentChapterId: string,
+): { prev: Chapter | null; next: Chapter | null; remaining: Chapter[] } {
+  const index = chapters.findIndex((chapter) => chapter.id === currentChapterId)
+  if (index < 0) return { prev: null, next: null, remaining: [] }
+
+  return {
+    prev: index > 0 ? chapters[index - 1] : null,
+    next: index < chapters.length - 1 ? chapters[index + 1] : null,
+    remaining: chapters.slice(index + 1),
+  }
+}
+
 export function chaptersAscending(chapters: Chapter[]): Chapter[] {
   return [...chapters].sort((a, b) => a.sourceOrder - b.sourceOrder)
 }
