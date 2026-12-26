@@ -323,6 +323,9 @@
               manga = exactVariant
               seriesState.activeManga = exactVariant
               trackLinks = exactVariant.trackLinks ?? trackLinks
+              // The library route keeps the base extension ID. Reuse the
+              // corrected language-specific metadata there on subsequent opens.
+              cache.set(CACHE_KEYS.MANGA(`${id}:source:${extensionId}:${sourceEntryId}`), exactVariant)
             }
           } catch (error) {
             console.warn("series: exact legacy language refresh failed; keeping the available title snapshot", error)

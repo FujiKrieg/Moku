@@ -196,7 +196,12 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
           extensionId: selectedRequest.extensionId,
           sourceEntryId: externalId,
         }, true);
-        if (openedFor === focal.id && exactVariant.id === focal.id) manga = exactVariant;
+        if (openedFor === focal.id && exactVariant.id === focal.id) {
+          manga = exactVariant;
+          // Keep the library/base-route metadata cache in step with the fixed
+          // source row so reopening this preview does not repeat the resolution.
+          cache.set(CACHE_KEYS.MANGA(`${focal.id}:source:${extensionId}:${externalId}`), exactVariant);
+        }
       } catch (error) {
         console.warn("preview: exact legacy language refresh failed; keeping the available title snapshot", error);
       }
