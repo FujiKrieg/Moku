@@ -78,6 +78,7 @@ interface ActiveSession extends Omit<LibraryScrollSession, "endedAt" | "duration
   startedAtWallMs: number;
   startedAtMonotonicMs: number;
   lastFrameMonotonicMs: number | null;
+  lastFrameScrollTopPx: number | null;
   lastScrollTopPx: number | null;
   lastDirection: -1 | 0 | 1;
 }
@@ -151,6 +152,7 @@ export function startLibraryScrollCapture(
     startedAtWallMs: wallNowMs,
     startedAtMonotonicMs: monotonicNowMs,
     lastFrameMonotonicMs: null,
+    lastFrameScrollTopPx: null,
     lastScrollTopPx: null,
     lastDirection: 0,
     context: sanitizeContext(context),
@@ -201,7 +203,9 @@ export function recordLibraryScrollFrame(
   const scrollTop = finiteNonNegative(input.scrollTopPx);
   const previousFrameAt = session.lastFrameMonotonicMs;
   const frameGapMs = previousFrameAt === null ? 0 : Math.max(0, now - previousFrameAt);
-  const previousScrollTop = session.lastScrollTopPx ?? scrollTop;
+  // Keep RAF deltas independent from scroll-event deltas. Scroll events can
+  // arrive between frames and must not reset the frame-to-frame velocity baseline.
+  const previousScrollTop = session.lastFrameScrollTopPx ?? scrollTop;
   const deltaScrollPx = scrollTop - previousScrollTop;
 
   if (previousFrameAt !== null) {
@@ -211,12 +215,6 @@ export function recordLibraryScrollFrame(
     if (frameGapMs >= 32) session.slowFrames32Ms++;
     if (frameGapMs >= 50) session.slowFrames50Ms++;
     if (frameGapMs >= 100) session.slowFrames100Ms++;
-    session.totalScrollDistancePx += Math.abs(deltaScrollPx);
-    const direction: -1 | 0 | 1 = deltaScrollPx > 0.5 ? 1 : deltaScrollPx < -0.5 ? -1 : 0;
-    if (direction !== 0 && session.lastDirection !== 0 && direction !== session.lastDirection) {
-      session.directionChanges++;
-    }
-    if (direction !== 0) session.lastDirection = direction;
   }
 
   const frameNumber = session.frameCount;
@@ -243,7 +241,7 @@ export function recordLibraryScrollFrame(
   }
 
   session.lastFrameMonotonicMs = now;
-  session.lastScrollTopPx = scrollTop;
+  session.lastFrameScrollTopPx = scrollTop;
 }
 
 export function recordLibraryScrollLongTask(startTimeMs: number, durationMs: number): void {
