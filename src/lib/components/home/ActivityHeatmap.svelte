@@ -196,7 +196,7 @@
   .year-step { width: calc(25px / var(--home-zoom-compensation, 1)); height: calc(23px / var(--home-zoom-compensation, 1)); display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border-dim); border-radius: var(--radius-sm); background: var(--bg-raised); color: var(--text-muted); font-size: calc(18px / var(--home-zoom-compensation, 1)); line-height: 1; cursor: pointer; }
   .year-step:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text-primary); }
   .year-step:disabled { opacity: .35; cursor: default; }
-  .year-value { min-width: calc(42px / var(--home-zoom-compensation, 1)); color: var(--text-secondary); font: 600 calc(var(--text-2xs) / var(--home-zoom-compensation, 1)) var(--font-ui); font-variant-numeric: tabular-nums; text-align: center; }
+  .year-value { min-width: calc(42px / var(--home-zoom-compensation, 1)); color: var(--text-secondary); font: 600 calc(var(--text-xs) / var(--home-zoom-compensation, 1)) var(--font-ui); font-variant-numeric: tabular-nums; text-align: center; }
 
   .heatmap-wrap {
     display: flex;
