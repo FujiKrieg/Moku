@@ -1,16 +1,17 @@
 import type { CoverCandidate } from "#lib/core/cover/coverResolver.ts";
 
-export type CoverSearchMatch = {
+export type CoverSearchMatchInput = {
   title: string;
   source: string;
   url: string;
   relevance: number;
-  candidateIndex: number;
 };
+
+export type CoverSearchMatch = CoverSearchMatchInput & { candidateIndex: number };
 
 export function composeCoverPickerCandidates(
   baseCandidates: CoverCandidate[],
-  searchMatches: CoverSearchMatch[],
+  searchMatches: CoverSearchMatchInput[],
 ): {
   matches: CoverSearchMatch[];
   candidates: CoverCandidate[];
