@@ -2670,7 +2670,38 @@ Testar persistência, 1/10 itens, cinco pins, feeds individuais/combinados, Popu
 
 ### Diagnóstico e pendências mantidas
 - O caminho dos ícones passa por `HomeHighlightsSettings.svelte` -> `ExtensionIcon` -> `Thumbnail` -> `serverImageUrl` -> `/proxy/icon/{id}`. Foi encontrado o erro objetivo de MIME para SVG. A confirmação de que os ícones reportados eram SVG e a verificação visual após a correção dependem do Moku Test.
-- Home em zoom 75% ainda precisa de teste visual; não presumir que o scroll externo está resolvido.
+- Home ainda precisa de teste visual no monitor QHD com escala do Windows em 125%; não confundir com uiZoom interno do Moku nem presumir que o scroll externo está resolvido.
 - Biblioteca continua sem causa raiz comprovada. O sampler `library.scroll.frame_gap` é observabilidade, não correção. Exigir Performance JSON schemaVersion 3 e backend log do mesmo teste em sistema ocioso antes de alterar virtualização.
 - Seek bar e Cover Picker não são regressões abertas; usuário confirmou que estão corrigidos. Não reabrir.
 - Não reintroduzir contagem de páginas/imagens por capítulo ou navegação de capítulos não solicitada.
+
+
+## 33. Auditoria aprofundada — scroll, leitor, idioma e repository isolation (26/12/2026)
+
+### Ambiente correto
+- Usuário utiliza monitor QHD com escala do Windows em 125%. A anotação recente de 75% era erro do assistente. Manter separados Windows scaling/devicePixelRatio e zoom interno uiZoom.
+
+### Captura da Biblioteca
+- Já implementada em libraryScrollDiagnostics.ts e ligada à LibraryGrid; CI Moku HEAD 095275d (run 52017379011) passou.
+- Export em Configurações → Performance → Biblioteca scroll → Atualizar → Baixar gera moku-library-scroll-*.json; após a reprodução, esperar 450 ms sem scroll para finalizar a sessão.
+- No mesmo intervalo, Ctrl+Shift+I abre Backend Log. Copiar Copy performance diagnostics e Copy all. Não limpar antes de copiar.
+- A análise deve correlacionar frame gaps, long tasks, velocidade/virtual window/rendered count, viewport/zoom/DPR, GraphQL/browseSourceOperations e backend perf. Captura não é correção do stutter; não alterar overscan/virtualização antes de localizar causalidade.
+
+### Leitor — funcionalidades existentes
+- fitWithinWindow: apresentação CSS dentro da janela real do leitor; bytes originais não são alterados.
+- normalizePageSize: Long Strip; mediana de proporções portrait, mínimo 3 amostras e tolerância relativa 12%; landscapes/spreads/outliers não são normalizados. Testes em pageNormalization.test.ts; reflow preserva âncora.
+- Ambos implementados e persistidos. Falta aceite visual no Moku Test em QHD/Windows 125%.
+
+### Causa da regressão de idioma
+- Fonte legacy já ligada à extensão, mas sem legacy_source_id específico, mantinha identidade incompleta. Ao selecionar PT-BR, backend podia usar ext.SourceID default; fast path de metadata podia retornar ficha inglesa em cache.
+- Corrigido no Tsunagu 54b613afd..., Moku a7ffffa... e follow-ups finais Moku c0af485.../Tsunagu 8c67c57.... Só inferir source variante se único e comprovável.
+- Não fazer rollback global do sistema de variantes: quebraria seleção PT-BR/EN e segurança de relink. Aceitação pendente: Xcomic/Manga Ball PT-BR com metadata, capítulos e páginas/imagens reais; reabertura/cache. Novel sourceId=0 é válido apenas para NOVEL.
+
+### Repository isolation — estado auditado
+- Migrations 0041/0042 existem para repository_key e snapshots de proveniência, mas ainda não habilitam package duplicado.
+- Sandbox ExtensionRegistry já indexa loaded/pending/locks/gates por runtimeId e carrega classloaders isolados. Reconciliation legacy só migra artefato quando o mapping é único e inequívoco.
+- Sync tem PeerHello, protocolVersion/capabilities, capabilities no Exchange e bloqueio HTTP 409. Mas supportedSyncCapabilities permanece vazio e sources.go ainda usa identidade V1; Sync V2 não está ativo.
+- Banco mantém UNIQUE(package_name) em extensions, PK(package_name, source_id) em extension_source_variants e ON CONFLICT(package_name) nos upserts. O teste de rebuild é protótipo test-only, schema 0040, não migration de produção; schema atual chega a 0044.
+- Próxima etapa: concluir dual-read/projection V2 e capability negotiation; adaptar fixture para schema 0044; depois migration composta de produção e runtime_id persistente; então GraphQL, install/update/uninstall, backup/import/export e UI Moku por extension row ID. Testar dois repositórios com os mesmos package/source/external IDs e independência real.
+- Preservação obrigatória: extension rows/IDs, owner/proveniência, variantes, capítulos, downloads/arquivos, progresso, bookmarks, histórico, pastas, tags, gêneros, capas/cache, trackers e sync. Proveniência desconhecida permanece NULL; nunca fazer merge por título/package/source ID isolado.
+- Tsunagu CI run 52015014100 e Moku Validation run 52017379011 passaram nos HEADs auditados. Nenhum merge ou installer foi feito.
