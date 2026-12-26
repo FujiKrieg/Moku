@@ -168,7 +168,7 @@
   }
 
   function pickChapter(ch: Chapter, visibleIndex: number) {
-    const chapters = readerState.readerChapterList;
+    const chapters = seriesState.readerChapterList;
     recordReaderChapterSelectionDiagnostic({
       visibleIndex,
       listIndex: chapters.findIndex(item => item.id === ch.id),
@@ -286,7 +286,7 @@
                 <span>{visibleChunkLastPage}</span>
               </div>
               <ChapterPicker
-                chapters={readerState.readerChapterList}
+                chapters={seriesState.readerChapterList}
                 currentId={displayChapter?.id ?? null}
                 onSelect={pickChapter}
                 onClose={() => { readerState.chapterPickerOpen = false; }}
@@ -320,7 +320,7 @@
           {#if readerState.chapterPickerOpen}
             <div class="popover ch-picker-pop popover-{popoverSide}" role="presentation" onclick={(e) => e.stopPropagation()}>
               <ChapterPicker
-                chapters={readerState.readerChapterList}
+                chapters={seriesState.readerChapterList}
                 currentId={displayChapter?.id ?? null}
                 onSelect={pickChapter}
                 onClose={() => { readerState.chapterPickerOpen = false; }}
