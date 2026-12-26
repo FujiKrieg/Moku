@@ -20,6 +20,7 @@
     finishLibraryScrollCapture,
     recordLibraryScrollEvent,
     recordLibraryScrollFrame,
+    recordLibraryScrollLongTask,
     startLibraryScrollCapture,
   } from '#lib/core/performance/libraryScrollDiagnostics.ts'
 
@@ -63,6 +64,7 @@
   let rowHeight = $state(300)
   let scrollFrameRequest: number | null = null
   let scrollDiagnosticsTimer: ReturnType<typeof setTimeout> | null = null
+  let scrollLongTaskObserver: PerformanceObserver | null = null
   let scrollDiagnosticStartedAt: number | null = null
   let scrollDiagnosticLastFrameAt = 0
   let scrollDiagnosticMaxFrameGapMs = 0
@@ -89,7 +91,19 @@
       uiZoom: settingsState.settings.uiZoom ?? 1,
       devicePixelRatio: typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1,
       overscanRows: 6,
-    }, Date.now(), now)
+      if (typeof PerformanceObserver !== "undefined" && PerformanceObserver.supportedEntryTypes?.includes("longtask")) {
+      try {
+        scrollLongTaskObserver = new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            recordLibraryScrollLongTask(entry.startTime, entry.duration)
+          }
+        })
+        scrollLongTaskObserver.observe({ entryTypes: ["longtask"] })
+      } catch {
+        scrollLongTaskObserver = null
+      }
+    }
+  }, Date.now(), now)
   }
 
   // A folder is a separate browsing context. Never carry the previous folder's
@@ -110,6 +124,8 @@
       cancelAnimationFrame(scrollFrameRequest)
       scrollFrameRequest = null
     }
+    scrollLongTaskObserver?.disconnect()
+    scrollLongTaskObserver = null
     if (scrollDiagnosticStartedAt !== null) {
       if (scrollDiagnosticLastFrameAt > 0) {
         recordPerformanceSample(
