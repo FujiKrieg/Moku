@@ -1,17 +1,8 @@
 name: Windows Test Installer
 
 on:
-  # Build on relevant fork changes and allow an explicit test rebuild.
-  push:
-    branches: [work/windows-desktop]
-    paths:
-      - ".github/workflows/windows-test-build.yml"
-      - "src/**"
-      - "src-tauri/**"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - "vite.config.ts"
+  # Installer builds are explicit checkpoint actions, never a side effect of
+  # every frontend/backend code push. CI validation remains automatic.
   workflow_dispatch:
 
 permissions:
