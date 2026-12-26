@@ -2658,3 +2658,20 @@ Testar persistência, 1/10 itens, cinco pins, feeds individuais/combinados, Popu
 - Windows Test Installer agora é manual (workflow_dispatch). Um run automático antigo, 51980748268, terminou success no commit 4bdcb06 antes da alteração do gatilho; o artefato não foi baixado, inspecionado nem distribuído. Não preparar novo Setup para esta correção pequena.
 - Teste manual no Moku Test permanece obrigatório: Xcomic PT-BR e Manga Ball PT-BR precisam apresentar título/sinopse, nomes e numeração dos capítulos e páginas/imagens da mesma variante; reabrir a obra para confirmar o cache corrigido sem consulta remota repetida.
 - Não considerar a questão funcionalmente aceita só porque o rótulo mostra PT-BR. Manter bloqueados repository isolation e o roadmap Chapters até o teste manual completo.
+
+
+### 44.4. Cover Picker — descartar reconstruções assíncronas obsoletas (26/12/2026)
+
+**Problema encontrado na auditoria**
+- `dedupeByImage` era assíncrono, mas o componente não identificava a qual obra/lista pertencia o resultado. Se o componente fosse reutilizado para outra obra ou a lista base mudasse enquanto o hash das capas estava em andamento, uma conclusão antiga podia substituir os candidatos atuais.
+- A busca global armazenava `candidateIndex` calculado pelo tamanho antigo de `baseCandidates`. Uma reconstrução posterior da base podia deixar os botões de resultados apontando para outro item.
+
+**Correção**
+- Novo helper puro `composeCoverPickerCandidates` combina a lista base com resultados globais e recalcula todos os índices a partir do comprimento atual da base.
+- `CoverPickerPanel` agora usa geração monotônica para ignorar callbacks de deduplicação ultrapassados e callbacks concluídos após desmontagem. Mudança de obra cancela a busca global anterior e reseta resultados, erros e texto de pesquisa; atualização da base preserva a capa selecionada quando ela ainda existe e recompõe os índices dos resultados de busca.
+- Testes unitários cobrem índices iniciais, reindexação após alteração da base e lista base vazia.
+
+**Validação**
+- Moku commit `4c741922197d4ac5bf0f75fb1216c193e3994a53`.
+- Desktop Validation run `52009434001`: **completed/success** em diagnósticos Svelte/TypeScript, traduções, testes unitários e build de produção.
+- Sem mudanças no backend/Tsunagu e sem novo instalador. O teste visual no Windows continua pendente; esta correção não substitui a rodada manual já registrada para Xcomic PT-BR e Manga Ball PT-BR nem o aceite de Home/reader.
