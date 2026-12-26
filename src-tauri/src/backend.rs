@@ -183,11 +183,7 @@ fn resolve_tsunagu_data_dir(
 
 fn tsunagu_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
     let test_build = option_env!("MOKU_TEST_BUILD").is_some();
-    let override_dir = if test_build {
-        None
-    } else {
-        std::env::var_os("TSUNAGU_DATA_DIR").map(PathBuf::from)
-    };
+    let override_dir = std::env::var_os("TSUNAGU_DATA_DIR").map(PathBuf::from);
     let app_config_dir = app.path().app_config_dir().ok();
     let platform_default_dir = if cfg!(target_os = "linux") {
         dirs::data_dir()
