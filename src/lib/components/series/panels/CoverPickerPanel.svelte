@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount, untrack } from "svelte";
+  import { onDestroy, onMount } from "svelte";
   import { libraryState, loadLibrary } from "#lib/state/library.svelte.ts";
   import { settingsState } from "#lib/state/settings.svelte.ts";
   import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.ts";
@@ -10,7 +10,6 @@
   import { seriesState }                               from "#lib/state/series.svelte.ts";
   import { coverCandidatesSync, dedupeByImage, resolvedCover } from "#lib/core/cover/coverResolver.ts";
   import { scoreCoverSearchTitle } from "#lib/core/cover/coverSearchRelevance.ts";
-  import { composeCoverPickerCandidates, type CoverSearchMatch } from "#lib/core/cover/coverPickerCandidates.ts";
   import { bustCover }                              from "#lib/core/cover/coverBust.svelte.ts";
   import { tsunagu }                               from "#lib/server-adapters/tsunagu/index.ts";
   import { addToast }                              from "#lib/state/notifications.svelte.ts";
@@ -39,7 +38,7 @@
   let globalSearchLoading = $state(false);
   let globalSearchSearched = $state(false);
   let globalSearchError: string | null = $state(null);
-  let globalSearchMatches = $state<CoverSearchMatch[]>([]);
+  let globalSearchMatches = $state<Array<{ title: string; source: string; url: string; relevance: number; candidateIndex: number }>>([]);
   let globalSearchAbort: AbortController | null = null;
   let globalSearchRun = 0;
 
@@ -56,86 +55,27 @@
   let hashingDone = $state(false);
   let index       = $state(0);
 
-  function includeExternalCandidates(merged: typeof syncCandidates): typeof syncCandidates {
-    const currentCover = resolvedCover(manga.id, manga.thumbnailUrl);
-    let result = [...merged];
-    for (const source of sourceCovers) {
-      if (!result.some(candidate => normUrl(candidate.url) === normUrl(source.url))) {
-        result = [...result, {
-          mangaId: "__source__",
-          url: source.url,
-          label: source.label,
-          isActive: normUrl(source.url) === normUrl(currentCover),
-        }];
-      }
-    }
-    if (anilistCoverUrl && !result.some(candidate => normUrl(candidate.url) === normUrl(anilistCoverUrl))) {
-      result = [...result, {
-        mangaId: "__anilist__",
-        url: anilistCoverUrl,
-        label: "AniList",
-        isActive: normUrl(anilistCoverUrl) === normUrl(currentCover),
-      }];
-    }
-    return result;
-  }
-
-  function applyCandidateSnapshot(merged: typeof syncCandidates, preferredUrl: string | null): void {
-    baseCandidates = merged;
-    const composed = composeCoverPickerCandidates(merged, globalSearchMatches);
-    globalSearchMatches = composed.matches;
-    candidates = composed.candidates;
-
-    const selectedIndex = preferredUrl
-      ? candidates.findIndex(candidate => normUrl(candidate.url) === normUrl(preferredUrl))
-      : -1;
-    const activeIndex = merged.findIndex(candidate => candidate.isActive);
-    index = selectedIndex >= 0 ? selectedIndex : Math.max(0, activeIndex);
-  }
-
-  let candidateBuildRun = 0;
-  let candidateBuildAbort: AbortController | null = null;
-  let previousMangaId: string | null = null;
-
   $effect(() => {
     const snap = syncCandidates;
-    const currentMangaId = manga.id;
-    const mangaChanged = previousMangaId !== currentMangaId;
-    previousMangaId = currentMangaId;
-    candidateBuildAbort?.abort();
-    const controller = new AbortController();
-    candidateBuildAbort = controller;
-    const run = ++candidateBuildRun;
-
-    if (mangaChanged) {
-      globalSearchAbort?.abort();
-      globalSearchAbort = null;
-      globalSearchRun++;
-      globalSearchLoading = false;
-      globalSearchQuery = manga.title;
-      globalSearchSearched = false;
-      globalSearchError = null;
-      globalSearchMatches = [];
-    }
-
+    candidates  = [];
     hashingDone = false;
-    dedupeByImage(snap, controller.signal)
-      .then((deduped) => {
-        if (run !== candidateBuildRun || currentMangaId !== manga.id || controller.signal.aborted) return;
-        if (candidateBuildAbort === controller) candidateBuildAbort = null;
-        const merged = includeExternalCandidates(deduped);
-        const preferredUrl = mangaChanged ? null : untrack(() => current?.url ?? null);
-        applyCandidateSnapshot(merged, preferredUrl);
-        hashingDone = true;
-      })
-      .catch(() => {
-        if (run !== candidateBuildRun || currentMangaId !== manga.id || controller.signal.aborted) return;
-        if (candidateBuildAbort === controller) candidateBuildAbort = null;
-        const merged = includeExternalCandidates(snap);
-        const preferredUrl = mangaChanged ? null : untrack(() => current?.url ?? null);
-        applyCandidateSnapshot(merged, preferredUrl);
-        hashingDone = true;
-      });
+    index       = 0;
+
+    dedupeByImage(snap).then(merged => {
+      const current = resolvedCover(manga.id, manga.thumbnailUrl);
+      for (const s of sourceCovers) {
+        if (!merged.some(c => normUrl(c.url) === normUrl(s.url))) {
+          merged = [...merged, { mangaId: "__source__", url: s.url, label: s.label, isActive: normUrl(s.url) === normUrl(current) }];
+        }
+      }
+      if (anilistCoverUrl && !merged.some(c => normUrl(c.url) === normUrl(anilistCoverUrl))) {
+        merged = [...merged, { mangaId: "__anilist__", url: anilistCoverUrl, label: "AniList", isActive: normUrl(anilistCoverUrl) === normUrl(current) }];
+      }
+      baseCandidates = merged;
+      candidates  = merged;
+      index       = Math.max(0, merged.findIndex(c => c.isActive));
+      hashingDone = true;
+    });
   });
 
   const current = $derived(candidates[index]);
@@ -244,9 +184,19 @@
             a.source.localeCompare(b.source, undefined, { sensitivity: "base" }),
           );
 
-          const composed = composeCoverPickerCandidates(baseCandidates, orderedMatches);
-          globalSearchMatches = composed.matches;
-          candidates = composed.candidates;
+          globalSearchMatches = orderedMatches.map((item, matchIndex) => ({
+            ...item,
+            candidateIndex: baseCandidates.length + matchIndex,
+          }));
+          candidates = [
+            ...baseCandidates,
+            ...globalSearchMatches.map(item => ({
+              mangaId: "__global_search__",
+              url: item.url,
+              label: `${item.title} · ${item.source}`,
+              isActive: false,
+            })),
+          ];
 
           if (selectedUrl) {
             const preservedIndex = candidates.findIndex(candidate => normUrl(candidate.url) === normUrl(selectedUrl));
@@ -275,9 +225,6 @@
   }
 
   onDestroy(() => {
-    candidateBuildRun++;
-    candidateBuildAbort?.abort();
-    candidateBuildAbort = null;
     globalSearchAbort?.abort();
     globalSearchRun++;
   });
