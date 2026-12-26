@@ -2652,7 +2652,7 @@ Testar persistência, 1/10 itens, cinco pins, feeds individuais/combinados, Popu
 - Testes Tsunagu: refresh apenas quando falta identidade da variante e atualização de título/descrição PT-BR sobre a mesma linha legacy.
 - Tsunagu commit 8c67c572408c0d67c6c5b57cf79ba740082d83af: CI push 51980507635 e PR 51980514278 concluíram success, incluindo backend build/vet/test, cross-compile e sandbox Gradle.
 - Moku commit 4bdcb0630bb96a427686d235f08c8a5eeeffe758: validation 51980748302 success; commit de workflow 2662119c9abefe372b49fd06ec1d8473390545d2: validation 51980927200 success.
-- Otimização final de prévia no commit c0af4854656e5b4e7a53ef34e8bcffc365fa6b6b: validation 51986302371 estava em execução no último checkpoint.
+- Otimização final de prévia no commit c0af4854656e5b4e7a53ef34e8bcffc365fa6b6b: validation 51986302371 **completed/success** no SHA funcional c0af.
 
 **Entrega e validação pendente**
 - Windows Test Installer agora é manual (workflow_dispatch). Um run automático antigo, 51980748268, terminou success no commit 4bdcb06 antes da alteração do gatilho; o artefato não foi baixado, inspecionado nem distribuído. Não preparar novo Setup para esta correção pequena.
