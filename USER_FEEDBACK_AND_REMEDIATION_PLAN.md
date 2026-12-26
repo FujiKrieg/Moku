@@ -2606,11 +2606,11 @@ Testar persistência, 1/10 itens, cinco pins, feeds individuais/combinados, Popu
 ## Review de uso — idioma real, novels, scroll, Home e leitor (26/12/2026)
 
 ### Divergência entre idioma exibido e conteúdo real
-- Xcomic PT-BR e MangaBowl PT-BR podiam mostrar idioma correto enquanto a sincronização do inventário usava capítulos da variante default inglesa.
+- Xcomic PT-BR e Manga Ball PT-BR podiam mostrar idioma correto enquanto a sincronização do inventário usava capítulos da variante default inglesa.
 - Causa no Tsunagu: ao anexar/migrar, uma fonte legacy já associada ao mesmo extension row e sem `legacy_source_id` não recebia o `SourceID` selecionado, porque o código só atualizava a identidade quando o extension row mudava. O sync então usava o `ext.SourceID` preferido.
 - Corrigido em `54b613afd2150ff9884a100f6570b64e03a65ff8`: `sourceIdentityNeedsUpdate` faz persistência do source ID selecionado antes de sync, em attach e merge. Teste cobre fonte legacy no mesmo título e fonte recuperada de outro título.
 - Corrigido em `a7ffffa97503ef8ceac4c69eba10771b3a2cd496`: para registro sem source ID, inferir só uma variante da mesma extensão/pacote/idioma e invalidar timestamp para exigir refresh exato. Candidatos ambíguos ou sem procedência não são inferidos; variante única não é forçada a sincronizar em toda abertura.
-- Validação manual ainda necessária: confirmar em Xcomic e MangaBowl que nome/numeração dos capítulos e páginas/imagens são PT-BR após reabrir e migrar.
+- Validação manual ainda necessária: confirmar em Xcomic e Manga Ball que nome/numeração dos capítulos e páginas/imagens são PT-BR após reabrir e migrar.
 
 ### Falha na primeira carga de novels
 - Plugins JS de novel usam legitimamente `sourceId=0`; a validação geral rejeitava todos como “no usable source variants”.
@@ -2656,5 +2656,5 @@ Testar persistência, 1/10 itens, cinco pins, feeds individuais/combinados, Popu
 
 **Entrega e validação pendente**
 - Windows Test Installer agora é manual (workflow_dispatch). Um run automático antigo, 51980748268, terminou success no commit 4bdcb06 antes da alteração do gatilho; o artefato não foi baixado, inspecionado nem distribuído. Não preparar novo Setup para esta correção pequena.
-- Teste manual no Moku Test permanece obrigatório: Xcomic PT-BR e MangaBowl PT-BR precisam apresentar título/sinopse, nomes e numeração dos capítulos e páginas/imagens da mesma variante; reabrir a obra para confirmar o cache corrigido sem consulta remota repetida.
+- Teste manual no Moku Test permanece obrigatório: Xcomic PT-BR e Manga Ball PT-BR precisam apresentar título/sinopse, nomes e numeração dos capítulos e páginas/imagens da mesma variante; reabrir a obra para confirmar o cache corrigido sem consulta remota repetida.
 - Não considerar a questão funcionalmente aceita só porque o rótulo mostra PT-BR. Manter bloqueados repository isolation e o roadmap Chapters até o teste manual completo.
