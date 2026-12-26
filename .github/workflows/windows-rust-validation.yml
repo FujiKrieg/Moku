@@ -1,0 +1,51 @@
+name: Windows Rust Validation
+
+on:
+  push:
+    branches: [work/windows-desktop]
+    paths:
+      - "src-tauri/**"
+      - ".github/workflows/windows-rust-validation.yml"
+  pull_request:
+    paths:
+      - "src-tauri/**"
+      - ".github/workflows/windows-rust-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: moku-windows-rust-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Windows Tauri library tests
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      MOKU_TEST_BUILD: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      # tauri-build reads the normal desktop config while compiling tests.
+      # Provide only placeholder build inputs; this job never bundles or ships them.
+      - name: Stage minimal Tauri build inputs
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path "dist", "src-tauri/resources/sandbox" | Out-Null
+          Set-Content -Path "dist/index.html" -Value "<!doctype html><html><body></body></html>" -Encoding utf8
+          Set-Content -Path "src-tauri/resources/tsunagu" -Value "CI placeholder; never bundled or distributed" -Encoding ascii
+          Set-Content -Path "src-tauri/resources/sandbox/ci-placeholder.txt" -Value "CI placeholder; never bundled or distributed" -Encoding ascii
+
+      - name: Run Windows Rust unit tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          cargo test --manifest-path src-tauri/Cargo.toml --lib --locked
+          if ($LASTEXITCODE -ne 0) { throw "Windows Rust tests failed with exit code $LASTEXITCODE." }
