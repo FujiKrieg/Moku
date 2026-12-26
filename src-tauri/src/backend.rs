@@ -83,40 +83,74 @@ fn resource_root(app: &AppHandle) -> PathBuf {
 }
 
 fn tsunagu_bin(app: &AppHandle) -> Option<PathBuf> {
-    if let Some(p) = std::env::var_os("TSUNAGU_BIN").map(PathBuf::from) {
-        if p.exists() {
-            return Some(p);
+    // Test builds must use the backend compiled and bundled by their own
+    // installer, never a process-wide TSUNAGU_BIN override.
+    if option_env!("MOKU_TEST_BUILD").is_none() {
+        if let Some(p) = std::env::var_os("TSUNAGU_BIN").map(PathBuf::from) {
+            if p.exists() {
+                return Some(p);
+            }
         }
     }
     let p = resource_root(app).join(TSUNAGU_EXE);
     p.exists().then_some(p)
 }
 
-fn tsunagu_data_dir(app: &AppHandle) -> PathBuf {
-    if let Some(d) = std::env::var_os("TSUNAGU_DATA_DIR").map(PathBuf::from) {
-        let _ = std::fs::create_dir_all(&d);
-        return d;
+fn resolve_tsunagu_data_dir(
+    test_build: bool,
+    override_dir: Option<PathBuf>,
+    app_config_dir: Option<PathBuf>,
+    platform_default_dir: Option<PathBuf>,
+    is_linux: bool,
+) -> Result<PathBuf, String> {
+    let directory_name = if is_linux { "tsunagu" } else { "Tsunagu" };
+
+    // A Moku Test build is deliberately isolated. Ignore global overrides and
+    // fail closed if Tauri cannot resolve this app's own configuration folder.
+    if test_build {
+        let base = app_config_dir.ok_or_else(|| {
+            "could not resolve the isolated Moku Test application data directory".to_string()
+        })?;
+        return Ok(base.join(directory_name));
     }
-    // The Windows test installer has a distinct Tauri identifier. Keep its
-    // backend database under that app-specific config directory instead of the
-    // shared %APPDATA%\\Tsunagu folder used by normal Moku installations.
-    let base = if option_env!("MOKU_TEST_BUILD").is_some() {
-        app.path().app_config_dir().ok()
-    } else if cfg!(target_os = "linux") {
+
+    if let Some(path) = override_dir {
+        return Ok(path);
+    }
+
+    let base = platform_default_dir
+        .or(app_config_dir)
+        .unwrap_or_else(|| PathBuf::from("."));
+    Ok(base.join(directory_name))
+}
+
+fn tsunagu_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let test_build = option_env!("MOKU_TEST_BUILD").is_some();
+    let override_dir = if test_build {
+        None
+    } else {
+        std::env::var_os("TSUNAGU_DATA_DIR").map(PathBuf::from)
+    };
+    let app_config_dir = app.path().app_config_dir().ok();
+    let platform_default_dir = if cfg!(target_os = "linux") {
         dirs::data_dir()
     } else {
         dirs::config_dir()
     };
-    let dir = base
-        .or_else(|| app.path().app_config_dir().ok())
-        .unwrap_or_else(|| PathBuf::from("."))
-        .join(if cfg!(target_os = "linux") {
-            "tsunagu"
-        } else {
-            "Tsunagu"
-        });
-    let _ = std::fs::create_dir_all(&dir);
-    dir
+    let dir = resolve_tsunagu_data_dir(
+        test_build,
+        override_dir,
+        app_config_dir,
+        platform_default_dir,
+        cfg!(target_os = "linux"),
+    )?;
+    std::fs::create_dir_all(&dir).map_err(|err| {
+        format!(
+            "could not create Tsunagu data directory {}: {err}",
+            dir.display()
+        )
+    })?;
+    Ok(dir)
 }
 
 // Windows has no pdeathsig; KILL_ON_JOB_CLOSE ends the server however Moku exits.
@@ -323,9 +357,23 @@ async fn start(app: AppHandle) -> Result<(), String> {
     app.emit("backend", BackendEvent::Starting).ok();
 
     let root = resource_root(&app);
-    let data = tsunagu_data_dir(&app);
-    *state.data_dir.lock().await = Some(data.clone());
+    *state.data_dir.lock().await = None;
     state.log_tail.lock().await.clear();
+    let data = match tsunagu_data_dir(&app) {
+        Ok(path) => path,
+        Err(message) => {
+            app.emit(
+                "backend",
+                BackendEvent::Failed {
+                    message: message.clone(),
+                    log: String::new(),
+                },
+            )
+            .ok();
+            return Err(message);
+        }
+    };
+    *state.data_dir.lock().await = Some(data.clone());
 
     let Some(bin) = tsunagu_bin(&app) else {
         let msg = "server binary not found (no TSUNAGU_BIN, no bundled sidecar)".to_string();
@@ -549,4 +597,76 @@ pub async fn restart_backend(app: AppHandle, state: State<'_, Backend>) -> Resul
     stop(&state).await;
     *state.url.lock().await = None;
     start(app).await
+}
+
+
+#[cfg(test)]
+mod data_dir_tests {
+    use super::resolve_tsunagu_data_dir;
+    use std::path::PathBuf;
+
+    #[test]
+    fn test_build_ignores_global_data_override_and_uses_app_config_dir() {
+        let resolved = resolve_tsunagu_data_dir(
+            true,
+            Some(PathBuf::from("shared-global-data")),
+            Some(PathBuf::from("moku-test-config")),
+            Some(PathBuf::from("normal-platform-config")),
+            false,
+        )
+        .expect("Moku Test should resolve its own application config directory");
+
+        assert_eq!(resolved, PathBuf::from("moku-test-config").join("Tsunagu"));
+    }
+
+    #[test]
+    fn test_build_fails_closed_when_isolated_config_dir_is_unavailable() {
+        let error = resolve_tsunagu_data_dir(
+            true,
+            Some(PathBuf::from("shared-global-data")),
+            None,
+            Some(PathBuf::from("normal-platform-config")),
+            false,
+        )
+        .expect_err("Moku Test must not fall back to a shared or current directory");
+
+        assert!(error.contains("isolated Moku Test"));
+    }
+
+    #[test]
+    fn normal_build_preserves_explicit_data_dir_override() {
+        let resolved = resolve_tsunagu_data_dir(
+            false,
+            Some(PathBuf::from("user-selected-data")),
+            Some(PathBuf::from("app-config")),
+            Some(PathBuf::from("platform-config")),
+            false,
+        )
+        .expect("normal build should accept the configured override");
+
+        assert_eq!(resolved, PathBuf::from("user-selected-data"));
+    }
+
+    #[test]
+    fn normal_build_preserves_platform_specific_default_directory() {
+        let windows_style = resolve_tsunagu_data_dir(
+            false,
+            None,
+            Some(PathBuf::from("app-config")),
+            Some(PathBuf::from("roaming-config")),
+            false,
+        )
+        .expect("normal Windows-style path should resolve");
+        let linux_style = resolve_tsunagu_data_dir(
+            false,
+            None,
+            Some(PathBuf::from("app-config")),
+            Some(PathBuf::from("xdg-data")),
+            true,
+        )
+        .expect("normal Linux-style path should resolve");
+
+        assert_eq!(windows_style, PathBuf::from("roaming-config").join("Tsunagu"));
+        assert_eq!(linux_style, PathBuf::from("xdg-data").join("tsunagu"));
+    }
 }
