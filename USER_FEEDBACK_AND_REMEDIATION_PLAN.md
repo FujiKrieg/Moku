@@ -2675,3 +2675,37 @@ Testar persistência, 1/10 itens, cinco pins, feeds individuais/combinados, Popu
 - Moku commit `4c741922197d4ac5bf0f75fb1216c193e3994a53`.
 - Desktop Validation run `52009434001`: **completed/success** em diagnósticos Svelte/TypeScript, traduções, testes unitários e build de produção.
 - Sem mudanças no backend/Tsunagu e sem novo instalador. O teste visual no Windows continua pendente; esta correção não substitui a rodada manual já registrada para Xcomic PT-BR e Manga Ball PT-BR nem o aceite de Home/reader.
+
+
+### 44.5. Cover Picker — hash de imagens com concorrência limitada e cancelamento (26/12/2026)
+
+**Causa**
+- `dedupeByImage` iniciava todos os hashes de imagem com `Promise.all`. O tamanho do lote crescia com os vínculos/candidatos da obra, sem limite de carregamentos e decodificações simultâneos.
+- Uma troca de obra ou reconstrução da lista também podia deixar o lote anterior trabalhando até terminar, embora seu resultado já fosse descartado pela geração.
+
+**Correção**
+- Novo `mapWithConcurrency` limita o lote a quatro tarefas de imagem simultâneas e preserva a ordem de entrada.
+- O helper recebe `AbortSignal`; `loadThumb` remove handlers e descarta a origem da imagem no cancelamento, enquanto `getHash` não persiste resultado abortado.
+- `CoverPickerPanel` cancela a geração anterior quando a lista-base muda, quando a obra muda e ao desmontar. A geração monotônica continua impedindo qualquer conclusão antiga de atualizar o componente.
+
+**Testes e validação**
+- Testes para limite de concorrência, ordem estável, abort sem agendar itens adicionais, signal previamente cancelado e lote vazio.
+- Moku code SHA `bc0ef963` (hash loader), `bdf2e17f` (resolver), `9e175cf` (componente), `28cf6b3e` (cancelamento de imagem); integração validada no commit final `5956e7ba9186dd360e6113db54ab30003adc3a0e`.
+- Não gerar Setup para este ajuste pontual; validar o tempo de abertura e a responsividade no Moku Test ao escolher capas em obra com vários vínculos.
+
+### 44.6. Leitor — alinhar Chapter Picker, anterior/próximo e Long Strip à ordem da fonte (26/12/2026)
+
+**Causa**
+- A Biblioteca usa `activeChapterList`, que respeita a ordenação visual `chapterSortMode/chapterSortDir`. O leitor já possui `readerChapterList`, que mantém a sequência canônica da fonte e aplica filtros/preferências de scanlator.
+- Apesar do comentário no leitor dizer que a navegação e o Long Strip usariam a ordem da fonte, alguns pontos ainda consumiam `activeChapterList`: Chapter Picker, vizinhos anterior/próximo e escolha do capítulo seguinte para anexar ao Long Strip. Uma biblioteca configurada em ordem descendente podia, portanto, deslocar a sequência de navegação do leitor.
+
+**Correção**
+- `ReaderControls` usa `seriesState.readerChapterList` no Chapter Picker e nos índices do diagnóstico de seleção.
+- `MangaReader` usa a mesma lista no capítulo visível do Long Strip, lookup, anterior/próximo e append dos capítulos seguintes.
+- Novo helper `adjacentReaderChapters` calcula prev/next/remaining a partir da lista recebida, sem tentar adivinhar quando o ID atual não existe.
+- A ordenação configurada na Biblioteca continua intacta; somente a navegação do leitor usa a ordem canônica.
+
+**Testes e validação**
+- Testes provam a diferença entre a ordem da Biblioteca em capítulo-number desc e a sequência source-order do leitor, validam vizinhos em torno de um capítulo e cobrem ID ausente.
+- Moku Desktop Validation run `52010359404` no SHA `5956e7ba9186dd360e6113db54ab30003adc3a0e`: **completed/success** para Svelte/TypeScript, i18n, testes unitários e build de produção.
+- Testes runtime ainda pendentes no Moku Test, especialmente seleção de capítulo e navegação anterior/próximo com a Biblioteca em ordem ascendente/descendente e Long Strip.
