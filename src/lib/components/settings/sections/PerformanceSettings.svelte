@@ -2,7 +2,12 @@
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import { cache } from '#lib/core/cache/queryCache.ts'
   import { buildPerformanceMetricsReport, clearPerformanceMetrics, getPerformanceMetricsSnapshot } from '#lib/core/performance/performanceMetrics.ts'
-  import { ClipboardText, Check, WarningCircle } from 'phosphor-svelte'
+  import {
+    buildLibraryScrollDiagnosticsReport,
+    clearLibraryScrollDiagnostics,
+    getLibraryScrollDiagnosticsSnapshot,
+  } from '#lib/core/performance/libraryScrollDiagnostics.ts'
+  import { ClipboardText, Check, WarningCircle, DownloadSimple } from 'phosphor-svelte'
   import { t } from '#lib/i18n/index.svelte.ts'
 
   interface PerfSnapshot {
@@ -14,6 +19,8 @@
 
   let perfSnapshot = $state<PerfSnapshot | null>(null)
   let activitySnapshot = $state(getPerformanceMetricsSnapshot())
+  let libraryScrollSnapshot = $state(getLibraryScrollDiagnosticsSnapshot())
+  let scrollExportState = $state<'idle' | 'downloaded' | 'error'>('idle')
   let clearing     = $state(false)
   let cleared      = $state(false)
   let exportState  = $state<'idle' | 'copied' | 'error'>('idle')
@@ -37,6 +44,36 @@
   function clearActivityMetrics() {
     clearPerformanceMetrics()
     refreshActivityMetrics()
+  }
+
+  function refreshLibraryScrollMetrics() {
+    libraryScrollSnapshot = getLibraryScrollDiagnosticsSnapshot()
+    scrollExportState = 'idle'
+  }
+
+  function downloadLibraryScrollReport() {
+    scrollExportState = 'idle'
+    try {
+      refreshLibraryScrollMetrics()
+      const report = buildLibraryScrollDiagnosticsReport()
+      const blob = new Blob([report], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = `moku-library-scroll-${new Date().toISOString().replace(/[:.]/g, '-')}.json`
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      window.setTimeout(() => URL.revokeObjectURL(url), 0)
+      scrollExportState = 'downloaded'
+    } catch {
+      scrollExportState = 'error'
+    }
+  }
+
+  function clearLibraryScrollReport() {
+    clearLibraryScrollDiagnostics()
+    refreshLibraryScrollMetrics()
   }
 
   function formatDuration(durationMs: number): string {
@@ -249,6 +286,33 @@
       {:else}
         <p class="s-desc metrics-empty">{t('settings.performance.noMeasurements')}</p>
       {/if}
+    </div>
+  </div>
+
+  <div class="s-section">
+    <p class="s-section-title">{t('settings.performance.libraryScrollTitle')}</p>
+    <div class="s-section-body">
+      <p class="s-desc metrics-local-note">{t('settings.performance.libraryScrollDesc')}</p>
+      <div class="s-row">
+        <div class="s-row-info">
+          <span class="s-label">{t('settings.performance.libraryScrollSessionCount', { count: libraryScrollSnapshot.sessions.length })}</span>
+          {#if libraryScrollSnapshot.sessions.length > 0}
+            {@const lastSession = libraryScrollSnapshot.sessions[libraryScrollSnapshot.sessions.length - 1]}
+            <span class="s-desc">{t('settings.performance.libraryScrollMaxGap', { max: Math.round(lastSession.maxFrameGapMs), slow: lastSession.slowFrames32Ms, frames: lastSession.frameCount })}</span>
+          {:else}
+            <span class="s-desc">{t('settings.performance.libraryScrollEmpty')}</span>
+          {/if}
+        </div>
+        <div class="s-btn-row">
+          <button class="s-btn-icon" onclick={refreshLibraryScrollMetrics} title={t('common.refresh')}>↺</button>
+          <button class="s-btn" onclick={downloadLibraryScrollReport} disabled={libraryScrollSnapshot.sessions.length === 0}>
+            {#if scrollExportState === 'downloaded'}<Check size={13} />{t('settings.performance.libraryScrollDownloaded')}
+            {:else if scrollExportState === 'error'}<WarningCircle size={13} />{t('settings.performance.libraryScrollDownloadFailed')}
+            {:else}<DownloadSimple size={13} />{t('settings.performance.libraryScrollDownload')}{/if}
+          </button>
+          <button class="s-btn" onclick={clearLibraryScrollReport} disabled={libraryScrollSnapshot.sessions.length === 0}>{t('settings.performance.clearMeasurements')}</button>
+        </div>
+      </div>
     </div>
   </div>
 
