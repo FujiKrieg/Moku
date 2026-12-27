@@ -1,8 +1,13 @@
 name: Windows Test Installer
 
 on:
-  # Installer builds are explicit checkpoint actions, never a side effect of
-  # every frontend/backend code push. CI validation remains automatic.
+  # Build only when this installer workflow is deliberately changed on the
+  # work branch. Normal frontend/backend pushes do not trigger installer builds.
+  push:
+    branches:
+      - work/windows-desktop
+    paths:
+      - .github/workflows/windows-test-build.yml
   workflow_dispatch:
 
 permissions:
