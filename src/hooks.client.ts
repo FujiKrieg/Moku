@@ -55,6 +55,20 @@ if (typeof window !== "undefined") {
     );
   });
 
+  window.addEventListener("moku:component-boundary-error", (event: Event) => {
+    const detail = (event as CustomEvent<{ component?: unknown; error?: unknown }>).detail;
+    if (!detail) return;
+    const component = typeof detail.component === "string" ? detail.component : "unknown";
+    reportClientError(
+      "svelte.boundary",
+      detail.error,
+      "/" + (window.location.pathname.split("/").filter(Boolean)[0] ?? ""),
+      undefined,
+      undefined,
+      `component=${component}`,
+    );
+  });
+
   window.addEventListener("unhandledrejection", (event: PromiseRejectionEvent) => {
     reportClientError(
       "unhandledrejection",

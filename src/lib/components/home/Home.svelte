@@ -24,6 +24,7 @@
   import StatsGrid       from '#lib/components/home/StatsGrid.svelte'
   import type { Manga, Chapter } from '#lib/types/index.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
+  import { reportComponentBoundaryError } from '#lib/core/componentBoundaryDiagnostics.ts'
 
   let selectedActivityDate = $state<string | null>(null)
   let selectedActivityMonth = $state<string | null>(null)
@@ -307,10 +308,15 @@
   function resumeEntry(entry: ReadSession) {
     goto(`/media/${encodeURIComponent(entry.mangaId)}/${encodeURIComponent(entry.endChapterId)}`)
   }
+
+  function reportHomePanelError(panel: string, error: unknown) {
+    reportComponentBoundaryError(`Home.${panel}`, error)
+  }
 </script>
 
 <div class="root">
   <div class="hero-shrink-guard">
+    <svelte:boundary onerror={(error) => reportHomePanelError('HeroStage', error)}>
     <HeroStage
       {resolvedSlots}
       bind:activeIdx
@@ -343,30 +349,61 @@
       onmouseenter={() => heroPaused = true}
       onmouseleave={() => heroPaused = false}
     />
+    {#snippet failed(_error, reset)}
+      <div class="home-render-fallback home-render-fallback-hero" role="alert">
+        <p>O painel de destaque não pôde ser carregado.</p>
+        <button type="button" onclick={reset}>Tentar novamente</button>
+      </div>
+    {/snippet}
+    </svelte:boundary>
   </div>
 
   <div class="scroll-body">
     <div class="home-grid">
       <div class="left-col">
-        <ActivityFeed
-          onresume={resumeEntry}
-          onviewhistory={() => goto('/recent')}
-          onopenlibrary={() => goto('/library')}
-        />
+        <svelte:boundary onerror={(error) => reportHomePanelError('ActivityFeed', error)}>
+          <ActivityFeed
+            onresume={resumeEntry}
+            onviewhistory={() => goto('/recent')}
+            onopenlibrary={() => goto('/library')}
+          />
+          {#snippet failed(_error, reset)}
+            <div class="home-render-fallback" role="alert">
+              <p>O painel de atividade não pôde ser carregado.</p>
+              <button type="button" onclick={reset}>Tentar novamente</button>
+            </div>
+          {/snippet}
+        </svelte:boundary>
         <div class="col-divider"></div>
         <div class="activity-panel">
-          <ActivityHeatmap
-            dailyReadCounts={historyState.dailyReadCounts}
-            onselectdate={(date) => { selectedActivityMonth = null; selectedActivityDate = date }}
-            onselectmonth={(month) => { selectedActivityDate = null; selectedActivityMonth = month }}
-          />
+          <svelte:boundary onerror={(error) => reportHomePanelError('ActivityHeatmap', error)}>
+            <ActivityHeatmap
+              dailyReadCounts={historyState.dailyReadCounts}
+              onselectdate={(date) => { selectedActivityMonth = null; selectedActivityDate = date }}
+              onselectmonth={(month) => { selectedActivityDate = null; selectedActivityMonth = month }}
+            />
+            {#snippet failed(_error, reset)}
+              <div class="home-render-fallback" role="alert">
+                <p>O histórico de leitura não pôde ser carregado.</p>
+                <button type="button" onclick={reset}>Tentar novamente</button>
+              </div>
+            {/snippet}
+          </svelte:boundary>
         </div>
       </div>
 
       <div class="col-divider col-divider-v"></div>
 
       <div class="right-col">
-        <StatsGrid stats={historyState.stats} library={libraryState.items} />
+        <svelte:boundary onerror={(error) => reportHomePanelError('StatsGrid', error)}>
+          <StatsGrid stats={historyState.stats} library={libraryState.items} />
+          {#snippet failed(_error, reset)}
+            <div class="home-render-fallback" role="alert">
+              <p>As estatísticas não puderam ser carregadas.</p>
+              <button type="button" onclick={reset}>Tentar novamente</button>
+            </div>
+          {/snippet}
+        </svelte:boundary>
       </div>
     </div>
   </div>
@@ -414,6 +451,28 @@
     animation: fadeIn 0.4s ease both;
   }
   .hero-shrink-guard { flex: 0 0 auto; min-height: 0; }
+  .home-render-fallback {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--sp-2) / var(--home-zoom-compensation));
+    min-width: 0;
+    padding: calc(var(--sp-4) / var(--home-zoom-compensation));
+    color: var(--text-muted);
+    text-align: center;
+    font-size: var(--text-sm);
+  }
+  .home-render-fallback p { margin: 0; }
+  .home-render-fallback button {
+    border: 1px solid var(--border-base);
+    border-radius: var(--radius-md);
+    padding: calc(var(--sp-2) / var(--home-zoom-compensation)) calc(var(--sp-3) / var(--home-zoom-compensation));
+    color: var(--text-primary);
+    background: var(--surface-raised);
+    cursor: pointer;
+  }
+  .home-render-fallback-hero { min-height: 220px; }
   .scroll-body {
     flex: 1 1 auto; overflow-y: auto; overflow-x: hidden;
     min-height: 0; scrollbar-width: none; overscroll-behavior: contain;

@@ -78,3 +78,17 @@ test("includes browser error filename and source position without query credenti
   assert.ok(!report.includes("secret-value"));
   assert.ok(!report.includes("token="));
 });
+
+
+test("records component boundary context without leaking credentials", () => {
+  const report = buildClientErrorReport({
+    source: "svelte.boundary",
+    route: "/",
+    context: "component=Home.ActivityHeatmap",
+    error: new Error("render failed at https://example.invalid/chunk.js?token=secret"),
+  });
+
+  assert.ok(report.includes("component=Home.ActivityHeatmap"));
+  assert.ok(report.includes("https://example.invalid/chunk.js"));
+  assert.ok(!report.includes("secret"));
+});

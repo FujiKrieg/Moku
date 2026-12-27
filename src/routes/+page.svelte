@@ -6,6 +6,7 @@
   import { goto } from '$app/navigation'
   import Home from '#lib/components/home/Home.svelte'
   import { settingsState } from '#lib/state/settings.svelte.ts'
+  import { reportComponentBoundaryError } from '#lib/core/componentBoundaryDiagnostics.ts'
 
   const DEFAULT_VIEW_PATHS: Record<string, string> = {
     library:    '/library',
@@ -21,6 +22,42 @@
     const path = DEFAULT_VIEW_PATHS[settingsState.settings.defaultView ?? 'home']
     if (path) goto(path, { replace: true })
   })
+
+  function reportHomeRootError(error: unknown) {
+    reportComponentBoundaryError('Home.Root', error)
+  }
 </script>
 
-<Home />
+<svelte:boundary onerror={reportHomeRootError}>
+  <Home />
+  {#snippet failed(_error, reset)}
+    <div class="home-root-render-fallback" role="alert">
+      <p>A página inicial encontrou um erro de renderização.</p>
+      <button type="button" onclick={reset}>Tentar novamente</button>
+    </div>
+  {/snippet}
+</svelte:boundary>
+
+<style>
+  .home-root-render-fallback {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    height: 100%;
+    padding: 24px;
+    color: var(--text-muted);
+    text-align: center;
+  }
+  .home-root-render-fallback p { margin: 0; }
+  .home-root-render-fallback button {
+    border: 1px solid var(--border-base);
+    border-radius: var(--radius-md);
+    padding: 8px 14px;
+    color: var(--text-primary);
+    background: var(--surface-raised);
+    cursor: pointer;
+  }
+</style>
