@@ -1,5 +1,5 @@
 name: Windows Test Installer
-# Explicit test rebuild: Home rollback + persistent covers + source-variant identity.
+# Explicit test rebuild: per-language source rows, persistent covers and restored Home.
 
 on:
   # Build only when this installer workflow is deliberately changed on the
