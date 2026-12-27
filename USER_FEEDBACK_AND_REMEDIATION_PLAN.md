@@ -2976,3 +2976,10 @@ Esses sinais não devem ser misturados temporalmente com o Performance JSON de 2
 - Após o pacote ser produzido, os gates manuais continuam separados: reproduzir Home 500 com diagnósticos sincronizados; conferir arquivos físicos de capas e as métricas da pré-carga; medir Biblioteca/scroll no perfil isolado; confirmar capítulos e imagens realmente PT-BR em Manga Ball e X Comic; exercitar seek e Chapter Picker. O rótulo de idioma na interface não é evidência de que a página veio da variante correta.
 - A causa raiz da Home 500 continua desconhecida. Tempos sintéticos de SQLite não comprovam o desempenho do banco/disco real. Falhas das origens de capa não devem ser contadas como imagens salvas. Nenhum destes itens está aprovado manualmente.
 - Nenhuma alteração foi feita nos dados do Suwayomi, no perfil normal ou em upstreams; não houve merge da PR Tsunagu.
+
+
+## Atualização do instalador integrado — sandbox em construção (27/12/2026)
+
+- O workflow `52188890773` passou pelos gates exatos Moku Desktop/Rust e Tsunagu PR CI e concluiu a compilação do backend Windows com os componentes dos SHAs fixados.
+- Ferramentas e dependências (Go, Rust, pnpm, Node.js, Java 21 e Gradle 9) foram instaladas; a etapa ativa na última consulta era a construção do JAR do sandbox.
+- Não há artefato nesta fase. A aprovação do Setup dependerá também do runtime Java reduzido, build Tauri, manifesto, SHA-256, inspeção do conteúdo isolado e upload concluídos com sucesso.
