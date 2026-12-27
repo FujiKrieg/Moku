@@ -33,5 +33,33 @@ test("redacts tokens and URLs from client diagnostic messages", () => {
   });
 
   assert.doesNotMatch(report, /secret-value/);
-  assert.doesNotMatch(report, /example\.invalid/);
+  assert.ok(report.includes("https://example.invalid/image"));
+  assert.ok(!report.includes("secret-value"));
+});
+
+
+test("keeps URL origin and path while dropping query strings and fragments", () => {
+  const report = buildClientErrorReport({
+    source: "window.error",
+    route: "/",
+    error: new Error("failed https://example.invalid/api/covers/entry?token=secret-value&session=secret#details"),
+  });
+
+  assert.ok(report.includes("https://example.invalid/api/covers/entry"));
+  assert.ok(!report.includes("secret-value"));
+  assert.ok(!report.includes("session="));
+  assert.ok(!report.includes("#details"));
+});
+
+test("includes a bounded nested Error cause in the diagnostic", () => {
+  const cause = new TypeError("decoder failed at https://cdn.example/image/abc123");
+  const error = new Error("image request failed", { cause });
+  const report = buildClientErrorReport({
+    source: "sveltekit",
+    route: "/",
+    error,
+  });
+
+  assert.ok(report.includes("cause=TypeError: decoder failed"));
+  assert.ok(report.includes("https://cdn.example/image/abc123"));
 });

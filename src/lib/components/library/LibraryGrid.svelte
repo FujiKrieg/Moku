@@ -233,6 +233,7 @@
     if (!content || !root) return
 
     const measure = () => {
+      if (!content.isConnected || !root.isConnected) return
       const firstItem = root.firstElementChild as HTMLElement | null
       if (!firstItem) return
 
@@ -267,7 +268,18 @@
       if (Math.abs(scrollTop - content.scrollTop) > 0.5) scrollTop = content.scrollTop
     }
 
-    const observer = new ResizeObserver(measure)
+    // Never mutate Svelte's virtual-window geometry inside a ResizeObserver
+    // delivery. Coalesce layout reads/writes into the next frame to avoid a
+    // ResizeObserver feedback loop when virtual rows are mounted/unmounted.
+    let measureFrame: number | null = null
+    const scheduleMeasure = () => {
+      if (measureFrame !== null) return
+      measureFrame = requestAnimationFrame(() => {
+        measureFrame = null
+        measure()
+      })
+    }
+    const observer = new ResizeObserver(scheduleMeasure)
     observer.observe(content)
     observer.observe(root)
     const firstItem = root.firstElementChild
@@ -275,7 +287,10 @@
     const secondRowItem = root.children[columns] as Element | undefined
     if (secondRowItem) observer.observe(secondRowItem)
     measure()
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      if (measureFrame !== null) cancelAnimationFrame(measureFrame)
+    }
   })
 
   const virtualWindow = $derived(computeLibraryVirtualWindow(

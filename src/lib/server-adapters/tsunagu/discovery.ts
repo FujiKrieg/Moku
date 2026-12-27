@@ -60,7 +60,7 @@ export const discovery = {
 							startedAt finishedAt private lastSyncedAt
 						}
 						metadata { mediaId provider providerId url coverUrl malId malUrl confidence locked matchedAt }
-						${includeSources ? 'sources { id kind extensionId sourceId extensionName extensionIconUrl extensionLang packageName externalId title coverUrl active priority chapterCount available extensionRemovedAt chaptersSyncedAt addedAt } names { name origin kind }' : ''}
+						${includeSources ? 'sources { id kind extensionId sourceId extensionName extensionIconUrl extensionLang packageName externalId title description status author artist coverUrl active priority chapterCount available extensionRemovedAt chaptersSyncedAt addedAt } names { name origin kind }' : ''}
 					}
 				}`,
 			{ extensionId, externalId: sourceEntryId, syncChapters },

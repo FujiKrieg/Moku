@@ -34,3 +34,38 @@ export function selectMediaSourceVariant(
     ? active ?? languageMatch ?? matching[0] ?? null
     : languageMatch ?? active ?? matching[0] ?? null;
 }
+
+
+type SourcePresentationMetadata = Pick<MediaSource, "title" | "description" | "status" | "author" | "artist">;
+
+function nonBlank(value: string | null | undefined): string | null {
+  return typeof value === "string" && value.trim().length > 0 ? value : null;
+}
+
+/**
+ * A title can be shared by several source variants, but each variant may
+ * provide its own presentation metadata. Keep identity/library fields from
+ * the title model and overlay only fields explicitly supplied by the selected
+ * source. Empty listing fields never erase useful title-level metadata.
+ */
+export function applySelectedSourcePresentation<T extends {
+  title: string;
+  description?: string | null;
+  status?: string | null;
+  author?: string | null;
+  artist?: string | null;
+}>(
+  media: T,
+  source: SourcePresentationMetadata | null | undefined,
+): T {
+  if (!source) return media;
+
+  return {
+    ...media,
+    title: nonBlank(source.title) ?? media.title,
+    description: nonBlank(source.description) ?? media.description,
+    status: nonBlank(source.status) ?? media.status,
+    author: nonBlank(source.author) ?? media.author,
+    artist: nonBlank(source.artist) ?? media.artist,
+  };
+}

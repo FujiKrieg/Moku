@@ -20,7 +20,7 @@
   import { installedExtensionsState, loadInstalledExtensions } from '#lib/state/installedExtensions.svelte.ts'
   import { buildChapterSourceRequests, resolveSelectedSourceLanguage, type ChapterSourceRequest } from '#lib/core/chapterSourceSelection.ts'
   import { canonicalLang } from '#lib/core/lang.ts'
-  import { selectMediaSourceVariant } from '#lib/core/sourceVariantSelection.ts'
+  import { applySelectedSourcePresentation, selectMediaSourceVariant } from '#lib/core/sourceVariantSelection.ts'
   import { readerState } from '#lib/state/mangaReader.svelte.ts'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import { libraryState, loadLibrary, isInLibrary, foldersOf, setInLibrary, setInFolder, createFolder, adoptLegacyKeys } from '#lib/state/library.svelte.ts'
@@ -275,13 +275,19 @@
         // The language stored on the selected source is part of the library
         // identity. Global preferences may order source discovery, but must not
         // switch a saved EN/ALL entry to PT-BR (or mutate its legacy SourceID).
-        const selectedSource = selectMediaSourceVariant(
+        let selectedSource = selectMediaSourceVariant(
           m.sources,
           extensionId,
           sourceEntryId,
           routeLanguage,
           !!mid,
         )
+        // The Media row is shared by all variants. Present the title fields
+        // reported by the exact selected source instead of leaking the active
+        // variant's language into this route.
+        m = applySelectedSourcePresentation(m, selectedSource)
+        manga = m
+        seriesState.activeManga = m
         const selectedLanguage = resolveSelectedSourceLanguage(selectedSource ?? undefined, routeLanguage)
         selectedSourceRequests = buildChapterSourceRequests(
           m.sources,
@@ -316,8 +322,15 @@
             if (ctrl.signal.aborted) return null
             if (exactVariant.id === id) {
               m = exactVariant
-              manga = exactVariant
-              seriesState.activeManga = exactVariant
+              selectedSource = selectMediaSourceVariant(
+                exactVariant.sources,
+                selectedRequest.extensionId,
+                sourceEntryId,
+                selectedLanguage,
+              ) ?? selectedSource
+              m = applySelectedSourcePresentation(m, selectedSource)
+              manga = m
+              seriesState.activeManga = m
               trackLinks = exactVariant.trackLinks ?? trackLinks
               // The library route keeps the base extension ID. Reuse the
               // corrected language-specific metadata there on subsequent opens.

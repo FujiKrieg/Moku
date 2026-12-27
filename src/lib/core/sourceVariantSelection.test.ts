@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { MediaSource } from "#lib/server-adapters/types.ts";
-import { selectMediaSourceVariant } from "#lib/core/sourceVariantSelection.ts";
+import { applySelectedSourcePresentation, selectMediaSourceVariant } from "#lib/core/sourceVariantSelection.ts";
 
 function source(sourceId: string, extensionLang: string, active = false): MediaSource {
   return {
@@ -30,4 +30,57 @@ test("library media routes prefer their active attached source", () => {
 
 test("explicit variant routes always select that exact source", () => {
   assert.equal(selectMediaSourceVariant(variants, "97@2", "berserk", "en", true)?.sourceId, "2");
+});
+
+
+test("selected source presentation replaces shared title metadata without changing identity fields", () => {
+  const media = {
+    id: "media-1",
+    title: "English title",
+    description: "English synopsis",
+    status: "ONGOING",
+    author: "English author",
+    artist: "English artist",
+    thumbnailUrl: "shared-cover",
+  };
+  const portuguese = {
+    ...source("2", "pt-br"),
+    title: "Título em português",
+    description: "Sinopse em português",
+    status: "COMPLETED",
+    author: "Autor brasileiro",
+    artist: "Artista brasileiro",
+  };
+
+  const result = applySelectedSourcePresentation(media, portuguese);
+
+  assert.equal(result.title, "Título em português");
+  assert.equal(result.description, "Sinopse em português");
+  assert.equal(result.status, "COMPLETED");
+  assert.equal(result.author, "Autor brasileiro");
+  assert.equal(result.artist, "Artista brasileiro");
+  assert.equal(result.id, "media-1");
+  assert.equal(result.thumbnailUrl, "shared-cover");
+});
+
+test("missing source presentation fields keep the title-level fallback", () => {
+  const media = {
+    title: "English title",
+    description: "Shared synopsis",
+    status: "ONGOING",
+    author: "Shared author",
+    artist: "Shared artist",
+  };
+  const sparseSource = {
+    ...source("2", "pt-br"),
+    title: "   ",
+    description: null,
+    status: "",
+    author: null,
+    artist: undefined,
+  };
+
+  const result = applySelectedSourcePresentation(media, sparseSource);
+
+  assert.deepEqual(result, media);
 });

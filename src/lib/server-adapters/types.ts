@@ -123,6 +123,10 @@ export interface MediaSource {
 	packageName: string
 	externalId: string
 	title: string
+	description?: string | null
+	status?: string | null
+	author?: string | null
+	artist?: string | null
 	coverUrl: string | null
 	active: boolean
 	priority: number
