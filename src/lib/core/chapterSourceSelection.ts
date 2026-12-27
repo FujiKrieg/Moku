@@ -48,28 +48,23 @@ function uniqueInstalledVariant(
 }
 
 /**
- * A legacy library row without SourceID may only carry the extension's default
- * language label. When the user opens it through the library, use the configured
- * language preference only if exactly one installed variant from that same
- * package is available. Explicit variant routes remain authoritative.
+ * The language returned for a saved source is part of that source's identity.
+ * Global language preferences sort/discover sources; they must not silently
+ * switch a legacy library entry to a different language when SourceID is absent.
+ * In that case, keep the language recorded for the source (or its route fallback).
  */
-export function preferredLegacySourceLanguage(
+export function resolveSelectedSourceLanguage(
   source: MediaSource | undefined,
-  extensionId: string,
-  enabledLanguages: readonly string[],
-  languageOrder: readonly string[],
-  installedVariants: readonly InstalledLanguageVariant[] = [],
-): string | null {
-  if (!source || (source.sourceId && source.sourceId !== "0") || routeParts(extensionId).variant) return null;
-  const enabled = new Set(enabledLanguages.map(canonicalLang));
-  const variants = installedVariantsForSource(source, extensionId, installedVariants);
-  for (const language of [...new Set(languageOrder.map(canonicalLang))]) {
-    if (!enabled.has(language) || !["all", "en", "pt-br"].includes(language)) continue;
-    if (variants.filter((variant) => canonicalLang(variant.lang) === language).length === 1) {
-      return language;
-    }
+  routeLanguage: string,
+): string {
+  const storedLanguage = source?.extensionLang?.trim();
+  if (storedLanguage && storedLanguage.toLowerCase() !== "unknown") {
+    return canonicalLang(storedLanguage);
   }
-  return null;
+  const fallbackLanguage = routeLanguage.trim();
+  return fallbackLanguage && fallbackLanguage.toLowerCase() !== "unknown"
+    ? canonicalLang(fallbackLanguage)
+    : "unknown";
 }
 
 function selectedRequest(

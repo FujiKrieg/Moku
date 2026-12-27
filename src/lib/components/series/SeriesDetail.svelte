@@ -18,7 +18,7 @@
   import { saveScroll, getScroll }     from '#lib/state/app.svelte.ts'
   import { seriesState, seriesHref, loadSeriesMetadata, resolveMediaId } from '#lib/state/series.svelte.ts'
   import { installedExtensionsState, loadInstalledExtensions } from '#lib/state/installedExtensions.svelte.ts'
-  import { buildChapterSourceRequests, preferredLegacySourceLanguage, type ChapterSourceRequest } from '#lib/core/chapterSourceSelection.ts'
+  import { buildChapterSourceRequests, resolveSelectedSourceLanguage, type ChapterSourceRequest } from '#lib/core/chapterSourceSelection.ts'
   import { canonicalLang } from '#lib/core/lang.ts'
   import { selectMediaSourceVariant } from '#lib/core/sourceVariantSelection.ts'
   import { readerState } from '#lib/state/mangaReader.svelte.ts'
@@ -267,9 +267,9 @@
         const routeLanguage = routeExtension?.lang ?? "unknown"
         const enabledExtensionLanguages = settingsState.settings.enabledExtensionLangs ?? ["all", "en", "pt-br"]
         const extensionLanguageOrder = settingsState.settings.extensionLanguageOrder ?? ["pt-br", "en", "all"]
-        // A library route can retain the base ID while its legacy source row has
-        // no SourceID. Use the user's language priority only when one installed
-        // same-package variant is unambiguous; direct variant routes stay exact.
+        // The language stored on the selected source is part of the library
+        // identity. Global preferences may order source discovery, but must not
+        // switch a saved EN/ALL entry to PT-BR (or mutate its legacy SourceID).
         const selectedSource = selectMediaSourceVariant(
           m.sources,
           extensionId,
@@ -277,16 +277,7 @@
           routeLanguage,
           !!mid,
         )
-        const inferredLegacyLanguage = selectedSource && (!selectedSource.sourceId || selectedSource.sourceId === "0")
-          ? preferredLegacySourceLanguage(
-              selectedSource,
-              extensionId,
-              enabledExtensionLanguages,
-              extensionLanguageOrder,
-              installed,
-            )
-          : null
-        const selectedLanguage = inferredLegacyLanguage ?? selectedSource?.extensionLang ?? routeLanguage
+        const selectedLanguage = resolveSelectedSourceLanguage(selectedSource ?? undefined, routeLanguage)
         selectedSourceRequests = buildChapterSourceRequests(
           m.sources,
           extensionId,

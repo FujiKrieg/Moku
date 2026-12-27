@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { MediaSource } from "#lib/server-adapters/types.ts";
-import { buildChapterSourceRequests, preferredLegacySourceLanguage } from "#lib/core/chapterSourceSelection.ts";
+import { buildChapterSourceRequests, resolveSelectedSourceLanguage } from "#lib/core/chapterSourceSelection.ts";
 
 function source(overrides: Partial<MediaSource> & Pick<MediaSource, "extensionId" | "sourceId" | "externalId" | "extensionLang">): MediaSource {
  return { id: `${overrides.extensionId}-${overrides.sourceId ?? "default"}`, kind: "extension", extensionName: "Reader", extensionIconUrl: null, packageName: "org.example.reader", title: "Naruto", coverUrl: null, active: false, priority: 0, chapterCount: 0, available: true, extensionRemovedAt: null, chaptersSyncedAt: "2026-12-25T00:00:00Z", addedAt: "2026-12-25T00:00:00Z", ...overrides };
@@ -120,24 +120,33 @@ test("explicit PT-BR route refreshes an untyped legacy source through the exact 
  assert.equal(result[0].chaptersSyncedAt, null);
 });
 
-test("legacy library language uses the configured preference only for one installed same-package variant", () => {
- const legacyEnglishLabel = source({
+test("legacy library source keeps its recorded English language when global preference is PT-BR", () => {
+ const legacyEnglish = source({
   extensionId: "42", sourceId: null, externalId: "naruto", extensionLang: "en",
  });
  const installed = [
   { id: "42", lang: "en", packageName: "org.example.reader" },
   { id: "42@10", lang: "pt-br", packageName: "org.example.reader" },
  ];
- assert.equal(
-  preferredLegacySourceLanguage(legacyEnglishLabel, "42", enabled, order, installed),
-  "pt-br",
+ const selectedLanguage = resolveSelectedSourceLanguage(legacyEnglish, "pt-br");
+ assert.equal(selectedLanguage, "en");
+ const result = buildChapterSourceRequests(
+  [legacyEnglish], "42", "naruto", selectedLanguage, enabled, order, installed,
  );
- assert.equal(
-  preferredLegacySourceLanguage(legacyEnglishLabel, "42", ["en", "all"], order, installed),
-  "en",
- );
- assert.equal(
-  preferredLegacySourceLanguage(legacyEnglishLabel, "42@10", enabled, order, installed),
-  null,
- );
+ assert.deepEqual(result.map((request) => [request.extensionId, request.language]), [["42", "en"]]);
+ assert.equal(result[0].chaptersSyncedAt, null);
+});
+
+test("legacy library source preserves ALL as its actual language", () => {
+ const legacyAll = source({
+  extensionId: "42", sourceId: null, externalId: "naruto", extensionLang: "all",
+ });
+ assert.equal(resolveSelectedSourceLanguage(legacyAll, "pt-br"), "all");
+});
+
+test("legacy library source falls back to the route language only when its language is unknown", () => {
+ const legacyUnknown = source({
+  extensionId: "42", sourceId: null, externalId: "naruto", extensionLang: "unknown",
+ });
+ assert.equal(resolveSelectedSourceLanguage(legacyUnknown, "pt-br"), "pt-br");
 });
