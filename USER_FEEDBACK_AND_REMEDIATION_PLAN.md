@@ -2850,3 +2850,10 @@ Esses sinais não devem ser misturados temporalmente com o Performance JSON de 2
 - Adicionado benchmark de diagnóstico em Tsunagu commit `8e314196321375d17b0cbb3511b61146f9de7e48`: 453 títulos × 149 capítulos sintéticos, lotes de 188 e 453; mede ambos os loaders. É SQLite em arquivo temporário, cache aquecido e uma fonte ativa por título, não uma reprodução do HDD externo/Windows nem do banco real.
 - Sem alteração em query ou comportamento de produção. CI push `52060512656` e PR `52060517056`: Gradle verde; backend build/vet/test ainda estava em execução no último registro, benchmark pendente. Só registrar tempos após o job terminar.
 - Causa do carregamento primário de 37–44 s permanece não isolada. Correlacionar Performance JSON com Backend Log sincronizado (`graphql_operation_perf`, `graphql_field_perf`, `graphql_loader_perf`, `library_sql_perf`, pool waits) antes de otimizar query ou remover campo. Não confundir a captura anterior de loaders com a mais recente.
+
+
+## CI incremental — benchmark de escala da Biblioteca (27/12/2026)
+
+- No commit Tsunagu `8e314196321375d17b0cbb3511b61146f9de7e48`, as etapas `build / vet / test` e `Library path benchmarks` do push `52060512656` concluíram com sucesso; sandbox/Gradle também passou.
+- No run da PR `52060517056`, sandbox/Gradle e `build / vet / test` passaram; benchmark foi ignorado corretamente por não ser evento push.
+- Ambos ainda executavam `cross-compile` na última consulta; não registrar aprovação total da CI até os runs encerrarem. Logs/resultados numéricos do benchmark ainda não estavam disponíveis.
