@@ -83,7 +83,31 @@
   type LibraryTarget  = { extensionId: string; extensionName: string; iconUrl: string };
 
   let settingsTarget = $state<SettingsTarget | null>(null);
-  let libraryTarget  = $state<LibraryTarget | null>(null);
+  const requestedLibraryId = $derived(page.url.searchParams.get("library"));
+  const libraryTarget = $derived.by((): LibraryTarget | null => {
+    const id = requestedLibraryId;
+    if (!id) return null;
+    if (id === "__local__") return { extensionId: id, extensionName: t("extensions.local.name"), iconUrl: "" };
+    if (id === "__removed__") return { extensionId: id, extensionName: t("extensions.library.removedSources"), iconUrl: "" };
+
+    const candidates = installedExts.filter((extension) => extensionRowID(extension.id) === id);
+    const selected = candidates.find((extension) => extension.id === id) ?? candidates[0];
+    if (selected) {
+      return { extensionId: id, extensionName: selected.displayName, iconUrl: selected.iconUrl ?? "" };
+    }
+
+    // Batch migration can return through a unique legacy packageName rather than
+    // the repository-scoped extension row ID. Preserve that route only if unique.
+    const packageMatches = installedExts.filter((extension) => extension.packageName === id);
+    if (packageMatches.length === 1) {
+      return { extensionId: id, extensionName: packageMatches[0].displayName, iconUrl: packageMatches[0].iconUrl ?? "" };
+    }
+    const session = seriesState.batchMigrationSearchSession;
+    if (session?.packageName === id) {
+      return { extensionId: id, extensionName: session.sourceName || id, iconUrl: session.sourceIconUrl || "" };
+    }
+    return null;
+  });
   let sourcesByExtension = $state<Record<string, SourceEntry[]>>({});
   let libraryCountByExtension = $state<Record<string, number>>({});
   let removedLibraryCount = $state(0);
@@ -98,6 +122,19 @@
 
   function extensionRowID(extensionID: string): string {
     return extensionID.split("@", 1)[0];
+  }
+
+  function openLibrary(target: LibraryTarget) {
+    const url = new URL(page.url);
+    url.searchParams.set("library", target.extensionId);
+    void goto(url, { replaceState: true, reset: false });
+  }
+
+  function closeLibrary() {
+    const url = new URL(page.url);
+    if (!url.searchParams.has("library")) return;
+    url.searchParams.delete("library");
+    void goto(url, { replaceState: true, reset: false });
   }
 
   function invalidatePreferenceAssessments(extensionID: string, changedId?: string) {
@@ -506,11 +543,11 @@
 
   function reviewBeforeUninstall() {
     if (!pendingUninstall) return;
-    libraryTarget = {
+    openLibrary({
       extensionId: pendingUninstall.extensionId,
       extensionName: pendingUninstall.extensionName,
       iconUrl: pendingUninstall.iconUrl,
-    };
+    });
     pendingUninstall = null;
   }
 
@@ -698,12 +735,12 @@
 
   $effect(() => {
     const session = seriesState.batchMigrationSearchSession;
-    if (page.url.pathname !== "/extensions" || session?.stage !== "return" || loading || libraryTarget) return;
-    libraryTarget = {
+    if (page.url.pathname !== "/extensions" || session?.stage !== "return" || loading || requestedLibraryId) return;
+    openLibrary({
       extensionId: session.packageName,
       extensionName: session.sourceName || session.packageName,
       iconUrl: session.sourceIconUrl || "",
-    };
+    });
   });
 </script>
 
@@ -714,7 +751,7 @@
     iconUrl={libraryTarget.iconUrl}
     {cropCovers} {statsAlways} {anims}
     sources={sourcesByExtension[extensionRowID(libraryTarget.extensionId)] ?? []}
-    onBack={() => { const wasLocal = libraryTarget?.extensionId === '__local__'; libraryTarget = null; if (wasLocal) loadLocalManga(); }}
+    onBack={() => { const wasLocal = libraryTarget?.extensionId === '__local__'; closeLibrary(); if (wasLocal) loadLocalManga(); }}
     onSettings={() => { settingsTarget = { extensionName: libraryTarget!.extensionName, iconUrl: libraryTarget!.iconUrl, sources: sourcesByExtension[extensionRowID(libraryTarget!.extensionId)] ?? [] }; }}
   />
 {:else}
@@ -824,7 +861,7 @@
     {:else}
       <div class="list" bind:this={listEl} onscroll={onListScroll}>
         {#if showRemoved}
-          <button type="button" class="local-row" onclick={() => libraryTarget = { extensionId: '__removed__', extensionName: t('extensions.library.removedSources'), iconUrl: '' }} title={t('extensions.library.openRemovedSources')}>
+          <button type="button" class="local-row" onclick={() => openLibrary({ extensionId: '__removed__', extensionName: t('extensions.library.removedSources'), iconUrl: '' })} title={t('extensions.library.openRemovedSources')}>
             <div class="local-icon"><HardDrives size={18} weight="bold" /></div>
             <div class="info">
               <span class="name">{t("extensions.library.removedSources")}</span>
@@ -834,7 +871,7 @@
           </button>
         {/if}
         {#if showLocal}
-          <button type="button" class="local-row" data-tour="local-source" onclick={() => libraryTarget = { extensionId: '__local__', extensionName: t('extensions.local.name'), iconUrl: '' }} title={t('extensions.local.open')}>
+          <button type="button" class="local-row" data-tour="local-source" onclick={() => openLibrary({ extensionId: '__local__', extensionName: t('extensions.local.name'), iconUrl: '' })} title={t('extensions.local.open')}>
             <div class="local-icon">
               <HardDrives size={18} weight="bold" />
             </div>
@@ -858,7 +895,7 @@
             expanded={expanded.has(groupKey)}
             onToggle={toggleExpand}
             onMutate={mutate}
-            onLibrary={(extensionId, extensionName, iconUrl) => libraryTarget = { extensionId: extensionRowID(extensionId), extensionName, iconUrl }}
+            onLibrary={(extensionId, extensionName, iconUrl) => openLibrary({ extensionId: extensionRowID(extensionId), extensionName, iconUrl })}
             onSettings={(extensionId, extensionName, iconUrl) => settingsTarget = { extensionName, iconUrl, sources: sourcesByExtension[extensionRowID(extensionId)] ?? [] }}
           />
         {/each}
