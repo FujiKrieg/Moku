@@ -1,5 +1,5 @@
 name: Windows Test Installer
-# Explicit test rebuild: legacy PT-BR source selection plus durable Library cover warmup for source, split/merge, backup-import, tracker and Moku Sync events.
+# Explicit test rebuild: legacy PT-BR selection plus source-aware Library cover cache invalidation for local/remote source changes, split/merge, migration, backup-import and Moku Sync.
 
 on:
   # Build only when this installer workflow is deliberately changed on the
