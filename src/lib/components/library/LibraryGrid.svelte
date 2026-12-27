@@ -281,7 +281,6 @@
     }
     const observer = new ResizeObserver(scheduleMeasure)
     observer.observe(content)
-    observer.observe(root)
     const firstItem = root.firstElementChild
     if (firstItem) observer.observe(firstItem)
     const secondRowItem = root.children[columns] as Element | undefined
