@@ -2834,3 +2834,11 @@ Esses sinais não devem ser misturados temporalmente com o Performance JSON de 2
 - **Home 500 — diagnóstico:** `window.error`/`unhandledrejection` não recebem mais status HTTP 500 fictício; `handleError` preserva o status real do SvelteKit. Testes adicionados para runtime sem status, HTTP500 real e sanitização de URL/token. Isso não corrige nem explica a exceção original; aguarda reprodução no Moku Test e inspeção de `WEBVIEW_ERROR`.
 - Capas continuam exigindo validação de cold fetch, local cache, stale, fallback sandbox e retry; backoff de 10 min apenas mitiga tempestade de tentativas. Variantes XComic PT-BR e Manga Ball PT-BR (não MangaBowl), EN/ALL, NOVEL sourceId=0 e validação visual do Reader/Home seguem gates de runtime/usuário.
 - Não gerar Setup ainda: falta a captura A/B e aceitação funcional do próximo conjunto. Não tocar nos dados originais do Suwayomi nem mesclar PR.
+
+
+## Telemetria de imagens da Biblioteca — 27/12/2026
+
+- Commit `98ea6ff661324e6a7dd8e85beabb34de7bc232e3`; Moku Desktop CI `52059561311` e Windows Rust CI `52059561162` passaram.
+- Coletor `library-scroll-diagnostics` schemaVersion 2 integra eventos da grade de capas com `PerformanceResourceTiming`: load/error counts, bytes transferidos/encoded/decoded, duração, TTFB, transferência e status HTTP quando disponível. Guarda no máximo 120 amostras por sessão e aceita eventos atrasados por até 5 s.
+- Não exporta URLs, tokens ou IDs; não altera cache, `loading`, prioridades nem força `img.decode()`. `transferSize=0` não é classificado como cache confirmado. Testes cobrem privacidade, agregados, atraso e limite.
+- **Pendente:** executar no Moku Test e correlacionar amostras de imagem com frame gaps/Long Tasks e logs sincronizados do Tsunagu. O código ainda não prova que o scroll está corrigido.
