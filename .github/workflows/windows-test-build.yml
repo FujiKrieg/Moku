@@ -1,5 +1,5 @@
 name: Windows Test Installer
-# Explicit test rebuild: legacy PT-BR selection plus source-aware Library cover cache invalidation for local/remote source changes, split/merge, migration, backup-import and Moku Sync.
+# Explicit test rebuild: source-preserving legacy language, extension-library return, per-source chapter identity/gaps, and the latest CI-approved Tsunagu backend.
 
 on:
   # Build only when this installer workflow is deliberately changed on the
