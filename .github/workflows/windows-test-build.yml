@@ -108,14 +108,18 @@ jobs:
         shell: pwsh
         env:
           TSUNAGU_SHA: ${{ steps.tsunagu.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = "Stop"
           $headers = @{
             Accept = "application/vnd.github+json"
+            Authorization = "Bearer $env:GH_TOKEN"
             "X-GitHub-Api-Version" = "2022-11-28"
             "User-Agent" = "Moku-Test-Installer"
           }
-          $uri = "https://api.github.com/repos/mYagoSec/Tsunagu/actions/runs?branch=work/windows-desktop&per_page=100"
+          # Avoid depending on the API branch filter for pull_request events.
+          # Filter the authenticated full run list by head branch and exact SHA below.
+          $uri = "https://api.github.com/repos/mYagoSec/Tsunagu/actions/runs?per_page=100"
           $deadline = (Get-Date).AddMinutes(45)
           $verified = $null
 
@@ -126,6 +130,7 @@ jobs:
               $_.head_sha -eq $env:TSUNAGU_SHA -and $_.event -in @("push", "pull_request")
             } | Sort-Object created_at -Descending)
 
+            Write-Host "Matching Tsunagu CI runs for exact SHA: $env:TSUNAGU_SHA (count: $($exactRuns.Count))."
             $verified = $exactRuns | Where-Object {
               $_.status -eq "completed" -and $_.conclusion -eq "success"
             } | Select-Object -First 1
@@ -145,7 +150,7 @@ jobs:
             }
 
             Write-Host "Waiting for successful Tsunagu CI on $env:TSUNAGU_SHA."
-            Start-Sleep -Seconds 60
+            Start-Sleep -Seconds 30
           }
 
           if (-not $verified) {
