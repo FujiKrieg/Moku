@@ -56,7 +56,6 @@ const LIST_ITEM_FIELDS = `
 	id extensionId extensionName externalId contentType title inLibrary
 	thumbnailUrl status extensionRemovedAt addedAt sourceName
 	unreadCount bookmarkCount: bookmarkedCount downloadCount: downloadedCount chapterCount
-	latestChapter { number uploadedAt }
 	metadata { coverUrl }
 	trackLinks {
 		id mediaId trackerKey remoteId title url
@@ -65,16 +64,26 @@ const LIST_ITEM_FIELDS = `
 	folders { id }
 `
 
+/** Latest-chapter metadata is expensive across large libraries; request it only
+ * while at least one tab uses the latest-uploaded sort.
+ */
+export function buildLibraryListFields(includeLatestChapter = false): string {
+	return includeLatestChapter
+		? LIST_ITEM_FIELDS + "\n\tlatestChapter { number uploadedAt }"
+		: LIST_ITEM_FIELDS
+}
+
 async function fetchLibraryEntries(
 	operationName: "Library" | "OrphanedDownloads",
 	filter: Record<string, unknown>,
+	includeLatestChapter = false,
 ): Promise<LibraryEntry[]> {
 	const server = baseUrl()
 	const withChaptersSyncedAt = chaptersSyncedAtSupport.get(server) !== false
 	const query = (includeSyncTime: boolean) => `query ${operationName}($filter: LibraryFilter, $limit: Int, $offset: Int) {
 		library(filter: $filter, limit: $limit, offset: $offset) {
 			hasMore
-			items { ${LIST_ITEM_FIELDS} ${includeSyncTime ? "chaptersSyncedAt" : ""} }
+			items { ${buildLibraryListFields(includeLatestChapter)} ${includeSyncTime ? "chaptersSyncedAt" : ""} }
 		}
 	}`
 	try {
@@ -110,8 +119,8 @@ export const library = {
 			? payload.folderPath
 			: null
 	},
-	library(contentType?: ContentType): Promise<LibraryEntry[]> {
-		return fetchLibraryEntries("Library", { ...(contentType ? { contentType } : {}), inLibrary: true })
+	library(contentType?: ContentType, includeLatestChapter = false): Promise<LibraryEntry[]> {
+		return fetchLibraryEntries("Library", { ...(contentType ? { contentType } : {}), inLibrary: true }, includeLatestChapter)
 	},
 
 	/**
@@ -146,8 +155,8 @@ export const library = {
 			return query(false);
 		}
 	},
-	orphanedDownloads(contentType?: ContentType): Promise<LibraryEntry[]> {
-		return fetchLibraryEntries("OrphanedDownloads", { ...(contentType ? { contentType } : {}), inLibrary: false, downloadedOnly: true })
+	orphanedDownloads(contentType?: ContentType, includeLatestChapter = false): Promise<LibraryEntry[]> {
+		return fetchLibraryEntries("OrphanedDownloads", { ...(contentType ? { contentType } : {}), inLibrary: false, downloadedOnly: true }, includeLatestChapter)
 	},
 
 	async rescanLocalMedia(): Promise<Array<{ id: string; title: string; contentType: ContentType; chapterCount: number }>> {

@@ -234,6 +234,10 @@ class LibraryState {
     const newDir = dir ?? prev?.dir ?? "asc";
     this.tabSort = { ...this.tabSort, [tab]: { mode, dir: newDir } };
     updateSettings({ libraryTabSort: this.tabSort as any });
+    if (mode === "latestUploaded" && prev?.mode !== "latestUploaded") {
+      // Request the expensive latest-chapter loader only when this sort is used.
+      void loadLibrary(true);
+    }
   }
 
   toggleTabSortDir(tab: string) {
@@ -465,7 +469,10 @@ export async function loadLibrary(force = false) {
 
   const run = (async () => {
     try {
-      const entriesRequest = tsunagu.library().then(
+      const includeLatestChapter = Object.values(libraryState.tabSort).some(
+        (sort) => sort?.mode === "latestUploaded",
+      );
+      const entriesRequest = tsunagu.library(undefined, includeLatestChapter).then(
         (entries) => {
           finishPrimary("success");
           return entries;
@@ -488,7 +495,7 @@ export async function loadLibrary(force = false) {
           const finishAuxiliary = startPerformanceSpan("library.load.auxiliary");
           const orphanedRequest = measurePerformanceAsync(
             "library.load.orphaned_downloads",
-            () => tsunagu.orphanedDownloads(),
+            () => tsunagu.orphanedDownloads(undefined, includeLatestChapter),
           ).then(
             (orphans) => ({ orphans, failed: false as const }),
             () => ({
