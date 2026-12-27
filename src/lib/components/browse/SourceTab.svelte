@@ -25,6 +25,7 @@
   import { compatibleQuickAddFolders, matchesResolvedSourceIdentity, quickAddFolderPath, sourceResultKey } from "#lib/components/browse/lib/quickAdd.ts";
   import { focusTrap } from "#lib/core/ui/focusTrap.ts";
   import { shuffleCopy } from "#lib/core/shuffle.ts";
+  import { restoreScrollPositionWhenReady } from "#lib/core/scrollRestoration.ts";
 
   interface Props {
     allSources:           Source[];
@@ -719,37 +720,36 @@
     const element = src_resultsEl;
     const target = src_restoreResultsScrollTop;
     void src_browseResults.length;
-    if (target === null || !element || src_loadingBrowse || src_loadingMore) return;
-    const frame = requestAnimationFrame(() => {
-      if (src_resultsEl !== element || src_restoreResultsScrollTop !== target) return;
-      element.scrollTop = Math.min(target, Math.max(0, element.scrollHeight - element.clientHeight));
-      src_restoreResultsScrollTop = null;
+    if (target === null || !element) return;
+    return restoreScrollPositionWhenReady(element, target, {
+      onSettled: () => {
+        if (src_restoreResultsScrollTop === target) src_restoreResultsScrollTop = null;
+      },
     });
-    return () => cancelAnimationFrame(frame);
   });
 
   $effect(() => {
     const element = src_sidebarEl;
     const target = src_restoreSidebarScrollTop;
-    if (target === null || !element || loadingSources) return;
-    const frame = requestAnimationFrame(() => {
-      if (src_sidebarEl !== element || src_restoreSidebarScrollTop !== target) return;
-      element.scrollTop = Math.min(target, Math.max(0, element.scrollHeight - element.clientHeight));
-      src_restoreSidebarScrollTop = null;
+    void allSources.length;
+    if (target === null || !element) return;
+    return restoreScrollPositionWhenReady(element, target, {
+      onSettled: () => {
+        if (src_restoreSidebarScrollTop === target) src_restoreSidebarScrollTop = null;
+      },
     });
-    return () => cancelAnimationFrame(frame);
   });
 
   $effect(() => {
     const element = src_filterPanelEl;
     const target = src_restoreFilterScrollTop;
+    void src_filterNodes.length;
     if (target === null || !element) return;
-    const frame = requestAnimationFrame(() => {
-      if (src_filterPanelEl !== element || src_restoreFilterScrollTop !== target) return;
-      element.scrollTop = Math.min(target, Math.max(0, element.scrollHeight - element.clientHeight));
-      src_restoreFilterScrollTop = null;
+    return restoreScrollPositionWhenReady(element, target, {
+      onSettled: () => {
+        if (src_restoreFilterScrollTop === target) src_restoreFilterScrollTop = null;
+      },
     });
-    return () => cancelAnimationFrame(frame);
   });
 
   onDestroy(() => {

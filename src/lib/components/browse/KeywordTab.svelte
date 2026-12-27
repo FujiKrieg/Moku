@@ -12,7 +12,7 @@
   import { toBrowseManga } from "#lib/components/browse/lib/searchFilter.ts";
   import { countKeywordResults, orderKeywordResultGroups, orderKeywordSources, rankSearchResultsByTitle } from "#lib/components/browse/lib/keywordRanking.ts";
   import { recordSearchHistory } from "#lib/core/searchHistory.ts";
-  import { readPopularViewSnapshot, savePopularViewSnapshot, canRestorePopularScrollTop } from "#lib/components/browse/lib/searchTabSessions.ts";
+  import { readPopularViewSnapshot, savePopularViewSnapshot } from "#lib/components/browse/lib/searchTabSessions.ts";
   import {
     readKeywordSearchSnapshot,
     saveKeywordSearchSnapshot,
@@ -20,6 +20,7 @@
     type KeywordSearchRow,
   } from "#lib/components/browse/lib/keywordSearchSession.ts";
   import { langBadge } from "#lib/core/lang.ts";
+  import { restoreScrollPositionWhenReady } from "#lib/core/scrollRestoration.ts";
   import { reconcileShuffledOrder } from "#lib/components/browse/lib/shuffle.ts";
   import { shufflePopularResultsBySource } from "#lib/components/browse/lib/popularPagination.ts";
   import { filterEnabledSources, setSourceEnabled } from "#lib/components/browse/lib/sourceParticipation.ts";
@@ -299,13 +300,13 @@
   $effect(() => {
     const element = kw_resultsEl;
     const target = kw_restoreScrollTop;
-    if (target === null || target <= 0 || loadingSources || kw_anyLoading || !element) return;
-    const frame = requestAnimationFrame(() => {
-      if (kw_resultsEl !== element || kw_restoreScrollTop !== target) return;
-      element.scrollTop = target;
-      kw_restoreScrollTop = null;
+    void kw_renderedGroups.length;
+    if (target === null || target <= 0 || !element) return;
+    return restoreScrollPositionWhenReady(element, target, {
+      onSettled: () => {
+        if (kw_restoreScrollTop === target) kw_restoreScrollTop = null;
+      },
     });
-    return () => cancelAnimationFrame(frame);
   });
 
   function kwHandleInput(value: string) {
@@ -658,19 +659,14 @@
   $effect(() => {
     const element = pop_resultsEl;
     const target = pop_restoreScrollTop;
-    const loading = popularLoading;
     void popularResults.length;
+    void pop_renderCount;
     if (target === null || !element) return;
-    const frame = requestAnimationFrame(() => {
-      if (pop_resultsEl !== element || pop_restoreScrollTop !== target) return;
-      const maxScrollTop = Math.max(0, element.scrollHeight - element.clientHeight);
-      // Restore as soon as the already-cached results can honor the saved
-      // position; do not wait for slow background sources to finish their batch.
-      if (!canRestorePopularScrollTop(target, maxScrollTop, loading)) return;
-      element.scrollTop = Math.min(target, maxScrollTop);
-      pop_restoreScrollTop = null;
+    return restoreScrollPositionWhenReady(element, target, {
+      onSettled: () => {
+        if (pop_restoreScrollTop === target) pop_restoreScrollTop = null;
+      },
     });
-    return () => cancelAnimationFrame(frame);
   });
 
   $effect(() => {
