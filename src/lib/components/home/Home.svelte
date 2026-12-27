@@ -351,8 +351,8 @@
     />
     {#snippet failed(_error, reset)}
       <div class="home-render-fallback home-render-fallback-hero" role="alert">
-        <p>O painel de destaque não pôde ser carregado.</p>
-        <button type="button" onclick={reset}>Tentar novamente</button>
+        <p>{t('home.hero.renderError')}</p>
+        <button type="button" onclick={reset}>{t('common.retry')}</button>
       </div>
     {/snippet}
     </svelte:boundary>
@@ -369,8 +369,8 @@
           />
           {#snippet failed(_error, reset)}
             <div class="home-render-fallback" role="alert">
-              <p>O painel de atividade não pôde ser carregado.</p>
-              <button type="button" onclick={reset}>Tentar novamente</button>
+              <p>{t('home.feed.renderError')}</p>
+              <button type="button" onclick={reset}>{t('common.retry')}</button>
             </div>
           {/snippet}
         </svelte:boundary>
@@ -384,8 +384,8 @@
             />
             {#snippet failed(_error, reset)}
               <div class="home-render-fallback" role="alert">
-                <p>O histórico de leitura não pôde ser carregado.</p>
-                <button type="button" onclick={reset}>Tentar novamente</button>
+                <p>{t('home.heatmap.renderError')}</p>
+                <button type="button" onclick={reset}>{t('common.retry')}</button>
               </div>
             {/snippet}
           </svelte:boundary>
@@ -399,8 +399,8 @@
           <StatsGrid stats={historyState.stats} library={libraryState.items} />
           {#snippet failed(_error, reset)}
             <div class="home-render-fallback" role="alert">
-              <p>As estatísticas não puderam ser carregadas.</p>
-              <button type="button" onclick={reset}>Tentar novamente</button>
+              <p>{t('home.stats.renderError')}</p>
+              <button type="button" onclick={reset}>{t('common.retry')}</button>
             </div>
           {/snippet}
         </svelte:boundary>

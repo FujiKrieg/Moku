@@ -2262,7 +2262,9 @@
   },
   "home": {
     "activity": "Activity",
+    "renderError": "The Home page encountered a rendering error.",
     "feed": {
+      "renderError": "Could not load the activity panel.",
       "title": "Recent Activity",
       "fullHistory": "Full History",
       "pageSuffix": " · p.{{page}}",
@@ -2270,6 +2272,7 @@
       "startReading": "Start reading"
     },
     "heatmap": {
+      "renderError": "Could not load the reading history panel.",
       "tipNothing": "Nothing — {{date}}",
       "tipCount_one": "{{count}} chapter — {{date}}",
       "tipCount_other": "{{count}} chapters — {{date}}",
@@ -2300,6 +2303,7 @@
       "noResults": "No results"
     },
     "hero": {
+      "renderError": "Could not load the featured title panel.",
       "viewTitle": "View {{title}}",
       "noneSelected": "No manga selected",
       "emptyTitle": "Nothing here yet",
@@ -2328,6 +2332,7 @@
       "featured": "Featured"
     },
     "stats": {
+      "renderError": "Could not load the statistics panel.",
       "title": "Your Stats",
       "streakUnit_one": "day",
       "streakUnit_other": "days",

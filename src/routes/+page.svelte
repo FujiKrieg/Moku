@@ -7,6 +7,7 @@
   import Home from '#lib/components/home/Home.svelte'
   import { settingsState } from '#lib/state/settings.svelte.ts'
   import { reportComponentBoundaryError } from '#lib/core/componentBoundaryDiagnostics.ts'
+  import { t } from '#lib/i18n/index.svelte.ts'
 
   const DEFAULT_VIEW_PATHS: Record<string, string> = {
     library:    '/library',
@@ -32,8 +33,8 @@
   <Home />
   {#snippet failed(_error, reset)}
     <div class="home-root-render-fallback" role="alert">
-      <p>A página inicial encontrou um erro de renderização.</p>
-      <button type="button" onclick={reset}>Tentar novamente</button>
+      <p>{t('home.renderError')}</p>
+      <button type="button" onclick={reset}>{t('common.retry')}</button>
     </div>
   {/snippet}
 </svelte:boundary>
