@@ -271,6 +271,13 @@
               )
             : [];
       }
+    } catch (error: unknown) {
+      console.error("[moku] extension library load:", error);
+      addToast({
+        kind: "error",
+        title: t("extensions.toast.error"),
+        body: error instanceof Error ? error.message : String(error),
+      });
     } finally {
       loading = false;
     }
