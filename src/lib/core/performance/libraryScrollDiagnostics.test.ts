@@ -201,6 +201,7 @@ test("attributes delayed image events to the session where the resource request 
     resourceStartTimeMs: 1050,
   };
   recordLibraryScrollImageResult(secondId, true, timing, 1600);
+  finishLibraryScrollCapture(1650, 1650);
 
   let sessions = getLibraryScrollDiagnosticsSnapshot().sessions;
   assert.equal(sessions.find((session) => session.id === firstId)?.imageLoadCount, 1);
