@@ -2983,3 +2983,11 @@ Esses sinais não devem ser misturados temporalmente com o Performance JSON de 2
 - O workflow `52188890773` passou pelos gates exatos Moku Desktop/Rust e Tsunagu PR CI e concluiu a compilação do backend Windows com os componentes dos SHAs fixados.
 - Ferramentas e dependências (Go, Rust, pnpm, Node.js, Java 21 e Gradle 9) foram instaladas; a etapa ativa na última consulta era a construção do JAR do sandbox.
 - Não há artefato nesta fase. A aprovação do Setup dependerá também do runtime Java reduzido, build Tauri, manifesto, SHA-256, inspeção do conteúdo isolado e upload concluídos com sucesso.
+
+
+## Moku Test 0.16.0 — Setup disponibilizado e checksum verificado (27/12/2026)
+
+- A execução Windows Test Installer 52188890773 terminou success em todos os passos. O pacote foi produzido com Moku ea07142fe1fd862590a720653246a7a1ca51a6ff e Tsunagu 30a32fa45de81493511f796ca5c29ad967436efe.
+- Artifact 18007263566, contendo apenas Moku-Test_0.16.0_x64-setup.exe, BUILD-MANIFEST.txt e sidecar .sha256. Nenhum diretório/arquivo extra.
+- Hash do Setup recalculado após download: 6012e72be5bacc38d83bdc7683e397a1ec23fcacc936bd9d327bb89cae2d0a75, igual ao manifesto e sidecar. Hash do ZIP: b7a3f158e95a4b2472746a7966dc42f436e7e25b09eba3fefbbb0b852ba34a18; teste de integridade passou.
+- Isto valida o artefato e sua integridade. Não valida instalação/execução Windows nem aceite manual das correções. A próxima validação deve ser focalizada no perfil Moku Test isolado: Home/500, pré-carga/ficheiros de capas, Biblioteca/scroll, variantes PT-BR e páginas reais de Manga Ball e X Comic, seek e Chapter Picker. Preservar integralmente o perfil normal e os dados originais do Suwayomi.
