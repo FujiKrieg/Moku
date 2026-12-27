@@ -1,5 +1,5 @@
 name: Windows Test Installer
-# Explicit test rebuild: source-preserving legacy language, extension-library return, per-source chapter identity/gaps, and the latest CI-approved Tsunagu backend.
+# Explicit test rebuild: integrated Home, source-variant, Library/scroll, and persistent-cover stabilization candidate; CI gates pin both fork SHAs below.
 
 on:
   # Build only when this installer workflow is deliberately changed on the
