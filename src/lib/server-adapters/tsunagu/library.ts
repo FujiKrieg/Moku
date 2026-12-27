@@ -9,6 +9,9 @@ const SOURCE_FIELDS = `id kind extensionId sourceId extensionName extensionIconU
 const sourcesSupport = new Map<string, boolean>()
 const mediaSourcesSupport = new Map<string, boolean>()
 const chaptersSyncedAtSupport = new Map<string, boolean>()
+// Older connected Tsunagu servers may not expose Chapter.sourceId. Remember
+// that capability per server so the compatibility fallback is paid only once.
+const chapterSourceIdSupport = new Map<string, boolean>()
 
 function isValidationError(e: unknown): boolean {
 	return e instanceof GraphQLError && e.code === 'GRAPHQL_VALIDATION_FAILED'
@@ -412,31 +415,46 @@ export const library = {
 	 * syncing an extension and GraphQL then rejects the whole non-null Media payload.
 	 */
 	async chapters(mediaId: string, source?: { extensionId: string; externalId: string }): Promise<Chapter[]> {
-		const data = await gql<{ chapters: Chapter[] }>(
-			`query Chapters($mediaId: ID!, $extensionId: ID, $externalId: String) {
-					chapters(mediaId: $mediaId, extensionId: $extensionId, externalId: $externalId) {
-						id mediaId externalId title number scanlator sourceOrder uploadedAt completed downloaded pageCount pdfSource
-						readingProgress { id mediaId chapterId progress completed positionSeconds durationSeconds updatedAt }
-					}
-				}`,
-			{ mediaId, extensionId: source?.extensionId ?? null, externalId: source?.externalId ?? null },
-			baseUrl()
-		)
-		return data.chapters
+		const server = baseUrl()
+		const variables = { mediaId, extensionId: source?.extensionId ?? null, externalId: source?.externalId ?? null }
+		const includeSourceId = chapterSourceIdSupport.get(server) !== false
+		const query = (withSourceId: boolean) => `query Chapters($mediaId: ID!, $extensionId: ID, $externalId: String) {
+			chapters(mediaId: $mediaId, extensionId: $extensionId, externalId: $externalId) {
+				id ${withSourceId ? "sourceId" : ""} mediaId externalId title number scanlator sourceOrder uploadedAt completed downloaded pageCount pdfSource
+				readingProgress { id mediaId chapterId progress completed positionSeconds durationSeconds updatedAt }
+			}
+		}`
+		try {
+			const data = await gql<{ chapters: Chapter[] }>(query(includeSourceId), variables, server)
+			if (includeSourceId) chapterSourceIdSupport.set(server, true)
+			return data.chapters
+		} catch (error) {
+			if (!includeSourceId || !isValidationError(error)) throw error
+			chapterSourceIdSupport.set(server, false)
+			const data = await gql<{ chapters: Chapter[] }>(query(false), variables, server)
+			return data.chapters
+		}
 	},
 
 	async syncChapters(libraryEntryId: string): Promise<Chapter[]> {
-		const data = await gql<{ syncChapters: Chapter[] }>(
-			`mutation SyncChapters($mediaId: ID!) {
-				syncChapters(mediaId: $mediaId) {
-					id mediaId externalId title number scanlator sourceOrder uploadedAt completed downloaded pageCount pdfSource
-						readingProgress { id mediaId chapterId progress completed positionSeconds durationSeconds updatedAt }
-				}
-			}`,
-			{ mediaId: libraryEntryId },
-			baseUrl()
-		)
-		return data.syncChapters
+		const server = baseUrl()
+		const includeSourceId = chapterSourceIdSupport.get(server) !== false
+		const query = (withSourceId: boolean) => `mutation SyncChapters($mediaId: ID!) {
+			syncChapters(mediaId: $mediaId) {
+				id ${withSourceId ? "sourceId" : ""} mediaId externalId title number scanlator sourceOrder uploadedAt completed downloaded pageCount pdfSource
+				readingProgress { id mediaId chapterId progress completed positionSeconds durationSeconds updatedAt }
+			}
+		}`
+		try {
+			const data = await gql<{ syncChapters: Chapter[] }>(query(includeSourceId), { mediaId: libraryEntryId }, server)
+			if (includeSourceId) chapterSourceIdSupport.set(server, true)
+			return data.syncChapters
+		} catch (error) {
+			if (!includeSourceId || !isValidationError(error)) throw error
+			chapterSourceIdSupport.set(server, false)
+			const data = await gql<{ syncChapters: Chapter[] }>(query(false), { mediaId: libraryEntryId }, server)
+			return data.syncChapters
+		}
 	},
 
 	async removeFromLibrary(mediaId: string): Promise<boolean> {

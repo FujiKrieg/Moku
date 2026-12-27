@@ -34,7 +34,8 @@
   import { errorMessage }              from '#lib/core/runBulk.ts'
   import { openMangaFolder }           from '#lib/core/filesystem.ts'
   import { pickResume, readProgress }  from '#lib/core/chapterList.ts'
-  import { analyzeChapterInventory } from '#lib/core/chapterInventory.ts'
+  import { analyzeMissingChapterNumbersBySource } from '#lib/core/chapterGaps.ts'
+  import { langBadge } from '#lib/core/lang.ts'
   import { trackerSyncNeedsChapterRefresh } from '#lib/core/chapterProgress.ts'
 
   import type { Manga, Chapter } from '#lib/types/index.ts'
@@ -175,12 +176,16 @@
     if (!mediaId || loadingManga || loadingChapters) return { state: 'loading' } as const
     const inventory = seriesState.chaptersFor(mediaId)
     if (inventory.length === 0) return { state: 'unavailable' } as const
-    const analysis = analyzeChapterInventory(inventory.map((chapter) => ({
+    const sources = analyzeMissingChapterNumbersBySource(inventory.map((chapter) => ({
       number: chapter.sourceChapterNumber ?? null,
       scanlator: chapter.scanlator,
+      sourceId: chapter.sourceId ?? null,
+      sourceLanguage: chapter.sourceLanguage ?? null,
     })))
-    if (analysis.missingChapterCount === null) return { state: 'inconclusive' } as const
-    return { state: 'ready', missingChapterCount: analysis.missingChapterCount, ranges: analysis.ranges } as const
+    if (sources.length === 0 || sources.every((source) => source.missingChapterCount === null)) {
+      return { state: 'inconclusive' } as const
+    }
+    return { state: 'ready', sources, ranges: sources.flatMap((source) => source.ranges) } as const
   })
   const hasSelection    = $derived(selectedIds.size > 0)
 
@@ -696,12 +701,23 @@
         <span>{t('series.chapterList.gapsUnavailable')}</span>
       {:else if chapterGapSummary.state === 'inconclusive'}
         <span>{t('series.chapterList.gapsInconclusive')}</span>
-      {:else if chapterGapSummary.state === 'ready' && chapterGapSummary.missingChapterCount === 0}
-        <span>{t('series.chapterList.gapsNone')}</span>
       {:else if chapterGapSummary.state === 'ready'}
-        <strong>{t('series.chapterList.gapsSummary', { count: chapterGapSummary.missingChapterCount })}</strong>
-        {#each chapterGapSummary.ranges as gap (gap.after + '-' + gap.before)}
-          <span class="chapter-gap-range">{t('series.chapterList.gapRange', { count: gap.missingCount, first: gap.firstMissing, last: gap.lastMissing, after: gap.after, before: gap.before })}</span>
+        {#each chapterGapSummary.sources as source (source.key)}
+          <span class="chapter-gap-source">
+            {#if chapterGapSummary.sources.length > 1}
+              <strong>[{source.sourceLanguage ? langBadge(source.sourceLanguage) : '?'}]</strong>
+            {/if}
+            {#if source.missingChapterCount === null}
+              <span>{t('series.chapterList.gapsInconclusive')}</span>
+            {:else if source.missingChapterCount === 0}
+              <span>{t('series.chapterList.gapsNone')}</span>
+            {:else}
+              <strong>{t('series.chapterList.gapsSummary', { count: source.missingChapterCount })}</strong>
+              {#each source.ranges as gap (source.key + '-' + gap.after + '-' + gap.before)}
+                <span class="chapter-gap-range">{t('series.chapterList.gapRange', { count: gap.missingCount, first: gap.firstMissing, last: gap.lastMissing, after: gap.after, before: gap.before })}</span>
+              {/each}
+            {/if}
+          </span>
         {/each}
       {/if}
     </div>

@@ -104,6 +104,7 @@ function mapChapter(
 ): Chapter {
 	return {
 		id: c.id,
+		sourceId: c.sourceId ?? null,
 		name: c.title ?? '',
 		chapterNumber: deriveChapterNumber(c.number, c.title ?? ''),
 		sourceChapterNumber: c.number,

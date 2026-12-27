@@ -136,6 +136,8 @@ export interface MediaSource {
 export interface Chapter {
 	id: string
 	mediaId: string | null
+	/** Database identity of the exact MediaSource that owns this chapter. Absent on older Tsunagu servers. */
+	sourceId?: string | null
 	externalId: string
 	title: string | null
 	number: number | null

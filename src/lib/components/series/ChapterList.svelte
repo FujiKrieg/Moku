@@ -42,7 +42,12 @@
   const gapMarkers = $derived.by(() => {
     if (!showGapMarkers || chapterGapRanges.length === 0) return new Map<string, ChapterGapRange>()
     return mapChapterGapMarkers(
-      sortedChapters.map((chapter) => ({ id: chapter.id, number: chapter.sourceChapterNumber ?? null })),
+      sortedChapters.map((chapter) => ({
+        id: chapter.id,
+        number: chapter.sourceChapterNumber ?? null,
+        sourceId: chapter.sourceId ?? null,
+        sourceLanguage: chapter.sourceLanguage ?? null,
+      })),
       chapterGapRanges,
       gapSortDir,
     )

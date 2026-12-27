@@ -2,6 +2,8 @@ export interface Chapter {
   id:            string
   name:          string
   chapterNumber: number
+  /** Database identity of the exact MediaSource that owns this chapter. */
+  sourceId?: string | null
   /** Original source number; unlike chapterNumber, this is never inferred from the title. */
   sourceChapterNumber?: number | null
   sourceOrder:   number
