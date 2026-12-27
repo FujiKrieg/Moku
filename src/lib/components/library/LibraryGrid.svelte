@@ -76,6 +76,11 @@
   let scrollDiagnosticMaxFrameGapMs = 0
   let scrollDiagnosticSlowFrames = 0
   let scrollDiagnosticSessionId: number | null = null
+  // Geometry changes on resize/layout, not on every scroll frame. Cache it so
+  // RAF sampling never forces repeated scrollHeight/clientHeight layout reads.
+  let scrollDiagnosticViewportHeightPx = 800
+  let scrollDiagnosticScrollHeightPx = 0
+  let scrollDiagnosticRenderedItemCount = 0
   let previousTab = tab
 
   function captureTabKind(): "library" | "downloaded" | "folder" {
@@ -85,14 +90,19 @@
   function startScrollDiagnostics() {
     if (scrollDiagnosticStartedAt !== null || !contentEl) return
     const now = performanceNow()
+    // Read the initial geometry once per capture. Subsequent RAF samples reuse
+    // values maintained by ResizeObserver instead of querying layout every frame.
+    scrollDiagnosticViewportHeightPx = contentEl.clientHeight
+    scrollDiagnosticScrollHeightPx = contentEl.scrollHeight
+    scrollDiagnosticRenderedItemCount = renderedItemsEl?.children.length ?? 0
     scrollDiagnosticStartedAt = now
     scrollDiagnosticSessionId = startLibraryScrollCapture({
       tabKind: captureTabKind(),
       viewMode,
       itemCount: items.length,
       viewportWidthPx: contentEl.clientWidth,
-      viewportHeightPx: contentEl.clientHeight,
-      scrollHeightPx: contentEl.scrollHeight,
+      viewportHeightPx: scrollDiagnosticViewportHeightPx,
+      scrollHeightPx: scrollDiagnosticScrollHeightPx,
       columns: viewMode === "grid" ? columns : 1,
       rowPitchPx: rowHeight,
       uiZoom: settingsState.settings.uiZoom ?? 1,
@@ -168,14 +178,13 @@
         viewportHeight,
         overscanRows,
       )
-      const renderedCount = renderedItemsEl?.children.length ?? (nextWindow.endIndex - nextWindow.startIndex)
       recordLibraryScrollFrame(now, {
         scrollTopPx: nextScrollTop,
         virtualStartIndex: nextWindow.startIndex,
         virtualEndIndex: nextWindow.endIndex,
-        renderedItemCount: renderedCount,
-        viewportHeightPx: contentEl.clientHeight,
-        scrollHeightPx: contentEl.scrollHeight,
+        renderedItemCount: scrollDiagnosticRenderedItemCount || (nextWindow.endIndex - nextWindow.startIndex),
+        viewportHeightPx: scrollDiagnosticViewportHeightPx,
+        scrollHeightPx: scrollDiagnosticScrollHeightPx,
       })
       if (scrollDiagnosticLastFrameAt > 0) {
         const frameGap = Math.max(0, now - scrollDiagnosticLastFrameAt)
@@ -247,6 +256,11 @@
         nextRowTop,
       )
       const nextViewportHeight = Math.max(1, content.clientHeight)
+      // Capture expensive scroll geometry only when ResizeObserver reports a
+      // layout change, not on each animation frame during active scrolling.
+      scrollDiagnosticViewportHeightPx = nextViewportHeight
+      scrollDiagnosticScrollHeightPx = content.scrollHeight
+      scrollDiagnosticRenderedItemCount = root.children.length
       if (columns !== nextColumns) columns = nextColumns
       if (Math.abs(rowHeight - nextRowHeight) > 0.5) rowHeight = nextRowHeight
       if (viewportHeight !== nextViewportHeight) viewportHeight = nextViewportHeight
