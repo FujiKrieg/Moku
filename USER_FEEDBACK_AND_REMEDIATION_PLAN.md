@@ -2746,3 +2746,12 @@ Tsunagu commit `ecf77d9268cfbe95ca9a489f442a2b5dda6a7d56` adiciona backoff negat
 CI do commit: runs [52054248611](https://github.com/mYagoSec/Tsunagu/actions/runs/52054248611) e [52054245135](https://github.com/mYagoSec/Tsunagu/actions/runs/52054245135), ainda em execução na última verificação. Não marcar como aprovado até ambos terminarem.
 
 Próximas medições: validar o retry após expiração com o mesmo host real que falhou; continuar análise de `LatestChapterByMediaIDs` sem adicionar índice especulativo; medir a biblioteca no perfil isolado, sem acessar o banco real.
+
+## Atualização de validação — backoff remoto e benchmark da Biblioteca (27/12/2026)
+
+- Atualização do registro anterior: a CI de push [52054245135](https://github.com/mYagoSec/Tsunagu/actions/runs/52054245135) e a CI de PR [52054248611](https://github.com/mYagoSec/Tsunagu/actions/runs/52054248611), ambas no Tsunagu `ecf77d9268cfbe95ca9a489f442a2b5dda6a7d56`, terminaram em `completed/success`. Backend build/vet/test/cross-compile e sandbox Gradle passaram.
+- Auditoria do pipeline encontrou que `BenchmarkLatestChapterByMediaIDs` existia, mas não estava incluído no seletor de benchmark diagnóstico de `.github/workflows/ci.yml`. Tsunagu commit `cf306fe12bca59e8ffde411bef422b0d5758edba` adicionou o nome ao seletor; nenhuma query, migration ou lógica funcional foi alterada nesse commit.
+- O fixture do benchmark usa somente banco sintético descartável de `b.TempDir()`, com 100 obras/30.000 capítulos; mede SQL/backend em lotes 12/48/100 e não acessa dados do usuário.
+- Runs do commit de diagnóstico: push [52055135379](https://github.com/mYagoSec/Tsunagu/actions/runs/52055135379) e PR [52055140207](https://github.com/mYagoSec/Tsunagu/actions/runs/52055140207) estavam `in_progress` na última consulta. O sandbox do push concluiu success; backend build/vet/test ainda estava em execução e o passo de benchmark ainda não tinha começado. Aguardam conclusão/log antes de marcar validação.
+- Moku HEAD `c33d118f6f0b7ed60e7e04b6cf0493f4b73f41b0`: Moku Desktop Validation run `52054421085` e Windows Rust Validation run `52054421114` terminaram `completed/success`.
+- Próxima análise: ler os resultados de `BenchmarkLatestChapterByMediaIDs`, sem criar índice especulativo; depois correlacionar no perfil isolado Moku Test os dados de GraphQL, frame gaps/long tasks e Backend Log do mesmo intervalo. Continuam pendentes stale-cache/retry manual com os hosts de capa que falharam após os 10 minutos.
