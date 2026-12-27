@@ -1,4 +1,3 @@
-import type { HandleClientError } from "@sveltejs/kit";
 import { buildClientErrorReport } from "#lib/core/clientErrorDiagnostics.ts";
 
 let lastSignature = "";
@@ -28,7 +27,14 @@ function reportClientError(
     });
 }
 
-export const handleError: HandleClientError = ({ error, event, status, message }) => {
+type ClientHandleErrorInput = {
+  error: unknown;
+  event: { route: { id: string | null } };
+  status: number;
+  message: string;
+};
+
+export const handleError = ({ error, event, status, message }: ClientHandleErrorInput) => {
   reportClientError("sveltekit", error, event.route.id, status, message);
   return { message };
 };
