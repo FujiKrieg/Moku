@@ -2857,3 +2857,13 @@ Esses sinais não devem ser misturados temporalmente com o Performance JSON de 2
 - No commit Tsunagu `8e314196321375d17b0cbb3511b61146f9de7e48`, as etapas `build / vet / test` e `Library path benchmarks` do push `52060512656` concluíram com sucesso; sandbox/Gradle também passou.
 - No run da PR `52060517056`, sandbox/Gradle e `build / vet / test` passaram; benchmark foi ignorado corretamente por não ser evento push.
 - Ambos ainda executavam `cross-compile` na última consulta; não registrar aprovação total da CI até os runs encerrarem. Logs/resultados numéricos do benchmark ainda não estavam disponíveis.
+
+
+## Biblioteca — resultados e próxima rodada de benchmarks (27/12/2026)
+
+- Tsunagu SHA `8e314196321375d17b0cbb3511b61146f9de7e48`: CI push `52060512656` e PR `52060517056` concluíram verdes, incluindo testes, benchmark e compilação cruzada. Na fixture sintética (453 × 149 capítulos), `ChapterMetricsByMedia` mediu média de 130,16 ms/188 chaves e 318,06 ms/453; `LatestChapterByMedia` 0,677 ms/188 e 1,589 ms/453. `QueryLibraryPage` 48 linhas: aproximadamente 0,305 ms (primeira página) e 0,456 ms (página profunda), fixture de 5.000 mídias.
+- A biblioteca de 453 obras cabe em uma única página de 500; o filtro de pasta com 188 itens ocorre no cliente depois da resposta. O benchmark de 453 é, portanto, a escala de referência para carregamento inicial; 188 para scroll.
+- A diferença entre ~318 ms sintéticos e 37–44 s de `library.load.primary` impede concluir que o loader de capítulos explique sozinho a lentidão. Sem logs Backend sincronizados, a causa real permanece aberta.
+- Novos testes/benchmarks em Tsunagu: `ac1a76b` inclui FoldersByMedia, TrackLinksByMedia e MetadataLinkByMedia individualmente e em paralelo com os dois loaders de capítulo; `637ec0a` corrige o nome para o filtro de CI; `fdc2abe` mede uma página QueryLibrary de 453 resultados em fixture de 5.000 mídias. Nenhuma lógica de produção mudou.
+- CI push `52061866635` e PR `52061871900` do SHA `fdc2abe9849548a6ab4ad74a7f5c562f3d1ff1c8`: sandbox/Gradle passou; `build / vet / test` do backend ainda estava em execução na última consulta. Os runs anteriores de `637ec0a` também ainda estavam em execução; não registrar como CI completa até conclusão.
+- Próxima decisão só após ler os tempos do benchmark paralelo e da página de 453 e correlacioná-los com Performance JSON + Backend Log (`graphql_operation_perf`, `graphql_field_perf`, `graphql_loader_perf`, `library_sql_perf`, DB pool waits) da mesma reprodução do Moku Test. Não criar otimização especulativa; não gerar Setup.
