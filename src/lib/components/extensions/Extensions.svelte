@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { page } from "$app/state";
+  import { goto } from "$app/navigation";
   import { CircleNotch, X, Check, HardDrives, FileArrowUp } from "phosphor-svelte";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import { platformService } from "#lib/platform-service/index.ts";
@@ -125,13 +126,13 @@
   }
 
   function openLibrary(target: LibraryTarget) {
-    const url = new URL(page.url);
+    const url = new URL(page.url.href);
     url.searchParams.set("library", target.extensionId);
     void goto(url, { replaceState: true, reset: false });
   }
 
   function closeLibrary() {
-    const url = new URL(page.url);
+    const url = new URL(page.url.href);
     if (!url.searchParams.has("library")) return;
     url.searchParams.delete("library");
     void goto(url, { replaceState: true, reset: false });
