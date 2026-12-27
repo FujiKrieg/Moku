@@ -115,6 +115,7 @@ const SAMPLE_EVERY_N_FRAMES = 12;
 const FRAME_SAMPLE_THRESHOLD_MS = 24;
 const activeSessions: ActiveSession[] = [];
 let completedSessions: LibraryScrollSession[] = [];
+const completedSessionStartTimes = new Map<number, number>();
 const completedSessionEndTimes = new Map<number, number>();
 let nextSessionId = 1;
 
@@ -335,6 +336,8 @@ export function recordLibraryScrollImageResult(
   const completed = active ? null : completedSessions.find((item) => item.id === sessionId);
   const session = active ?? completed;
   if (!session) return;
+  const startedAtMonotonicMs = active?.startedAtMonotonicMs ?? completedSessionStartTimes.get(sessionId);
+  if (startedAtMonotonicMs === undefined) return;
   if (completed) {
     const endedAt = completedSessionEndTimes.get(sessionId);
     if (endedAt === undefined || monotonicNowMs - endedAt > IMAGE_EVENT_GRACE_MS || monotonicNowMs < endedAt) return;
@@ -365,7 +368,7 @@ export function recordLibraryScrollImageResult(
   session.maxImageResourceDurationMs = Math.max(session.maxImageResourceDurationMs, safeTiming.durationMs);
   if (safeTiming.responseStatus !== null && safeTiming.responseStatus >= 400) session.imageHttpErrorCount++;
   session.imageTimingSamples.push({
-    offsetMs: Math.max(0, Math.round(monotonicNowMs - session.startedAtMonotonicMs)),
+    offsetMs: Math.max(0, Math.round(monotonicNowMs - startedAtMonotonicMs)),
     ...safeTiming,
   });
   if (session.imageTimingSamples.length > MAX_IMAGE_TIMING_SAMPLES) {
@@ -393,10 +396,14 @@ export function finishLibraryScrollCapture(
     imageTimingSamples: visible.imageTimingSamples.map((sample) => ({ ...sample })),
   };
   completedSessions.push(completed);
+  completedSessionStartTimes.set(session.id, session.startedAtMonotonicMs);
   completedSessionEndTimes.set(session.id, monotonicNowMs);
   if (completedSessions.length > MAX_SESSIONS) {
     const removed = completedSessions.slice(0, completedSessions.length - MAX_SESSIONS);
-    for (const old of removed) completedSessionEndTimes.delete(old.id);
+    for (const old of removed) {
+      completedSessionStartTimes.delete(old.id);
+      completedSessionEndTimes.delete(old.id);
+    }
     completedSessions = completedSessions.slice(-MAX_SESSIONS);
   }
 }
@@ -448,6 +455,7 @@ export function buildLibraryScrollDiagnosticsReport(generatedAt = new Date().toI
 export function clearLibraryScrollDiagnostics(): void {
   activeSessions.length = 0;
   completedSessions = [];
+  completedSessionStartTimes.clear();
   completedSessionEndTimes.clear();
   nextSessionId = 1;
 }
