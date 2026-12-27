@@ -2705,3 +2705,35 @@ Testar persistência, 1/10 itens, cinco pins, feeds individuais/combinados, Popu
 - Próxima etapa: concluir dual-read/projection V2 e capability negotiation; adaptar fixture para schema 0044; depois migration composta de produção e runtime_id persistente; então GraphQL, install/update/uninstall, backup/import/export e UI Moku por extension row ID. Testar dois repositórios com os mesmos package/source/external IDs e independência real.
 - Preservação obrigatória: extension rows/IDs, owner/proveniência, variantes, capítulos, downloads/arquivos, progresso, bookmarks, histórico, pastas, tags, gêneros, capas/cache, trackers e sync. Proveniência desconhecida permanece NULL; nunca fazer merge por título/package/source ID isolado.
 - Tsunagu CI run 52015014100 e Moku Validation run 52017379011 passaram nos HEADs auditados. Nenhum merge ou installer foi feito.
+
+
+## Atualização de execução — Auditoria 2 (26/12/2026)
+
+### Correções commitadas e validadas em CI
+
+- Popular Now publica resultados à medida que cada fonte termina, mantendo ordem, deduplicação, snapshots e cards em cache para fontes ainda pendentes.
+- Tsunagu restringe fallback automático à mesma variante/idioma conhecido e disponível, revalida fallback em memória, rejeita lista de páginas vazia e possui regressões para mismatch PT-BR/EN, `all`, `unknown`, disponibilidade e cache de fallback.
+- Cookies agora usam temporário único no mesmo diretório e `Files.move` com `REPLACE_EXISTING`; teste cobre gravações repetidas sobre o arquivo existente.
+- Índice de métricas da Biblioteca ampliado com `bookmarked`; teste valida colunas e ordem.
+- Exceções SvelteKit/WebView são encaminhadas ao painel de diagnóstico com sanitização de URLs, credenciais, rotas dinâmicas e caminho do perfil.
+- Restauração de scroll aguarda conteúdo e dimensões, observa renderização progressiva e cancela com interação do usuário. Aplicada a Keyword, Popular e Source; Biblioteca excluída deliberadamente.
+- Leitor mantém modos existentes, corrige Original para não ampliar nem exceder a janela e acrescenta Fill Window proporcional.
+
+### CI
+
+- Moku frontend/tests/build: run 52047444266 — success.
+- Moku Windows Tauri library tests: run 52047444299 — success.
+- Tsunagu push: run 52046518830 — backend build/vet/test/cross-compile e sandbox — success.
+- Tsunagu PR validation: run 52046523044 — backend e sandbox — success.
+
+### Limitações abertas
+
+- Home 500: causa real não determinada. A nova telemetria registra `WEBVIEW_ERROR`; confirmar no próximo Setup, sem alterar a Home especulativamente.
+- Downloads locais anteriores não guardam proveniência do fallback. Preservar arquivos e não fazer limpeza automática; planejar identificação/re-download explícito.
+- Índice 0045 foi avaliado em banco sintético; medir Biblioteca real fria/quente e separar `LatestChapterByMediaIDs`.
+- Persistência de cookies precisa de validação prática no Windows.
+- Restauração ainda não é genérica para todas as rotas; Biblioteca permanece fora.
+- Capas 502, stutter da grade, startup e A/B de overscan permanecem pendentes.
+- Modos do leitor precisam de inspeção manual com imagens simples/duplas, imagens altas/largas, Long Strip, escala Windows 125% e resize.
+
+Não marcar nenhum sintoma como resolvido no PC do usuário até a build isolada e o teste manual correspondente.
