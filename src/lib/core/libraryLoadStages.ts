@@ -1,3 +1,10 @@
+export const LIBRARY_CACHE_TTL_MS = 20_000;
+
+/** A successful primary snapshot is reusable even when that snapshot is empty. */
+export function isLibrarySnapshotFresh(lastLoadedAt: number, now = Date.now()): boolean {
+  return lastLoadedAt > 0 && now >= lastLoadedAt && now - lastLoadedAt < LIBRARY_CACHE_TTL_MS;
+}
+
 /**
  * Publish the primary library data as soon as it is ready, then start and apply
  * auxiliary data. The factory keeps secondary requests from competing with the

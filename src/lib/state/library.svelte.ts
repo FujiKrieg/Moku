@@ -8,7 +8,7 @@ import { mapEntryToManga } from "#lib/core/manga.ts";
 import { renameLegacyKeys } from "#lib/core/legacyIds.ts";
 import { runBulk, type BulkResult } from "#lib/core/runBulk.ts";
 import { measurePerformanceAsync, startPerformanceSpan } from "#lib/core/performance/performanceMetrics.ts";
-import { publishPrimaryBeforeAuxiliary } from "#lib/core/libraryLoadStages.ts";
+import { isLibrarySnapshotFresh, publishPrimaryBeforeAuxiliary } from "#lib/core/libraryLoadStages.ts";
 import { resolveDefaultLibraryTab } from "#lib/core/libraryDefaultFolder.ts";
 import { compareLatestFetched } from "#lib/core/librarySort.ts";
 
@@ -369,7 +369,6 @@ class LibraryState {
 
 export const libraryState = new LibraryState();
 
-const LIBRARY_TTL_MS = 20_000;
 let lastLibraryLoad = 0;
 let inFlight: Promise<void> | null = null;
 let loadSeq = 0;
@@ -454,7 +453,7 @@ function appendOrphanedDownloads(
 
 export async function loadLibrary(force = false) {
   if (!force && inFlight) return inFlight;
-  if (!force && libraryState.items.length && Date.now() - lastLibraryLoad < LIBRARY_TTL_MS) return;
+  if (!force && isLibrarySnapshotFresh(lastLibraryLoad)) return;
 
   libraryState.loading = libraryState.items.length === 0;
   libraryState.error   = null;
@@ -515,6 +514,9 @@ export async function loadLibrary(force = false) {
             loadStatus = "cancelled";
             return false;
           }
+          // Cache the primary result as soon as it is accepted. A slow or failed
+          // secondary folders/downloads query must not force another full library read.
+          lastLibraryLoad = Date.now();
           loadedEntries = entries;
           adoptLegacyKeys(entries.filter((entry) => entry.extensionId).map((entry) => [
             `${entry.extensionId}:${entry.externalId}`,
@@ -551,7 +553,6 @@ export async function loadLibrary(force = false) {
           applyLibraryItems(items);
           if (folderResult.folders) {
             libraryState.setFolders(folderResult.folders);
-            lastLibraryLoad = Date.now();
           } else {
             loadStatus = "partial";
             libraryState.error = String(folderResult.error);

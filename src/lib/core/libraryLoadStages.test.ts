@@ -1,6 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { publishPrimaryBeforeAuxiliary } from "#lib/core/libraryLoadStages.ts";
+import { isLibrarySnapshotFresh, LIBRARY_CACHE_TTL_MS, publishPrimaryBeforeAuxiliary } from "#lib/core/libraryLoadStages.ts";
+
+test("library cache freshness depends on a successful timestamp, not a non-empty item list", () => {
+  const loadedAt = 1_000;
+  assert.equal(isLibrarySnapshotFresh(loadedAt, loadedAt + 1), true);
+  assert.equal(isLibrarySnapshotFresh(loadedAt, loadedAt + LIBRARY_CACHE_TTL_MS - 1), true);
+  assert.equal(isLibrarySnapshotFresh(loadedAt, loadedAt + LIBRARY_CACHE_TTL_MS), false);
+  assert.equal(isLibrarySnapshotFresh(0, loadedAt + 1), false);
+  assert.equal(isLibrarySnapshotFresh(loadedAt, loadedAt - 1), false);
+});
 
 test("publishes primary library entries before slower auxiliary data", async () => {
   let resolveAuxiliary!: (value: string) => void;

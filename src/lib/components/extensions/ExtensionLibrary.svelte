@@ -10,6 +10,7 @@
   import { isLocalServer }   from "#lib/core/filesystem.ts";
   import { addToast }        from "#lib/state/notifications.svelte.ts";
   import { settingsState }   from "#lib/state/settings.svelte.ts";
+  import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.ts";
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
 
   import { libraryByExtension, libraryByUnavailableSource, type LibraryManga, type SourceNode, type SourceLibrary } from "#lib/components/extensions/lib/extensionLibrary.ts";
@@ -233,7 +234,7 @@
       } else {
         const [entries, exts] = await Promise.all([
           loadExtensionLibrarySnapshot(),
-          tsunagu.installedExtensions(),
+          loadInstalledExtensions(),
         ]);
         const libraryManga: LibraryManga[] = entries.map((e) => ({
           id:            e.id,
