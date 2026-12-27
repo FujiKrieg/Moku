@@ -2881,3 +2881,12 @@ Esses sinais não devem ser misturados temporalmente com o Performance JSON de 2
 - Evidência: src/lib/core/performance/libraryScrollDiagnostics.ts; teste de regressão "attributes delayed image events to the session where the resource request began" em src/lib/core/performance/libraryScrollDiagnostics.test.ts. Commits e9ce2521a2ad5c8cc9b1e79c0fe7f1abbe1b49e5, 5db2a8df6d378b31f6ade2605a82543792431358 e cf0e9ca1518b1b36415cbe4421850e0021bd30ed.
 - CI final do SHA cf0e9ca: Moku Desktop Validation 52063936277 success (diagnósticos Svelte/TypeScript, traduções, testes unitários e build); Windows Rust Validation 52063936215 success. A primeira tentativa indicou que o timestamp não poderia ser obrigatório nos fixtures sem Resource Timing; a propriedade foi ajustada para opcional e os workflows finais passaram.
 - Sem validação manual ainda: é necessário repetir o scroll no Moku Test e coletar Performance JSON e Backend Log na mesma janela. Não declarar o problema visual resolvido ou a melhoria de desempenho aprovada pelo usuário com base apenas nesta correção de telemetria. Nenhuma alteração de comportamento de produção, Setup ou acesso aos dados do Suwayomi ocorreu.
+
+
+## Estabilização do núcleo — rodada de 27/12/2026
+
+- Escopo desta etapa: Home, biblioteca e cache de carregamento, catálogo/tela de extensões, scroll da Biblioteca e validação das opções já existentes do leitor.
+- Fora do escopo por decisão do usuário: isolamento de repositórios de extensões, Prepare Chapter, tradução integrada e upscaling.
+- Moku: cache da Biblioteca independente de resultado vazio e das fases auxiliares; abertura da biblioteca de fonte reaproveita cache de extensões instaladas; RAF do scroll sem leituras repetidas de geometria; falhas ao carregar a biblioteca de fonte geram feedback visível.
+- CI do Moku no SHA `a3f770ef51819025bd5cf5c448c489a72d216667`: Desktop Validation `52066144831` e Windows Rust Validation `52066144827`, ambos success. Isso valida testes e build, não substitui teste de runtime.
+- Home 500 e latência da consulta primária da Biblioteca continuam abertos até obter erro/Backend Log da mesma execução. Scroll e opções do leitor ainda necessitam aceite visual/quantitativo no Windows QHD/125%.
