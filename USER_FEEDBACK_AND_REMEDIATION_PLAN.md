@@ -2890,3 +2890,13 @@ Esses sinais não devem ser misturados temporalmente com o Performance JSON de 2
 - Moku: cache da Biblioteca independente de resultado vazio e das fases auxiliares; abertura da biblioteca de fonte reaproveita cache de extensões instaladas; RAF do scroll sem leituras repetidas de geometria; falhas ao carregar a biblioteca de fonte geram feedback visível.
 - CI do Moku no SHA `a3f770ef51819025bd5cf5c448c489a72d216667`: Desktop Validation `52066144831` e Windows Rust Validation `52066144827`, ambos success. Isso valida testes e build, não substitui teste de runtime.
 - Home 500 e latência da consulta primária da Biblioteca continuam abertos até obter erro/Backend Log da mesma execução. Scroll e opções do leitor ainda necessitam aceite visual/quantitativo no Windows QHD/125%.
+
+
+## Correção da inferência legacy de idioma usando packageName (27/12/2026)
+
+- Queixa em aberto: a página da obra/leitor podia indicar Manga Ball PT-BR ou X Comic PT-BR, mas capítulos/páginas ainda aparecerem em inglês. Não usar os labels de UI como prova de que a extensão portuguesa foi chamada.
+- Causa confirmada no cliente: `src/lib/core/chapterSourceSelection.ts` recebia `Extension[]` do catálogo de instaladas (`src/lib/state/installedExtensions.svelte.ts`, `src/lib/server-adapters/tsunagu/extensions.ts`), cujo contrato real declara `packageName` em `src/lib/server-adapters/types.ts`. O helper procurava `pkgName`; isso impedia casar uma linha legacy `MediaSource.packageName` com a variante instalada do mesmo pacote ao inferir idioma para registros sem `sourceId`. Os testes anteriores mascaravam a divergência usando fixtures com `pkgName`.
+- Correção: `InstalledLanguageVariant = Pick<Extension, "id" | "lang" | "packageName">`; comparação por `variant.packageName`; fixtures atualizados para `packageName`. Commits Moku `a2c83bbfa619f5ed0cc5b37a59543ea33453c2f6` e `bc65edc84dd08e4b42d3ba145361f196e9b30419`.
+- CI do SHA `bc65edc84dd08e4b42d3ba145361f196e9b30419`: Desktop Validation `52087310001` e Windows Rust Validation `52087309996`, ambos success. Isto confirma diagnósticos/build/testes automatizados, não aceite manual.
+- Próximo gate: novo Setup com esse SHA e Tsunagu validado; teste real de título/numeração de capítulo e imagem de página para Manga Ball PT-BR e X Comic PT-BR. Se falhar, registrar a rota `extensionId@SourceID`, linha `MediaSource`, `Chapter.source_id`, e Backend Log. O trabalho só será aprovado após conteúdo real português, não por labels.
+- Manter Home rollback e pré-carga persistente de capas como frentes já implementadas, mas ainda pendentes de validação manual; não declarar HTTP 500 resolvido nem cache frio/scroll aprovado sem evidência. Preservar os dados originais do Suwayomi.
