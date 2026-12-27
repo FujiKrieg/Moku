@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -31,10 +32,12 @@ jobs:
         shell: pwsh
         env:
           MOKU_SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = "Stop"
           $headers = @{
             Accept = "application/vnd.github+json"
+            Authorization = "Bearer $env:GH_TOKEN"
             "X-GitHub-Api-Version" = "2022-11-28"
             "User-Agent" = "Moku-Test-Installer"
           }
