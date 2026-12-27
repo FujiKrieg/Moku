@@ -1,5 +1,5 @@
 name: Windows Test Installer
-# Explicit test rebuild: stable Home rollback, durable library covers and packageName-based legacy PT-BR inference.
+# Explicit test rebuild: legacy PT-BR source selection plus durable Library cover warmup for source, split/merge, backup-import, tracker and Moku Sync events.
 
 on:
   # Build only when this installer workflow is deliberately changed on the

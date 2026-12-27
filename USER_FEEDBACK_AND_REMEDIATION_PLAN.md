@@ -2900,3 +2900,13 @@ Esses sinais não devem ser misturados temporalmente com o Performance JSON de 2
 - CI do SHA `bc65edc84dd08e4b42d3ba145361f196e9b30419`: Desktop Validation `52087310001` e Windows Rust Validation `52087309996`, ambos success. Isto confirma diagnósticos/build/testes automatizados, não aceite manual.
 - Próximo gate: novo Setup com esse SHA e Tsunagu validado; teste real de título/numeração de capítulo e imagem de página para Manga Ball PT-BR e X Comic PT-BR. Se falhar, registrar a rota `extensionId@SourceID`, linha `MediaSource`, `Chapter.source_id`, e Backend Log. O trabalho só será aprovado após conteúdo real português, não por labels.
 - Manter Home rollback e pré-carga persistente de capas como frentes já implementadas, mas ainda pendentes de validação manual; não declarar HTTP 500 resolvido nem cache frio/scroll aprovado sem evidência. Preservar os dados originais do Suwayomi.
+
+
+## Ampliação da pré-carga durável de capas — 27/12/2026
+
+- Auditoria de eventos concluída no fork Tsunagu: fila para títulos salvos afetados por add/update da Biblioteca, ativação/reordenação/remoção de fonte, split/merge, capa manual override/refetch, metadata, importação Mihon, importação portátil (.tachibk/.mokubackup), promoção de tracker stub e sincronização Moku Sync.
+- Moku Sync: operações remotas de Library e projeções pendentes enfileiram o título depois do commit no banco. Mudanças remotas de TitleSource/TitleOrder também localizam os títulos salvos afetados; `cover_local_path` é invalidado antes da fila para evitar reusar a capa da fonte anterior. Em split, o hook considera a obra original e a nova dona da fonte.
+- A varredura de startup e as varreduras após importação usam candidatos conhecidos, paginação por ID em lotes de 128 e dois workers limitados. Isto cobre capas de obras da Biblioteca, não páginas de capítulos.
+- Testes de regressão adicionados para split/merge, filtro de candidatos, backup portátil, inclusão remota, projeção pendente e reordenação remota com invalidação do cache. Código atual antes do último update documental: Tsunagu `d8e86f50565a6db494433f0578611a05d86ed716`; docs-only tip posterior `1a692686c6979993abb298638ef8f7b7d3d51159`.
+- CI exato de `d8e86f5` foi substituído por execução docs-only do Tsunagu `1a69268` (`52092288578` PR pendente no momento desta atualização); o push duplicado foi cancelado. Não atribuir status de sucesso de SHA anterior ao código atual.
+- Ainda falta aceite manual no Windows Moku Test: comprovar ficheiros locais antes do scroll, recuperação de capas falhadas/stale, add/override/refetch, ambos os imports, split/merge e sincronização entre dispositivos. Não marcar a cobertura como validada em runtime até recolher logs de cache hit/fetch e verificar os arquivos locais.
