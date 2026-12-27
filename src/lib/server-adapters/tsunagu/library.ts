@@ -1,4 +1,5 @@
 import { gql, baseUrl, allLibraryPages } from './gql'
+import { buildLibraryListFields } from './libraryListFields.ts'
 import { AuthRequiredError, GraphQLError } from '#lib/graphql/client.ts'
 import { authHeaders, handleUnauthorized } from '#lib/state/auth.svelte.ts'
 import type { ContentType, LibraryEntry, ExtensionLibraryEntry, Chapter, MediaSource, MediaMetadata, MetadataCandidate, DuplicateTitle, DuplicatePair } from '#lib/server-adapters/types.ts'
@@ -52,26 +53,7 @@ const MIGRATION_JOB = `id running cancelled total done failed
 
 const METADATA_FIELDS = `mediaId provider providerId url coverUrl malId malUrl confidence locked matchedAt`
 
-const LIST_ITEM_FIELDS = `
-	id extensionId extensionName externalId contentType title inLibrary
-	thumbnailUrl status extensionRemovedAt addedAt sourceName
-	unreadCount bookmarkCount: bookmarkedCount downloadCount: downloadedCount chapterCount
-	metadata { coverUrl }
-	trackLinks {
-		id mediaId trackerKey remoteId title url
-		status statusName lastChapterRead totalChapters score
-	}
-	folders { id }
-`
 
-/** Latest-chapter metadata is expensive across large libraries; request it only
- * while at least one tab uses the latest-uploaded sort.
- */
-export function buildLibraryListFields(includeLatestChapter = false): string {
-	return includeLatestChapter
-		? LIST_ITEM_FIELDS + "\n\tlatestChapter { number uploadedAt }"
-		: LIST_ITEM_FIELDS
-}
 
 async function fetchLibraryEntries(
 	operationName: "Library" | "OrphanedDownloads",

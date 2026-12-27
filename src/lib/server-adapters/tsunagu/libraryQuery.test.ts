@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildLibraryListFields } from "./library.ts";
+import { buildLibraryListFields } from "./libraryListFields.ts";
 
 test("default library card fields omit latest-chapter loading", () => {
   const fields = buildLibraryListFields();
