@@ -1,4 +1,4 @@
-import type { MediaSource } from "#lib/server-adapters/types.ts";
+import type { Extension, MediaSource } from "#lib/server-adapters/types.ts";
 import { canonicalLang } from "#lib/core/lang.ts";
 
 export interface ChapterSourceRequest {
@@ -9,11 +9,7 @@ export interface ChapterSourceRequest {
   available: boolean;
 }
 
-export interface InstalledLanguageVariant {
-  id: string;
-  lang: string;
-  pkgName?: string;
-}
+export type InstalledLanguageVariant = Pick<Extension, "id" | "lang" | "packageName">;
 
 function routeParts(extensionId: string): { base: string; variant: string | null } {
   const at = extensionId.indexOf("@");
@@ -36,7 +32,7 @@ function installedVariantsForSource(
   if (!source?.packageName || routeParts(extensionId).variant || installedVariants.length === 0) return [];
   const base = routeParts(extensionId).base;
   return installedVariants.filter((variant) =>
-    routeParts(variant.id).base === base && variant.pkgName === source.packageName
+    routeParts(variant.id).base === base && variant.packageName === source.packageName
   );
 }
 
