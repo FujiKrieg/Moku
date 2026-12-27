@@ -90,16 +90,16 @@
     const rect = wrapEl.getBoundingClientRect()
     const weeks = buildHeatmapYearWeeks(selectedYear, dailyReadCounts)
     const layout = calculateHomeHeatmapLayout(rect.width, zoomFactor, weeks.length)
-    wrapHeight = layout.height
-    cellSize = layout.cellSize
-    numWeeks = layout.columns
-    cellGap = layout.cellGap
-    dayGutter = layout.dayGutter
-    outerGap = layout.outerGap
-    heatmapPadding = layout.padding
-    monthHeight = layout.monthHeight
-    legendHeight = layout.legendHeight
-    legendPadding = layout.legendPadding
+    if (wrapHeight !== layout.height) wrapHeight = layout.height
+    if (cellSize !== layout.cellSize) cellSize = layout.cellSize
+    if (numWeeks !== layout.columns) numWeeks = layout.columns
+    if (cellGap !== layout.cellGap) cellGap = layout.cellGap
+    if (dayGutter !== layout.dayGutter) dayGutter = layout.dayGutter
+    if (outerGap !== layout.outerGap) outerGap = layout.outerGap
+    if (heatmapPadding !== layout.padding) heatmapPadding = layout.padding
+    if (monthHeight !== layout.monthHeight) monthHeight = layout.monthHeight
+    if (legendHeight !== layout.legendHeight) legendHeight = layout.legendHeight
+    if (legendPadding !== layout.legendPadding) legendPadding = layout.legendPadding
   }
 
   $effect(() => {
@@ -107,10 +107,24 @@
     selectedYear
     dailyReadCounts
     if (!wrapEl) return
-    const obs = new ResizeObserver(updateHeatmapLayout)
+    // ResizeObserver delivery must not synchronously update the observed
+    // element's height. Defer measurements to the next frame and coalesce
+    // repeated width notifications into one layout pass.
+    let measureFrame: number | null = null
+    const scheduleLayout = () => {
+      if (measureFrame !== null) return
+      measureFrame = requestAnimationFrame(() => {
+        measureFrame = null
+        updateHeatmapLayout()
+      })
+    }
+    const obs = new ResizeObserver(scheduleLayout)
     obs.observe(wrapEl)
     updateHeatmapLayout()
-    return () => obs.disconnect()
+    return () => {
+      obs.disconnect()
+      if (measureFrame !== null) cancelAnimationFrame(measureFrame)
+    }
   })
 
   const visibleWeeks = $derived(buildHeatmapYearWeeks(selectedYear, dailyReadCounts))

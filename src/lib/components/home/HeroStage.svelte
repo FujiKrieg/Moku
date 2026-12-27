@@ -102,9 +102,26 @@
   let descClipped = $state(false)
 
   function trackClip(node: HTMLElement) {
-    const ro = new ResizeObserver(() => { descClipped = node.scrollHeight > node.clientHeight })
+    let measureFrame: number | null = null
+    const measure = () => {
+      measureFrame = null
+      if (!node.isConnected) return
+      const clipped = node.scrollHeight > node.clientHeight
+      if (descClipped !== clipped) descClipped = clipped
+    }
+    const scheduleMeasure = () => {
+      if (measureFrame !== null) return
+      measureFrame = requestAnimationFrame(measure)
+    }
+    const ro = new ResizeObserver(scheduleMeasure)
     ro.observe(node)
-    return { destroy: () => ro.disconnect() }
+    scheduleMeasure()
+    return {
+      destroy: () => {
+        ro.disconnect()
+        if (measureFrame !== null) cancelAnimationFrame(measureFrame)
+      },
+    }
   }
 </script>
 
