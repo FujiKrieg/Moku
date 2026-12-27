@@ -44,7 +44,7 @@ if (typeof window !== "undefined") {
     reportClientError(
       "window.error",
       event.error,
-      window.location.pathname.split("/").slice(0, 2).join("/") || "/",
+      "/" + (window.location.pathname.split("/").filter(Boolean)[0] ?? ""),
       500,
       event.message,
     );
@@ -54,7 +54,7 @@ if (typeof window !== "undefined") {
     reportClientError(
       "unhandledrejection",
       event.reason,
-      window.location.pathname.split("/").slice(0, 2).join("/") || "/",
+      "/" + (window.location.pathname.split("/").filter(Boolean)[0] ?? ""),
       500,
     );
   });
