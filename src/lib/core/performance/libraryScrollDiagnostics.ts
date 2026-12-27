@@ -55,7 +55,7 @@ export interface LibraryScrollImageTiming {
 
 interface LibraryScrollImageEventTiming extends LibraryScrollImageTiming {
   /** Monotonic request timestamp; consumed for attribution and never exported. */
-  resourceStartTimeMs: number;
+  resourceStartTimeMs?: number;
 }
 
 export interface LibraryScrollImageTimingSample extends LibraryScrollImageTiming {
@@ -378,9 +378,9 @@ export function recordLibraryScrollImageResult(
   timing: LibraryScrollImageEventTiming | null,
   monotonicNowMs = typeof performance !== "undefined" ? performance.now() : 0,
 ): void {
-  const resourceMatch = timing
-    ? findLibraryScrollImageSession(timing.resourceStartTimeMs)
-    : null;
+  const resourceMatch = timing?.resourceStartTimeMs === undefined
+    ? null
+    : findLibraryScrollImageSession(timing.resourceStartTimeMs);
   // Prefer the request timestamp over the component's mutable latest session ID.
   // Do not relabel an expired old request as part of a newer scroll burst.
   const targetSessionId = resourceMatch?.session.id ?? sessionId;
