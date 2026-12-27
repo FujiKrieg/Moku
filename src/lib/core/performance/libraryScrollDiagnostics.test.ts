@@ -8,6 +8,7 @@ import {
   recordLibraryScrollEvent,
   recordLibraryScrollFrame,
   recordLibraryScrollLongTask,
+  recordLibraryScrollImageResult,
   startLibraryScrollCapture,
 } from "./libraryScrollDiagnostics.ts";
 
@@ -129,4 +130,79 @@ test("clear removes completed and active sessions", () => {
   clearLibraryScrollDiagnostics();
   assert.equal(getLibraryScrollDiagnosticsSnapshot().sessions.length, 0);
   assert.equal(getLibraryScrollDiagnosticsSnapshot().activeSessionCount, 0);
+});
+
+
+test("captures bounded URL-free image load and resource timing metrics", () => {
+  clearLibraryScrollDiagnostics();
+  const id = startLibraryScrollCapture(context, 1000, 1000);
+  recordLibraryScrollImageResult(id, true, {
+    durationMs: 180,
+    timeToFirstByteMs: 65,
+    transferDurationMs: 115,
+    transferSizeBytes: 12_400,
+    encodedBodySizeBytes: 12_000,
+    decodedBodySizeBytes: 12_000,
+    responseStatus: 200,
+  }, 1050);
+  recordLibraryScrollImageResult(id, false, null, 1060);
+  recordLibraryScrollImageResult(id, true, {
+    durationMs: 24,
+    timeToFirstByteMs: 0,
+    transferDurationMs: 0,
+    transferSizeBytes: 0,
+    encodedBodySizeBytes: 9_000,
+    decodedBodySizeBytes: 9_000,
+    responseStatus: 200,
+  }, 1070);
+  finishLibraryScrollCapture(1100, 1100);
+
+  const session = getLibraryScrollDiagnosticsSnapshot().sessions[0];
+  assert.equal(session.imageLoadCount, 2);
+  assert.equal(session.imageErrorCount, 1);
+  assert.equal(session.imageWithoutResourceTimingCount, 1);
+  assert.equal(session.imageHttpErrorCount, 0);
+  assert.equal(session.imageTransferSizeBytes, 12_400);
+  assert.equal(session.imageEncodedBodySizeBytes, 21_000);
+  assert.equal(session.maxImageResourceDurationMs, 180);
+  assert.equal(session.imageTimingSamples.length, 2);
+
+  const report = buildLibraryScrollDiagnosticsReport();
+  for (const forbidden of ["https://", "token=", "private-title", "mediaId", "sourceId"]) {
+    assert.equal(report.includes(forbidden), false, `report unexpectedly contains ${forbidden}`);
+  }
+});
+
+test("late image events enrich only their recent completed scroll session", () => {
+  clearLibraryScrollDiagnostics();
+  const id = startLibraryScrollCapture(context, 1000, 1000);
+  finishLibraryScrollCapture(1100, 1100);
+  recordLibraryScrollImageResult(id, true, null, 2500);
+  assert.equal(getLibraryScrollDiagnosticsSnapshot().sessions[0].imageLoadCount, 1);
+
+  recordLibraryScrollImageResult(id, true, null, 6101);
+  assert.equal(getLibraryScrollDiagnosticsSnapshot().sessions[0].imageLoadCount, 1);
+});
+
+test("bounds retained image timing samples without losing aggregate totals", () => {
+  clearLibraryScrollDiagnostics();
+  const id = startLibraryScrollCapture(context, 1000, 1000);
+  const timing = {
+    durationMs: 10,
+    timeToFirstByteMs: 2,
+    transferDurationMs: 8,
+    transferSizeBytes: 100,
+    encodedBodySizeBytes: 80,
+    decodedBodySizeBytes: 80,
+    responseStatus: 200,
+  };
+  for (let i = 0; i < 130; i++) {
+    recordLibraryScrollImageResult(id, true, timing, 1001 + i);
+  }
+  finishLibraryScrollCapture(1200, 1200);
+  const session = getLibraryScrollDiagnosticsSnapshot().sessions[0];
+  assert.equal(session.imageLoadCount, 130);
+  assert.equal(session.imageTimingSamples.length, 120);
+  assert.equal(session.droppedImageTimingSampleCount, 10);
+  assert.equal(session.imageTransferSizeBytes, 13_000);
 });

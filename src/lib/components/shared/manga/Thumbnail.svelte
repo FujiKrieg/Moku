@@ -20,6 +20,7 @@
     priority    = 0,
     contentType = undefined,
     onerror     = undefined,
+    onimageevent = undefined,
     ...rest
   }: {
     src:       string | null | undefined;
@@ -32,6 +33,7 @@
     priority?: number;
     contentType?: string | null;
     onerror?:  ((e: Event) => void) | undefined;
+    onimageevent?: ((e: Event, succeeded: boolean) => void) | undefined;
     [key: string]: any;
   } = $props();
 
@@ -39,7 +41,12 @@
   let usedAlt = $state(false);
   $effect(() => { src; fallbackSrc; broke = false; usedAlt = false; });
 
+  function handleLoad(e: Event) {
+    onimageevent?.(e, true);
+  }
+
   function handleError(e: Event) {
+    onimageevent?.(e, false);
     if (fallbackSrc && !usedAlt && fallbackSrc !== src) { usedAlt = true; return; }
     broke = true;
     onerror?.(e);
@@ -77,7 +84,7 @@
     <FallbackIcon size="34cqmin" weight="fill" />
   </div>
 {:else}
-  <img src={resolved} {alt} class={cls} {loading} {decoding} fetchpriority={priority > 0 ? "high" : "auto"} onerror={handleError} {...rest} />
+  <img src={resolved} {alt} class={cls} {loading} {decoding} fetchpriority={priority > 0 ? "high" : "auto"} onload={handleLoad} onerror={handleError} {...rest} />
 {/if}
 
 <style>

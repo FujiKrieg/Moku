@@ -21,6 +21,8 @@
     recordLibraryScrollEvent,
     recordLibraryScrollFrame,
     recordLibraryScrollLongTask,
+    readLibraryScrollImageTiming,
+    recordLibraryScrollImageResult,
     startLibraryScrollCapture,
   } from '#lib/core/performance/libraryScrollDiagnostics.ts'
 
@@ -73,6 +75,7 @@
   let scrollDiagnosticLastFrameAt = 0
   let scrollDiagnosticMaxFrameGapMs = 0
   let scrollDiagnosticSlowFrames = 0
+  let scrollDiagnosticSessionId: number | null = null
   let previousTab = tab
 
   function captureTabKind(): "library" | "downloaded" | "folder" {
@@ -83,7 +86,7 @@
     if (scrollDiagnosticStartedAt !== null || !contentEl) return
     const now = performanceNow()
     scrollDiagnosticStartedAt = now
-    startLibraryScrollCapture({
+    scrollDiagnosticSessionId = startLibraryScrollCapture({
       tabKind: captureTabKind(),
       viewMode,
       itemCount: items.length,
@@ -140,7 +143,7 @@
           scrollDiagnosticSlowFrames,
         )
       }
-      finishLibraryScrollCapture()
+      finishLibraryScrollCapture(Date.now(), performanceNow())
     }
     scrollDiagnosticStartedAt = null
     scrollDiagnosticLastFrameAt = 0
@@ -188,6 +191,15 @@
     if (scrollDiagnosticsTimer !== null) {
       scrollFrameRequest = requestAnimationFrame(sampleScrollFrame)
     }
+  }
+
+  function onLibraryThumbnailImageEvent(event: Event, succeeded: boolean) {
+    const image = event.currentTarget as HTMLImageElement | null
+    recordLibraryScrollImageResult(
+      scrollDiagnosticSessionId,
+      succeeded,
+      readLibraryScrollImageTiming(image),
+    )
   }
 
   function onContentScroll() {
@@ -391,7 +403,7 @@
           oncontextmenu={(e) => onCardContextMenu(e, m)}
         >
           <div class="thumb" class:cover-contain={!cropCovers}>
-            <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="thumb-img" id={m.id} contentType={m.contentType} loading={i < 12 ? 'eager' : 'lazy'} decoding={i < 12 ? 'auto' : 'async'} priority={i < 12 ? 1 : 0} />
+            <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="thumb-img" id={m.id} contentType={m.contentType} loading={i < 12 ? 'eager' : 'lazy'} decoding={i < 12 ? 'auto' : 'async'} priority={i < 12 ? 1 : 0} onimageevent={onLibraryThumbnailImageEvent} />
           </div>
           <div class="info">
             <span class="row-title">{m.title}</span>
@@ -441,7 +453,7 @@
           oncontextmenu={(e) => onCardContextMenu(e, m)}
         >
           <div class="cover-wrap" class:completed={isCompleted} class:cover-contain={!cropCovers}>
-            <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" id={m.id} contentType={m.contentType} loading={i < 12 ? 'eager' : 'lazy'} decoding={i < 12 ? 'auto' : 'async'} priority={i < 12 ? 1 : 0} />
+            <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" id={m.id} contentType={m.contentType} loading={i < 12 ? 'eager' : 'lazy'} decoding={i < 12 ? 'auto' : 'async'} priority={i < 12 ? 1 : 0} onimageevent={onLibraryThumbnailImageEvent} />
             {#if showTypeTag && m.contentType}
               <span class="type-tag" title={m.contentType}>
                 {#if m.contentType === 'ANIME'}<FilmSlate size={12} weight="fill" />

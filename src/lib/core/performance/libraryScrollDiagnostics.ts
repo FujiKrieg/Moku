@@ -43,6 +43,20 @@ export interface LibraryScrollLongTaskSample {
   durationMs: number;
 }
 
+export interface LibraryScrollImageTiming {
+  durationMs: number;
+  timeToFirstByteMs: number;
+  transferDurationMs: number;
+  transferSizeBytes: number;
+  encodedBodySizeBytes: number;
+  decodedBodySizeBytes: number;
+  responseStatus: number | null;
+}
+
+export interface LibraryScrollImageTimingSample extends LibraryScrollImageTiming {
+  offsetMs: number;
+}
+
 export interface LibraryScrollSession {
   id: number;
   startedAt: string;
@@ -72,6 +86,16 @@ export interface LibraryScrollSession {
   droppedLongTaskCount: number;
   longTasks: LibraryScrollLongTaskSample[];
   samples: LibraryScrollFrameSample[];
+  imageLoadCount: number;
+  imageErrorCount: number;
+  imageWithoutResourceTimingCount: number;
+  imageHttpErrorCount: number;
+  imageTransferSizeBytes: number;
+  imageEncodedBodySizeBytes: number;
+  imageDecodedBodySizeBytes: number;
+  maxImageResourceDurationMs: number;
+  droppedImageTimingSampleCount: number;
+  imageTimingSamples: LibraryScrollImageTimingSample[];
 }
 
 interface ActiveSession extends Omit<LibraryScrollSession, "endedAt" | "durationMs"> {
@@ -85,10 +109,13 @@ interface ActiveSession extends Omit<LibraryScrollSession, "endedAt" | "duration
 
 const MAX_SESSIONS = 24;
 const MAX_FRAME_SAMPLES = 480;
+const MAX_IMAGE_TIMING_SAMPLES = 120;
+const IMAGE_EVENT_GRACE_MS = 5_000;
 const SAMPLE_EVERY_N_FRAMES = 12;
 const FRAME_SAMPLE_THRESHOLD_MS = 24;
 const activeSessions: ActiveSession[] = [];
 let completedSessions: LibraryScrollSession[] = [];
+const completedSessionEndTimes = new Map<number, number>();
 let nextSessionId = 1;
 
 function finiteNonNegative(value: number, fallback = 0): number {
@@ -171,6 +198,16 @@ export function startLibraryScrollCapture(
     droppedLongTaskCount: 0,
     longTasks: [],
     samples: [],
+    imageLoadCount: 0,
+    imageErrorCount: 0,
+    imageWithoutResourceTimingCount: 0,
+    imageHttpErrorCount: 0,
+    imageTransferSizeBytes: 0,
+    imageEncodedBodySizeBytes: 0,
+    imageDecodedBodySizeBytes: 0,
+    maxImageResourceDurationMs: 0,
+    droppedImageTimingSampleCount: 0,
+    imageTimingSamples: [],
   });
   return id;
 }
@@ -258,7 +295,89 @@ export function recordLibraryScrollLongTask(startTimeMs: number, durationMs: num
   }
 }
 
-export function finishLibraryScrollCapture(wallNowMs = Date.now()): void {
+/**
+ * Reads same-origin image resource timing without retaining or exporting its URL.
+ * The timing entry may be absent when the browser evicted it from its bounded buffer.
+ */
+export function readLibraryScrollImageTiming(image: HTMLImageElement | null | undefined): LibraryScrollImageTiming | null {
+  if (!image?.currentSrc || typeof performance === "undefined") return null;
+  try {
+    const entries = performance.getEntriesByName(image.currentSrc, "resource");
+    const entry = [...entries].reverse().find((item): item is PerformanceResourceTiming => item.entryType === "resource");
+    if (!entry) return null;
+    const responseStatus = (entry as PerformanceResourceTiming & { responseStatus?: number }).responseStatus;
+    return {
+      durationMs: finiteNonNegative(entry.duration),
+      timeToFirstByteMs: finiteNonNegative(entry.responseStart - entry.startTime),
+      transferDurationMs: finiteNonNegative(entry.responseEnd - entry.responseStart),
+      transferSizeBytes: finiteNonNegative(entry.transferSize),
+      encodedBodySizeBytes: finiteNonNegative(entry.encodedBodySize),
+      decodedBodySizeBytes: finiteNonNegative(entry.decodedBodySize),
+      responseStatus: Number.isInteger(responseStatus) && responseStatus! >= 0 ? responseStatus! : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Adds only aggregate, URL-free image timing to the matching recent scroll capture.
+ * Late load/error events can update a just-finished session for up to five seconds.
+ */
+export function recordLibraryScrollImageResult(
+  sessionId: number | null,
+  succeeded: boolean,
+  timing: LibraryScrollImageTiming | null,
+  monotonicNowMs = typeof performance !== "undefined" ? performance.now() : 0,
+): void {
+  if (sessionId === null) return;
+  const active = activeSessions.find((item) => item.id === sessionId);
+  const completed = active ? null : completedSessions.find((item) => item.id === sessionId);
+  const session = active ?? completed;
+  if (!session) return;
+  if (completed) {
+    const endedAt = completedSessionEndTimes.get(sessionId);
+    if (endedAt === undefined || monotonicNowMs - endedAt > IMAGE_EVENT_GRACE_MS || monotonicNowMs < endedAt) return;
+  }
+
+  if (succeeded) session.imageLoadCount++;
+  else session.imageErrorCount++;
+
+  if (!timing) {
+    session.imageWithoutResourceTimingCount++;
+    return;
+  }
+
+  const safeTiming: LibraryScrollImageTiming = {
+    durationMs: finiteNonNegative(timing.durationMs),
+    timeToFirstByteMs: finiteNonNegative(timing.timeToFirstByteMs),
+    transferDurationMs: finiteNonNegative(timing.transferDurationMs),
+    transferSizeBytes: finiteNonNegative(timing.transferSizeBytes),
+    encodedBodySizeBytes: finiteNonNegative(timing.encodedBodySizeBytes),
+    decodedBodySizeBytes: finiteNonNegative(timing.decodedBodySizeBytes),
+    responseStatus: Number.isInteger(timing.responseStatus) && timing.responseStatus! >= 0
+      ? timing.responseStatus
+      : null,
+  };
+  session.imageTransferSizeBytes += safeTiming.transferSizeBytes;
+  session.imageEncodedBodySizeBytes += safeTiming.encodedBodySizeBytes;
+  session.imageDecodedBodySizeBytes += safeTiming.decodedBodySizeBytes;
+  session.maxImageResourceDurationMs = Math.max(session.maxImageResourceDurationMs, safeTiming.durationMs);
+  if (safeTiming.responseStatus !== null && safeTiming.responseStatus >= 400) session.imageHttpErrorCount++;
+  session.imageTimingSamples.push({
+    offsetMs: Math.max(0, Math.round(monotonicNowMs - session.startedAtMonotonicMs)),
+    ...safeTiming,
+  });
+  if (session.imageTimingSamples.length > MAX_IMAGE_TIMING_SAMPLES) {
+    session.imageTimingSamples.shift();
+    session.droppedImageTimingSampleCount++;
+  }
+}
+
+export function finishLibraryScrollCapture(
+  wallNowMs = Date.now(),
+  monotonicNowMs = typeof performance !== "undefined" ? performance.now() : wallNowMs,
+): void {
   const session = activeSessions.pop();
   if (!session) return;
 
@@ -271,9 +390,13 @@ export function finishLibraryScrollCapture(wallNowMs = Date.now()): void {
     frameGapHistogram: { ...visible.frameGapHistogram },
     longTasks: visible.longTasks.map((task) => ({ ...task })),
     samples: visible.samples.map((sample) => ({ ...sample })),
+    imageTimingSamples: visible.imageTimingSamples.map((sample) => ({ ...sample })),
   };
   completedSessions.push(completed);
+  completedSessionEndTimes.set(session.id, monotonicNowMs);
   if (completedSessions.length > MAX_SESSIONS) {
+    const removed = completedSessions.slice(0, completedSessions.length - MAX_SESSIONS);
+    for (const old of removed) completedSessionEndTimes.delete(old.id);
     completedSessions = completedSessions.slice(-MAX_SESSIONS);
   }
 }
@@ -289,6 +412,7 @@ export function getLibraryScrollDiagnosticsSnapshot(): {
     frameGapHistogram: { ...session.frameGapHistogram },
     longTasks: session.longTasks.map((task) => ({ ...task })),
     samples: session.samples.map((sample) => ({ ...sample })),
+    imageTimingSamples: session.imageTimingSamples.map((sample) => ({ ...sample })),
   }));
   return {
     sessions,
@@ -300,7 +424,7 @@ export function getLibraryScrollDiagnosticsSnapshot(): {
 export function buildLibraryScrollDiagnosticsReport(generatedAt = new Date().toISOString()): string {
   const snapshot = getLibraryScrollDiagnosticsSnapshot();
   return JSON.stringify({
-    schemaVersion: 1,
+    schemaVersion: 2,
     reportType: "moku.library-scroll-diagnostics",
     generatedAt,
     capturePolicy: {
@@ -310,6 +434,9 @@ export function buildLibraryScrollDiagnosticsReport(generatedAt = new Date().toI
       maximumFrameSamplesPerSession: MAX_FRAME_SAMPLES,
       sampleEveryNFrames: SAMPLE_EVERY_N_FRAMES,
       alwaysRetainSlowFramesAtOrAboveMs: FRAME_SAMPLE_THRESHOLD_MS,
+      imageTimingSamplesPerSession: MAX_IMAGE_TIMING_SAMPLES,
+      lateImageEventsRetainedAfterScrollMs: IMAGE_EVENT_GRACE_MS,
+      imageUrlsAndMediaIdentifiersIncluded: false,
       identifiersAndMediaContentIncluded: false,
     },
     activeSessionCount: snapshot.activeSessionCount,
@@ -321,5 +448,6 @@ export function buildLibraryScrollDiagnosticsReport(generatedAt = new Date().toI
 export function clearLibraryScrollDiagnostics(): void {
   activeSessions.length = 0;
   completedSessions = [];
+  completedSessionEndTimes.clear();
   nextSessionId = 1;
 }
