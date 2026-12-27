@@ -184,6 +184,39 @@ test("late image events enrich only their recent completed scroll session", () =
   assert.equal(getLibraryScrollDiagnosticsSnapshot().sessions[0].imageLoadCount, 1);
 });
 
+test("attributes delayed image events to the session where the resource request began", () => {
+  clearLibraryScrollDiagnostics();
+  const firstId = startLibraryScrollCapture(context, 1000, 1000);
+  finishLibraryScrollCapture(1100, 1100);
+  const secondId = startLibraryScrollCapture(context, 1300, 1300);
+
+  const timing = {
+    durationMs: 700,
+    timeToFirstByteMs: 120,
+    transferDurationMs: 580,
+    transferSizeBytes: 7000,
+    encodedBodySizeBytes: 6800,
+    decodedBodySizeBytes: 6800,
+    responseStatus: 200,
+    resourceStartTimeMs: 1050,
+  };
+  recordLibraryScrollImageResult(secondId, true, timing, 1600);
+
+  let sessions = getLibraryScrollDiagnosticsSnapshot().sessions;
+  assert.equal(sessions.find((session) => session.id === firstId)?.imageLoadCount, 1);
+  assert.equal(sessions.find((session) => session.id === secondId)?.imageLoadCount, 0);
+
+  // An expired old request must not fall through and be counted in the new burst.
+  recordLibraryScrollImageResult(secondId, true, timing, 6200);
+  sessions = getLibraryScrollDiagnosticsSnapshot().sessions;
+  assert.equal(sessions.find((session) => session.id === firstId)?.imageLoadCount, 1);
+  assert.equal(sessions.find((session) => session.id === secondId)?.imageLoadCount, 0);
+
+  const report = buildLibraryScrollDiagnosticsReport();
+  assert.equal(report.includes("resourceStartTimeMs"), false);
+  assert.equal(report.includes("1050"), false);
+});
+
 test("bounds retained image timing samples without losing aggregate totals", () => {
   clearLibraryScrollDiagnostics();
   const id = startLibraryScrollCapture(context, 1000, 1000);

@@ -53,6 +53,11 @@ export interface LibraryScrollImageTiming {
   responseStatus: number | null;
 }
 
+interface LibraryScrollImageEventTiming extends LibraryScrollImageTiming {
+  /** Monotonic request timestamp; consumed for attribution and never exported. */
+  resourceStartTimeMs: number;
+}
+
 export interface LibraryScrollImageTimingSample extends LibraryScrollImageTiming {
   offsetMs: number;
 }
@@ -119,6 +124,12 @@ const completedSessionStartTimes = new Map<number, number>();
 const completedSessionEndTimes = new Map<number, number>();
 let nextSessionId = 1;
 
+type LibraryScrollImageSessionMatch = {
+  session: ActiveSession | LibraryScrollSession;
+  startedAtMonotonicMs: number;
+  endedAtMonotonicMs: number | null;
+};
+
 function finiteNonNegative(value: number, fallback = 0): number {
   return Number.isFinite(value) ? Math.max(0, value) : fallback;
 }
@@ -141,6 +152,41 @@ function sanitizeContext(input: LibraryScrollContext): LibraryScrollContext {
     devicePixelRatio: Math.round(finiteNonNegative(input.devicePixelRatio, 1) * 1000) / 1000,
     overscanRows: safeInteger(input.overscanRows),
   };
+}
+
+/**
+ * Resolves an image resource to the scroll capture active when its request
+ * began. Resource Timing and performance.now() share the same monotonic origin.
+ * Completed captures remain eligible for the bounded late-event grace period.
+ */
+function findLibraryScrollImageSession(
+  resourceStartTimeMs: number,
+): LibraryScrollImageSessionMatch | null {
+  if (!Number.isFinite(resourceStartTimeMs) || resourceStartTimeMs < 0) return null;
+
+  let match: LibraryScrollImageSessionMatch | null = null;
+  for (const session of activeSessions) {
+    const startedAtMonotonicMs = session.startedAtMonotonicMs;
+    if (resourceStartTimeMs < startedAtMonotonicMs) continue;
+    if (!match || startedAtMonotonicMs > match.startedAtMonotonicMs) {
+      match = { session, startedAtMonotonicMs, endedAtMonotonicMs: null };
+    }
+  }
+
+  for (const session of completedSessions) {
+    const startedAtMonotonicMs = completedSessionStartTimes.get(session.id);
+    const endedAtMonotonicMs = completedSessionEndTimes.get(session.id);
+    if (startedAtMonotonicMs === undefined || endedAtMonotonicMs === undefined) continue;
+    if (
+      resourceStartTimeMs < startedAtMonotonicMs
+      || resourceStartTimeMs > endedAtMonotonicMs + IMAGE_EVENT_GRACE_MS
+    ) continue;
+    if (!match || startedAtMonotonicMs > match.startedAtMonotonicMs) {
+      match = { session, startedAtMonotonicMs, endedAtMonotonicMs };
+    }
+  }
+
+  return match;
 }
 
 function emptyHistogram(): LibraryScrollSession["frameGapHistogram"] {
@@ -300,7 +346,7 @@ export function recordLibraryScrollLongTask(startTimeMs: number, durationMs: num
  * Reads same-origin image resource timing without retaining or exporting its URL.
  * The timing entry may be absent when the browser evicted it from its bounded buffer.
  */
-export function readLibraryScrollImageTiming(image: HTMLImageElement | null | undefined): LibraryScrollImageTiming | null {
+export function readLibraryScrollImageTiming(image: HTMLImageElement | null | undefined): LibraryScrollImageEventTiming | null {
   if (!image?.currentSrc || typeof performance === "undefined") return null;
   try {
     const entries = performance.getEntriesByName(image.currentSrc, "resource");
@@ -309,6 +355,7 @@ export function readLibraryScrollImageTiming(image: HTMLImageElement | null | un
     const responseStatus = (entry as PerformanceResourceTiming & { responseStatus?: number }).responseStatus;
     return {
       durationMs: finiteNonNegative(entry.duration),
+      resourceStartTimeMs: finiteNonNegative(entry.startTime),
       timeToFirstByteMs: finiteNonNegative(entry.responseStart - entry.startTime),
       transferDurationMs: finiteNonNegative(entry.responseEnd - entry.responseStart),
       transferSizeBytes: finiteNonNegative(entry.transferSize),
@@ -328,18 +375,26 @@ export function readLibraryScrollImageTiming(image: HTMLImageElement | null | un
 export function recordLibraryScrollImageResult(
   sessionId: number | null,
   succeeded: boolean,
-  timing: LibraryScrollImageTiming | null,
+  timing: LibraryScrollImageEventTiming | null,
   monotonicNowMs = typeof performance !== "undefined" ? performance.now() : 0,
 ): void {
-  if (sessionId === null) return;
-  const active = activeSessions.find((item) => item.id === sessionId);
-  const completed = active ? null : completedSessions.find((item) => item.id === sessionId);
+  const resourceMatch = timing
+    ? findLibraryScrollImageSession(timing.resourceStartTimeMs)
+    : null;
+  // Prefer the request timestamp over the component's mutable latest session ID.
+  // Do not relabel an expired old request as part of a newer scroll burst.
+  const targetSessionId = resourceMatch?.session.id ?? sessionId;
+  if (targetSessionId === null) return;
+  const active = activeSessions.find((item) => item.id === targetSessionId);
+  const completed = active ? null : completedSessions.find((item) => item.id === targetSessionId);
   const session = active ?? completed;
   if (!session) return;
-  const startedAtMonotonicMs = active?.startedAtMonotonicMs ?? completedSessionStartTimes.get(sessionId);
+  const startedAtMonotonicMs = resourceMatch?.startedAtMonotonicMs
+    ?? active?.startedAtMonotonicMs
+    ?? completedSessionStartTimes.get(targetSessionId);
   if (startedAtMonotonicMs === undefined) return;
   if (completed) {
-    const endedAt = completedSessionEndTimes.get(sessionId);
+    const endedAt = resourceMatch?.endedAtMonotonicMs ?? completedSessionEndTimes.get(targetSessionId);
     if (endedAt === undefined || monotonicNowMs - endedAt > IMAGE_EVENT_GRACE_MS || monotonicNowMs < endedAt) return;
   }
 
