@@ -105,7 +105,7 @@
 
   const spreadHeight = $derived.by(() => {
     if (!effectiveWidth || !effectiveHeight || !spreadAspect) return undefined;
-    if (fitMode === "original") return effectiveHeight;
+    if (fitMode === "original") return undefined;
     return Math.min(effectiveHeight, effectiveWidth / spreadAspect);
   });
 </script>
@@ -118,6 +118,7 @@
     <div
       class="double-wrap"
       class:peeling={!!flip}
+      class:fit-original={fitMode === "original"}
       style:width={flip ? `${flip.boxW}px` : undefined}
       style:height={flip ? `${flip.boxH}px` : spreadHeight != null ? `${spreadHeight}px` : undefined}
       style:--page-aspect={pageAspect}
@@ -265,6 +266,27 @@
     background: var(--bg-void);
   }
   .double-wrap.peeling { overflow: hidden; }
+  .double-wrap.fit-original {
+    height: auto;
+    max-height: var(--spread-h);
+    max-width: var(--effective-width, 100%);
+    align-items: center;
+  }
+  .double-wrap.fit-original .slot {
+    height: auto;
+    align-items: center;
+  }
+  .double-wrap.fit-original .slot > :global(img) {
+    width: auto;
+    height: auto;
+    max-width: calc((var(--effective-width, 100vw) - 4px) / 2);
+    max-height: var(--spread-h);
+    object-fit: contain;
+  }
+  .double-wrap.fit-original .page-full {
+    max-width: var(--effective-width, 100%);
+    max-height: var(--spread-h);
+  }
   .double-wrap.peeling .slot {
     flex: 1 1 0;
     width: 0;

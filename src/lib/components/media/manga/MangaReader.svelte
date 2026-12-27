@@ -59,7 +59,7 @@
     const urls = readerState.pageUrls.slice(firstPage, firstPage + 2);
     const spreadAspect = urls.reduce((sum, url) => sum + (getCachedAspect(url) ?? 2 / 3), 0);
     if (!spreadAspect) return false;
-    if (fit === "screen") return true;
+    if (fit === "screen" || fit === "fill") return true;
     return readerState.containerWidth / spreadAspect <= readerState.containerHeight;
   });
   const style          = $derived(
@@ -171,7 +171,8 @@
     fit === "height"   && "fit-height",
     fit === "screen"   && "fit-screen",
     fit === "original" && "fit-original",
-    effectiveReaderSettings.fitWithinWindow && "fit-window",
+    fit === "fill" && "fit-fill",
+    effectiveReaderSettings.fitWithinWindow && fit !== "fill" && fit !== "original" && "fit-window",
     effectiveReaderSettings.optimizeContrast && "optimize-contrast",
   ].filter(Boolean).join(" "));
 

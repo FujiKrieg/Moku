@@ -1098,7 +1098,8 @@
       "transitionFade": "淡入",
       "transitionSlide": "滑动",
       "transitionTurn": "翻转",
-      "zoom": "缩放"
+      "zoom": "缩放",
+      "fitFill": "填充窗口"
     },
     "stripPageAlt": "{{chapter}} – 第 {{page}} 页"
   },
@@ -1907,7 +1908,8 @@
       "transitionDesc": "翻页时播放的动效，包括滑动翻页",
       "transitionFade": "淡入",
       "transitionSlide": "滑动",
-      "transitionTurn": "翻转"
+      "transitionTurn": "翻转",
+      "fitFill": "填充窗口"
     },
     "server": {
       "advancedTitle": "高级",

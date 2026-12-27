@@ -27,7 +27,7 @@
   const TRANSITION_OPTIONS: [string, MessageKey][] = [['none','common.none'],['fade','settings.reader.transitionFade'],['slide','settings.reader.transitionSlide'],['flip','settings.reader.transitionTurn']]
   const READING_DIR_OPTIONS: [string, MessageKey][] = [['ltr','settings.reader.dirLtr'],['rtl','settings.reader.dirRtl']]
   const BAR_POS_OPTIONS: [string, MessageKey][] = [['top','settings.reader.barTop'],['left','settings.reader.barLeft'],['right','settings.reader.barRight']]
-  const FIT_MODE_OPTIONS: [string, MessageKey][] = [['width','settings.reader.fitWidth'],['height','settings.reader.fitHeight'],['screen','settings.reader.fitScreen'],['original','settings.reader.fitOriginal']]
+  const FIT_MODE_OPTIONS: [string, MessageKey][] = [['width','settings.reader.fitWidth'],['height','settings.reader.fitHeight'],['screen','settings.reader.fitScreen'],['fill','settings.reader.fitFill'],['original','settings.reader.fitOriginal']]
 
   function optionLabel(options: [string, MessageKey][], value: string): string {
     const key = options.find(([v]) => v === value)?.[1]

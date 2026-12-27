@@ -866,6 +866,7 @@
   class:paged={style !== "longstrip"}
   class:zoomed={zoom !== 1}
   class:fit-original={imgCls.includes("fit-original")}
+  class:fit-fill={imgCls.includes("fit-fill")}
   class:swipeable={style !== "longstrip"}
   class:inspect-active={zoom > 1}
   style={`--reader-zoom:${zoom};${effectiveWidth != null ? `--effective-width:${effectiveWidth}px` : ""}${effectiveHeight != null ? `;--effective-height:${effectiveHeight}px` : ""}`}
@@ -1026,8 +1027,50 @@
   :global(.fit-width)    { max-width: var(--effective-width, 100%); width: 100%; height: auto; }
   :global(.fit-height)   { max-height: calc(var(--visual-vh, 100vh) - 80px); width: auto; max-width: var(--effective-width, 100%); height: auto; }
   :global(.fit-screen)   { max-width: var(--effective-width, 100%); max-height: calc(var(--visual-vh, 100vh) - 80px); object-fit: contain; height: auto; }
-  :global(.fit-original) { max-width: 100%; width: auto; height: auto; }
-  .viewer.zoomed :global(.fit-original) { max-width: none; }
+
+  /* Native CSS-pixel size when possible; shrink only when the page is too large. */
+  :global(.viewer.paged .fit-original) {
+    max-width: min(100%, var(--effective-width, 100%));
+    max-height: min(var(--effective-height, calc(var(--visual-vh, 100vh) - 80px)), calc(var(--visual-vh, 100vh) - 80px));
+    width: auto;
+    height: auto;
+    object-fit: contain;
+  }
+  .viewer.zoomed :global(.fit-original) { max-width: none; max-height: none; }
+  .viewer.strip :global(.fit-original) { max-width: 100%; max-height: none; width: auto; height: auto; }
+
+  /* Maximize the available reader box without cropping or changing page ratio. */
+  :global(.fit-fill) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .viewer.strip :global(.fit-fill) {
+    width: var(--effective-width, 100%);
+    height: auto;
+    max-height: none;
+  }
+  .viewer.paged.fit-fill { overflow: hidden; }
+  .viewer.paged.fit-fill .page-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+  }
+  .viewer.paged.fit-fill .page-stage > :global(.inspect-wrap) {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+  .viewer.paged.fit-fill .page-stage :global(.peel-stack) {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+  }
+
   :global(.fit-window) {
     width: auto; height: auto; max-width: min(100%, var(--effective-width, 100%));
     max-height: min(var(--effective-height, calc(var(--visual-vh, 100vh) - 80px)), calc(var(--visual-vh, 100vh) - 80px));

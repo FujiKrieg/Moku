@@ -132,6 +132,7 @@
     { value: "width",    label: "reader.settings.fitWidth",    icon: ArrowsLeftRight },
     { value: "height",   label: "reader.settings.fitHeight",   icon: ArrowsVertical },
     { value: "screen",   label: "reader.settings.fitScreen",   icon: ArrowsIn },
+    { value: "fill",     label: "reader.settings.fitFill",     icon: ArrowsIn },
     { value: "original", label: "reader.settings.fitOriginal", icon: ArrowsOut },
   ];
 
