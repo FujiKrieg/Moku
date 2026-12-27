@@ -270,30 +270,3 @@ export function dedupeHomePopularItems(items: readonly Manga[]): Manga[] {
 
   return result;
 }
-
-
-/**
- * Builds the currently publishable Popular Now list without depending on
- * request completion order. A fresh response (including an empty one) replaces
- * that source's stale cards; pending sources retain cached cards until settled.
- * If every request fails, the previous snapshot remains visible.
- */
-export function buildProgressiveHomePopularItems(
-  sourceIds: readonly string[],
-  resultsBySource: ReadonlyMap<string, readonly Manga[]>,
-  cachedBySource: ReadonlyMap<string, readonly Manga[]>,
-  settledSourceIds: ReadonlySet<string>,
-  hasFreshSuccess: boolean,
-): Manga[] {
-  const items: Manga[] = [];
-  for (const sourceId of sourceIds) {
-    if (resultsBySource.has(sourceId)) {
-      items.push(...(resultsBySource.get(sourceId) ?? []));
-      continue;
-    }
-    if (!hasFreshSuccess || !settledSourceIds.has(sourceId)) {
-      items.push(...(cachedBySource.get(sourceId) ?? []));
-    }
-  }
-  return dedupeHomePopularItems(items);
-}

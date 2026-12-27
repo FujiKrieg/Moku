@@ -4,7 +4,6 @@ import {
   DEFAULT_HOME_HIGHLIGHTS_SETTINGS,
   buildHomeHighlightItems,
   dedupeHomePopularItems,
-  buildProgressiveHomePopularItems,
   normalizeHomeHighlightsSettings,
 } from "#lib/core/homeHighlights.ts";
 import type { Manga } from "#lib/types/manga.ts";
@@ -196,62 +195,4 @@ test("uses a stable feed priority independent of checkbox selection order", () =
   });
   assert.deepEqual(result.map((entry) => entry.manga.id), ["library-id"]);
   assert.equal(result[0].kind, "continue");
-});
-
-
-test("publishes Popular Now in source order while retaining cached cards for pending sources", () => {
-  const cached = new Map<string, Manga[]>([
-    ["slow", [manga("cached-slow")]],
-    ["fast", [manga("stale-fast")]],
-    ["failed", [manga("cached-failed")]],
-  ]);
-  const fresh = new Map<string, Manga[]>([
-    ["fast", [manga("fresh-fast")]],
-  ]);
-  const settled = new Set(["fast", "failed"]);
-
-  const result = buildProgressiveHomePopularItems(
-    ["slow", "fast", "failed"],
-    fresh,
-    cached,
-    settled,
-    true,
-  );
-
-  assert.deepEqual(result.map((item) => item.id), ["cached-slow", "fresh-fast"]);
-});
-
-test("a successful empty response replaces that source's stale cards", () => {
-  const cached = new Map<string, Manga[]>([
-    ["empty", [manga("old-empty")]],
-    ["pending", [manga("cached-pending")]],
-  ]);
-  const fresh = new Map<string, Manga[]>([["empty", []]]);
-
-  const result = buildProgressiveHomePopularItems(
-    ["empty", "pending"],
-    fresh,
-    cached,
-    new Set(["empty"]),
-    true,
-  );
-
-  assert.deepEqual(result.map((item) => item.id), ["cached-pending"]);
-});
-
-test("retains the entire old Popular snapshot when all source requests fail", () => {
-  const cached = new Map<string, Manga[]>([
-    ["source-a", [manga("cached-a")]],
-    ["source-b", [manga("cached-b")]],
-  ]);
-
-  const result = buildProgressiveHomePopularItems(
-    ["source-a", "source-b"],
-    new Map(),
-    cached,
-    new Set(["source-a", "source-b"]),
-    false,
-  );
-
-  assert.deepEqual(result.map((item) => item.id), ["cached-a", "cached-b"]);
 });
