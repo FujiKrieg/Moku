@@ -689,6 +689,24 @@ pub async fn get_backend_log(state: State<'_, Backend>) -> Result<Vec<String>, (
     Ok(state.log_tail.lock().await.clone())
 }
 
+fn sanitize_client_error_report(report: &str) -> String {
+    report
+        .chars()
+        .filter(|character| !character.is_control())
+        .take(3_500)
+        .collect()
+}
+
+#[tauri::command]
+pub async fn report_client_error(app: AppHandle, report: String) -> Result<(), String> {
+    let report = sanitize_client_error_report(&report);
+    if report.trim().is_empty() {
+        return Ok(());
+    }
+    push_log(&app, format!("WEBVIEW_ERROR {report}")).await;
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn start_backend(app: AppHandle, state: State<'_, Backend>) -> Result<(), String> {
     // A second caller waits here for the first start to finish, then finds the server running.
@@ -926,5 +944,25 @@ mod data_dir_tests {
 
         assert_eq!(windows_style, PathBuf::from("roaming-config").join("Tsunagu"));
         assert_eq!(linux_style, PathBuf::from("xdg-data").join("tsunagu"));
+    }
+}
+
+
+#[cfg(test)]
+mod client_error_report_tests {
+    use super::sanitize_client_error_report;
+
+    #[test]
+    fn client_error_report_is_single_line_and_bounded() {
+        let sanitized = sanitize_client_error_report("route=/home\nname=TypeError\r\nmessage=boom");
+        assert!(!sanitized.contains('\n'));
+        assert!(!sanitized.contains('\r'));
+        assert!(sanitized.starts_with("route=/home"));
+    }
+
+    #[test]
+    fn client_error_report_is_limited_to_3500_characters() {
+        let report = "x".repeat(4_000);
+        assert_eq!(sanitize_client_error_report(&report).len(), 3_500);
     }
 }

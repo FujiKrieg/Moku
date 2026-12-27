@@ -1,0 +1,55 @@
+import type { HandleClientError } from "@sveltejs/kit";
+import { buildClientErrorReport } from "#lib/core/clientErrorDiagnostics.ts";
+
+let lastSignature = "";
+let lastReportedAt = 0;
+
+function reportClientError(
+  source: string,
+  error: unknown,
+  route: string | null,
+  status?: number,
+  fallbackMessage?: string,
+) {
+  const report = buildClientErrorReport({ source, error, route, status, fallbackMessage });
+  const signature = report.slice(0, 900);
+  const now = Date.now();
+  if (signature === lastSignature && now - lastReportedAt < 1_500) return;
+  lastSignature = signature;
+  lastReportedAt = now;
+
+  void import("@tauri-apps/api/core")
+    .then(async ({ invoke, isTauri }) => {
+      if (!isTauri()) return;
+      await invoke("report_client_error", { report });
+    })
+    .catch(() => {
+      // Diagnostics must never create a second error when the native bridge is unavailable.
+    });
+}
+
+export const handleError: HandleClientError = ({ error, event, status, message }) => {
+  reportClientError("sveltekit", error, event.route.id, status, message);
+  return { message };
+};
+
+if (typeof window !== "undefined") {
+  window.addEventListener("error", (event: ErrorEvent) => {
+    reportClientError(
+      "window.error",
+      event.error,
+      window.location.pathname.split("/").slice(0, 2).join("/") || "/",
+      500,
+      event.message,
+    );
+  });
+
+  window.addEventListener("unhandledrejection", (event: PromiseRejectionEvent) => {
+    reportClientError(
+      "unhandledrejection",
+      event.reason,
+      window.location.pathname.split("/").slice(0, 2).join("/") || "/",
+      500,
+    );
+  });
+}

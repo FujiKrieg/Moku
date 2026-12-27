@@ -119,6 +119,7 @@ pub fn run() {
             backend::backend_url,
             backend::backend_data_dir,
             backend::get_backend_log,
+            backend::report_client_error,
             backend::start_backend,
             backend::restart_backend,
         ])
