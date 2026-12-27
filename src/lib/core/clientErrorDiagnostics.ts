@@ -42,11 +42,11 @@ export function buildClientErrorReport(input: ClientErrorDiagnosticInput): strin
   const status = Number.isInteger(input.status) ? String(input.status) : "-";
 
   return [
-    \`source=\${redactDiagnosticText(input.source, 40) || "unknown"}\`,
-    \`route=\${routeLabel(input.route)}\`,
-    \`status=\${status}\`,
-    \`name=\${redactDiagnosticText(name, 80) || "Error"}\`,
-    \`message=\${redactDiagnosticText(message, 500) || "(empty)"}\`,
-    \`stack=\${redactDiagnosticText(stack, 2_200) || "(unavailable)"}\`,
+    "source=" + (redactDiagnosticText(input.source, 40) || "unknown"),
+    "route=" + routeLabel(input.route),
+    "status=" + status,
+    "name=" + (redactDiagnosticText(name, 80) || "Error"),
+    "message=" + (redactDiagnosticText(message, 500) || "(empty)"),
+    "stack=" + (redactDiagnosticText(stack, 2_200) || "(unavailable)"),
   ].join(" ");
 }
