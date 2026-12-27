@@ -38,17 +38,22 @@ export function restoreScrollPositionWhenReady(
       })
     : null;
 
-  function finish(
-    reason: "restored" | "user-interaction" | "timeout",
-    apply: boolean,
-  ) {
-    if (!active) return;
+  function cleanup() {
+    if (!active) return false;
     active = false;
     if (frame) cancelAnimationFrame(frame);
     if (timer) clearTimeout(timer);
     resizeObserver?.disconnect();
     mutationObserver?.disconnect();
     removeInputListeners();
+    return true;
+  }
+
+  function finish(
+    reason: "restored" | "user-interaction" | "timeout",
+    apply: boolean,
+  ) {
+    if (!cleanup()) return;
     if (apply) {
       const maxScrollTop = Math.max(0, element.scrollHeight - element.clientHeight);
       element.scrollTop = clampScrollRestorationTarget(target, maxScrollTop);
@@ -109,5 +114,7 @@ export function restoreScrollPositionWhenReady(
 
   timer = window.setTimeout(() => check(true), timeoutMs);
   scheduleCheck();
-  return () => finish("user-interaction", false);
+  // Svelte effects may re-run as progressive content arrives. Disposing an
+  // observer must not consume the saved target; the next effect reattaches it.
+  return () => { cleanup(); };
 }
