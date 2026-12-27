@@ -2737,3 +2737,12 @@ Testar persistência, 1/10 itens, cinco pins, feeds individuais/combinados, Popu
 - Modos do leitor precisam de inspeção manual com imagens simples/duplas, imagens altas/largas, Long Strip, escala Windows 125% e resize.
 
 Não marcar nenhum sintoma como resolvido no PC do usuário até a build isolada e o teste manual correspondente.
+
+
+## Continuação — proxy remoto de capas (27/12/2026)
+
+Tsunagu commit `ecf77d9268cfbe95ca9a489f442a2b5dda6a7d56` adiciona backoff negativo de 10 minutos ao proxy remoto genérico de imagens. A chave é o SHA-256 da URL, sem persistir a URL; falha recente não dispara outro timeout a cada repaint. Cópia stale de até 30 dias continua sendo servida quando disponível; sucesso limpa o backoff. Testes cobrem janela, expiração e limpeza após sucesso.
+
+CI do commit: runs [52054248611](https://github.com/mYagoSec/Tsunagu/actions/runs/52054248611) e [52054245135](https://github.com/mYagoSec/Tsunagu/actions/runs/52054245135), ainda em execução na última verificação. Não marcar como aprovado até ambos terminarem.
+
+Próximas medições: validar o retry após expiração com o mesmo host real que falhou; continuar análise de `LatestChapterByMediaIDs` sem adicionar índice especulativo; medir a biblioteca no perfil isolado, sem acessar o banco real.
