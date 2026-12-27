@@ -2842,3 +2842,11 @@ Esses sinais não devem ser misturados temporalmente com o Performance JSON de 2
 - Coletor `library-scroll-diagnostics` schemaVersion 2 integra eventos da grade de capas com `PerformanceResourceTiming`: load/error counts, bytes transferidos/encoded/decoded, duração, TTFB, transferência e status HTTP quando disponível. Guarda no máximo 120 amostras por sessão e aceita eventos atrasados por até 5 s.
 - Não exporta URLs, tokens ou IDs; não altera cache, `loading`, prioridades nem força `img.decode()`. `transferSize=0` não é classificado como cache confirmado. Testes cobrem privacidade, agregados, atraso e limite.
 - **Pendente:** executar no Moku Test e correlacionar amostras de imagem com frame gaps/Long Tasks e logs sincronizados do Tsunagu. O código ainda não prova que o scroll está corrigido.
+
+## Biblioteca — auditoria dos resolvers e benchmark na escala importada (27/12/2026)
+
+- Inspeção do cliente confirmou que a chamada primária da Biblioteca solicita contadores de capítulos, capítulo mais recente, vínculos de tracker e IDs de pastas para cada obra. O fetch de 500 linhas inclui as 453 obras da biblioteca inteira; a pasta de 188 itens é uma subset usada no scroll.
+- No backend, os quatro contadores usam o mesmo DataLoader `ChapterMetricsByMedia`, enquanto `LatestChapter` usa `LatestChapterByMedia`. A medição `library.load.primary` inclui esses resolvers. O tempo da operação raiz não identifica sozinho qual loader custa mais.
+- Adicionado benchmark de diagnóstico em Tsunagu commit `8e314196321375d17b0cbb3511b61146f9de7e48`: 453 títulos × 149 capítulos sintéticos, lotes de 188 e 453; mede ambos os loaders. É SQLite em arquivo temporário, cache aquecido e uma fonte ativa por título, não uma reprodução do HDD externo/Windows nem do banco real.
+- Sem alteração em query ou comportamento de produção. CI push `52060512656` e PR `52060517056`: Gradle verde; backend build/vet/test ainda estava em execução no último registro, benchmark pendente. Só registrar tempos após o job terminar.
+- Causa do carregamento primário de 37–44 s permanece não isolada. Correlacionar Performance JSON com Backend Log sincronizado (`graphql_operation_perf`, `graphql_field_perf`, `graphql_loader_perf`, `library_sql_perf`, pool waits) antes de otimizar query ou remover campo. Não confundir a captura anterior de loaders com a mais recente.
