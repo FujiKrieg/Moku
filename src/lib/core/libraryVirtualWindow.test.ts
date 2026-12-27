@@ -80,3 +80,13 @@ test("keeps six rows of overscan by default for smooth fast scrolling", () => {
   assert.equal(window.firstRow, 94)
   assert.equal(window.lastRow, 109)
 })
+
+test("uses a four-row buffer for image-heavy library grids", () => {
+  const window = computeLibraryVirtualWindow(188, 8, 372.2, 2_606, 727, 4);
+  assert.equal(window.firstRow, 3);
+  assert.equal(window.lastRow, 13);
+  assert.equal(window.endIndex - window.startIndex, 80);
+
+  const previousWindow = computeLibraryVirtualWindow(188, 8, 372.2, 2_606, 727, 6);
+  assert.equal(previousWindow.endIndex - previousWindow.startIndex, 112);
+});

@@ -52,6 +52,10 @@
 
   const isFolderTab = $derived(tab !== 'library' && tab !== 'downloaded')
 
+  // Grid rows contain many image-heavy cards; use a smaller buffer to reduce
+  // mounted thumbnails. List mode retains its wider buffer for rapid scrolling.
+  const overscanRows = $derived(viewMode === 'grid' ? 4 : 6)
+
   let movePanelOpen = $state(false)
   let trackManga = $state<Manga | null>(null)
 
@@ -90,7 +94,7 @@
       rowPitchPx: rowHeight,
       uiZoom: settingsState.settings.uiZoom ?? 1,
       devicePixelRatio: typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1,
-      overscanRows: 6,
+      overscanRows,
     }, Date.now(), now)
 
     if (typeof PerformanceObserver !== "undefined" && PerformanceObserver.supportedEntryTypes?.includes("longtask")) {
@@ -159,6 +163,7 @@
         rowHeight,
         nextScrollTop,
         viewportHeight,
+        overscanRows,
       )
       const renderedCount = renderedItemsEl?.children.length ?? (nextWindow.endIndex - nextWindow.startIndex)
       recordLibraryScrollFrame(now, {
@@ -253,6 +258,7 @@
     rowHeight,
     scrollTop,
     viewportHeight,
+    overscanRows,
   ))
   const windowItems = $derived(items.slice(virtualWindow.startIndex, virtualWindow.endIndex))
 
