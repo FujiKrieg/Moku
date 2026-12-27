@@ -2965,3 +2965,14 @@ Esses sinais não devem ser misturados temporalmente com o Performance JSON de 2
 - **Variantes:** SQL legacy restringe fallback sem source identity à variante base/preferida; teste de integração garante metadados EN/PT-BR isolados na mesma obra. Logs temporários no Tsunagu registram mapa sourceId/lang e rota/linha de capítulo para que a próxima coleta permita distinguir anúncio incorreto da extensão de seleção incorreta no cliente.
 - **Scroll:** LibraryGrid observa geometria estável e atualiza dimensões via RAF; Heatmap/Hero também agendam medições. CI passou; falta aceite visual.
 - Nenhum Setup foi gerado. Manter pendentes: Home real sem tela preta, scroll sem congelamento, latência real da Biblioteca, capas locais antes do scroll e verificação de capítulos e páginas PT-BR reais. Não solicitar mais testes amplos enquanto não houver uma próxima revisão candidata completa e bem delimitada.
+
+
+## Candidato integrado Moku Test — gate automatizado e pendências de runtime (27/12/2026)
+
+- Foi iniciado um novo Windows Test Installer porque o artefato anterior `52169821346` (Moku SHA `2e6cd6471e50a7387753eec7efaa0945a7bb6e06`) antecede o bloco integrado atual e não deve ser usado para validar essas correções.
+- O commit Moku `ea07142fe1fd862590a720653246a7a1ca51a6ff` muda apenas o comentário descritivo de `.github/workflows/windows-test-build.yml`; não altera a aplicação. Desktop Validation `52188890767` e Windows Rust Validation `52188890757` concluíram **success** no SHA exato.
+- O candidato resolve/pina o Tsunagu `30a32fa45de81493511f796ca5c29ad967436efe`; CI PR `52187591786` passou no mesmo SHA, com backend, cross-compile e sandbox.
+- A execução do instalador `52188890773` havia avançado pelos gates e checkouts exatos, mas permanecia em `Install Go` na última consulta; ainda não havia artefato. Não registrar Setup como gerado até confirmar o término do workflow, o manifesto, o SHA-256 e o conteúdo isolado do pacote.
+- Após o pacote ser produzido, os gates manuais continuam separados: reproduzir Home 500 com diagnósticos sincronizados; conferir arquivos físicos de capas e as métricas da pré-carga; medir Biblioteca/scroll no perfil isolado; confirmar capítulos e imagens realmente PT-BR em Manga Ball e X Comic; exercitar seek e Chapter Picker. O rótulo de idioma na interface não é evidência de que a página veio da variante correta.
+- A causa raiz da Home 500 continua desconhecida. Tempos sintéticos de SQLite não comprovam o desempenho do banco/disco real. Falhas das origens de capa não devem ser contadas como imagens salvas. Nenhum destes itens está aprovado manualmente.
+- Nenhuma alteração foi feita nos dados do Suwayomi, no perfil normal ou em upstreams; não houve merge da PR Tsunagu.
