@@ -107,7 +107,7 @@ test("exports only aggregate layout and scroll telemetry, never media identity",
   });
   finishLibraryScrollCapture(1100);
   const report = JSON.parse(buildLibraryScrollDiagnosticsReport("2026-12-26T00:00:00.000Z"));
-  assert.equal(report.schemaVersion, 1);
+  assert.equal(report.schemaVersion, 2);
   assert.equal(report.reportType, "moku.library-scroll-diagnostics");
   assert.equal(report.capturePolicy.identifiersAndMediaContentIncluded, false);
   assert.equal(report.sessions[0].context.tabKind, "library");
