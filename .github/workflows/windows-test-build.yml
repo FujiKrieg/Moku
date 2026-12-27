@@ -1,5 +1,5 @@
 name: Windows Test Installer
-# Explicit test rebuild: exact PT-BR source routing, preloaded durable covers and restored Home.
+# Explicit test rebuild: stable Home rollback, durable library covers and packageName-based legacy PT-BR inference.
 
 on:
   # Build only when this installer workflow is deliberately changed on the
