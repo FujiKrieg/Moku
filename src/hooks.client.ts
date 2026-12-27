@@ -40,12 +40,13 @@ export const handleError = ({ error, event, status, message }: ClientHandleError
 };
 
 if (typeof window !== "undefined") {
+  // Browser runtime exceptions are not HTTP responses; leave status unset.
   window.addEventListener("error", (event: ErrorEvent) => {
     reportClientError(
       "window.error",
       event.error,
       "/" + (window.location.pathname.split("/").filter(Boolean)[0] ?? ""),
-      500,
+      undefined,
       event.message,
     );
   });
@@ -55,7 +56,6 @@ if (typeof window !== "undefined") {
       "unhandledrejection",
       event.reason,
       "/" + (window.location.pathname.split("/").filter(Boolean)[0] ?? ""),
-      500,
     );
   });
 }

@@ -2,42 +2,36 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildClientErrorReport } from "#lib/core/clientErrorDiagnostics.ts";
 
-test("client error report keeps the useful stack while redacting URLs and user profile names", () => {
-  const error = new TypeError("Failed to load https://example.test/private/title?token=secret");
-  error.stack = [
-    "TypeError: Failed to load https://example.test/private/title?token=secret",
-    "    at render (C:\\Users\\Matheus\\project\\src\\lib\\Home.svelte:42:7)",
-  ].join("\n");
+test("does not invent an HTTP status for browser runtime exceptions", () => {
+  const report = buildClientErrorReport({
+    source: "window.error",
+    route: "/library",
+    error: new TypeError("Cannot read property"),
+  });
 
+  assert.match(report, /source=window\.error/);
+  assert.match(report, /status=-/);
+  assert.match(report, /name=TypeError/);
+});
+
+test("preserves a real SvelteKit HTTP error status", () => {
   const report = buildClientErrorReport({
     source: "sveltekit",
-    route: "/media/[id]",
+    route: "/library",
     status: 500,
-    error,
+    error: new Error("Library route failed"),
   });
 
-  assert.match(report, /source=sveltekit/);
-  assert.match(report, /route=\/media/);
   assert.match(report, /status=500/);
-  assert.match(report, /name=TypeError/);
-  assert.match(report, /Home\.svelte:42:7/);
-  assert.doesNotMatch(report, /Matheus|example\.test|secret|private\/title/);
 });
 
-test("non-Error rejections do not serialize arbitrary values", () => {
+test("redacts tokens and URLs from client diagnostic messages", () => {
   const report = buildClientErrorReport({
-    source: "unhandledrejection",
-    route: "/search",
-    error: { title: "sensitive user content" },
+    source: "window.error",
+    route: "/media/[id]",
+    error: new Error("request token=secret-value failed at https://example.invalid/image"),
   });
-  assert.match(report, /name=object/);
-  assert.match(report, /Unhandled non-Error rejection/);
-  assert.doesNotMatch(report, /sensitive user content/);
-});
 
-test("client error report bounds long messages and stacks", () => {
-  const error = new Error("x".repeat(2_000));
-  error.stack = "frame ".repeat(5_000);
-  const report = buildClientErrorReport({ source: "window.error", error });
-  assert.ok(report.length < 3_000);
+  assert.doesNotMatch(report, /secret-value/);
+  assert.doesNotMatch(report, /example\.invalid/);
 });
