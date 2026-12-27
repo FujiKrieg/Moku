@@ -9,8 +9,9 @@ function reportClientError(
   route: string | null,
   status?: number,
   fallbackMessage?: string,
+  context?: string,
 ) {
-  const report = buildClientErrorReport({ source, error, route, status, fallbackMessage });
+  const report = buildClientErrorReport({ source, error, route, status, fallbackMessage, context });
   const signature = report.slice(0, 900);
   const now = Date.now();
   if (signature === lastSignature && now - lastReportedAt < 1_500) return;
@@ -48,6 +49,9 @@ if (typeof window !== "undefined") {
       "/" + (window.location.pathname.split("/").filter(Boolean)[0] ?? ""),
       undefined,
       event.message,
+      event.filename
+        ? `file=${event.filename} line=${event.lineno} column=${event.colno}`
+        : undefined,
     );
   });
 

@@ -63,3 +63,18 @@ test("includes a bounded nested Error cause in the diagnostic", () => {
   assert.ok(report.includes("cause=TypeError: decoder failed"));
   assert.ok(report.includes("https://cdn.example/image/abc123"));
 });
+
+
+test("includes browser error filename and source position without query credentials", () => {
+  const report = buildClientErrorReport({
+    source: "window.error",
+    route: "/",
+    context: "file=https://app.invalid/assets/Home.svelte.js?token=secret-value line=218 column=17",
+    error: new Error("component failed"),
+  });
+
+  assert.ok(report.includes("https://app.invalid/assets/Home.svelte.js"));
+  assert.ok(report.includes("line=218 column=17"));
+  assert.ok(!report.includes("secret-value"));
+  assert.ok(!report.includes("token="));
+});
