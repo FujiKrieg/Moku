@@ -2824,3 +2824,13 @@ Esses sinais não devem ser misturados temporalmente com o Performance JSON de 2
 4. Executar regressões de XComic/Manga Ball PT-BR, EN/ALL e Novel sourceId=0.
 5. Validar o conjunto de funções do leitor e Home em QHD/125%; marcar cada item como implementado, CI, runtime testado ou usuário-aprovado.
 6. Não gerar novo Setup até haver um bloco funcional coerente, CI dos SHAs exatos verde e validação do manifesto/checksum/layout; preservar perfil normal e dados do Suwayomi.
+
+
+## Execução integrada de 27/12/2026 — novos resultados
+
+- CI do Moku Desktop (`52058703376`) e Windows Rust (`52058703297`) passou no commit `df946b34422549de06daa5083f13a3d6bfbea740`. O commit anterior da alteração de overscan (`0c9d6ae09eb14d133944addbac1bc2008a867ef7`) também passou nas duas validações. Tsunagu PR CI `52056788579` já estava verde no HEAD atual.
+- **Biblioteca — A/B de grid:** `LibraryGrid.svelte` passou a usar overscan 4 em grid e 6 em list; o diagnóstico registra o valor ativo. Teste compara cenário do arquivo enviado (188 itens, 8 colunas, viewport 727 px, pitch 372,2 px): 112 itens montados com 6 linhas vs 80 com 4 (−28,6%). É uma hipótese mensurável; runtime A/B ainda pendente, portanto não marcar scroll como resolvido.
+- A query GraphQL primária `Library` continua como gargalo independente (37–44 s no registro do carregamento primário). O teste de overscan não a altera. Necessária nova captura Performance JSON + Backend Log sincronizados para separar `library_sql_perf`, `graphql_operation_perf`, fields/loaders, pool waits e frames/Long Tasks.
+- **Home 500 — diagnóstico:** `window.error`/`unhandledrejection` não recebem mais status HTTP 500 fictício; `handleError` preserva o status real do SvelteKit. Testes adicionados para runtime sem status, HTTP500 real e sanitização de URL/token. Isso não corrige nem explica a exceção original; aguarda reprodução no Moku Test e inspeção de `WEBVIEW_ERROR`.
+- Capas continuam exigindo validação de cold fetch, local cache, stale, fallback sandbox e retry; backoff de 10 min apenas mitiga tempestade de tentativas. Variantes XComic PT-BR e Manga Ball PT-BR (não MangaBowl), EN/ALL, NOVEL sourceId=0 e validação visual do Reader/Home seguem gates de runtime/usuário.
+- Não gerar Setup ainda: falta a captura A/B e aceitação funcional do próximo conjunto. Não tocar nos dados originais do Suwayomi nem mesclar PR.
