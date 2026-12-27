@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte'
+  import { onMount, tick, untrack } from 'svelte'
   import { goto } from '$app/navigation'
   import { libraryState, loadLibrary } from '#lib/state/library.svelte.ts'
   import { homeState, homeHighlightsSettings, pinHomeHighlight, unpinHomeHighlight, updateHomeHighlights } from '#lib/state/home.svelte.ts'
@@ -8,7 +8,7 @@
   import { loadInstalledExtensions } from '#lib/state/installedExtensions.svelte.ts'
   import { runConcurrent, toBrowseManga, toSource } from '#lib/components/browse/lib/searchFilter.ts'
   import { filterSourcesByGlobalLanguages, normalizeGlobalSourceLanguageSettings, orderSourcesByGlobalLanguage } from '#lib/components/browse/lib/sourceParticipation.ts'
-  import { buildHomeHighlightItems, dedupeHomePopularItems } from '#lib/core/homeHighlights.ts'
+  import { buildHomeHighlightItems, buildProgressiveHomePopularItems, dedupeHomePopularItems } from '#lib/core/homeHighlights.ts'
   import { readHomePopularSnapshot, writeHomePopularSnapshot, shouldReplaceHomePopularSnapshot } from '#lib/core/homePopularCache.ts'
   import { seriesState, seriesHref, scanlatorPrefs, loadSeriesMetadata } from '#lib/state/series.svelte.ts'
   import { buildChapterList, pickResume, type ResumeTarget } from '#lib/core/chapterList.ts'
@@ -91,7 +91,17 @@
           languageSettings.extensionLanguageOrder,
         )
         const resultsBySource = new Map<string, Manga[]>()
+        const cachedBySource = new Map<string, Manga[]>()
+        for (const item of cached?.items ?? []) {
+          const cachedSourceId = item.extensionId || item.sourceId
+          if (!cachedSourceId) continue
+          const bucket = cachedBySource.get(cachedSourceId) ?? []
+          bucket.push(item)
+          cachedBySource.set(cachedSourceId, bucket)
+        }
+        const settledSourceIds = new Set<string>()
         let successfulSourceCount = 0
+
         await runConcurrent(sources, async (source) => {
           if (controller.signal.aborted) return
           try {
@@ -103,12 +113,30 @@
             ))
           } catch {
             // A failed source does not discard successful responses from other selected sources.
+          } finally {
+            if (!controller.signal.aborted) {
+              settledSourceIds.add(source.id)
+              // Don't evict the old snapshot if every source is failing. Once at
+              // least one source succeeds, publish fresh results and retain only
+              // the cached cards belonging to sources that are still pending.
+              if (successfulSourceCount > 0) {
+                const partial = buildProgressiveHomePopularItems(
+                  sources.map((entry) => entry.id),
+                  resultsBySource,
+                  cachedBySource,
+                  settledSourceIds,
+                  true,
+                )
+                publishHomePopularItems(partial, controller.signal)
+              }
+            }
           }
         }, controller.signal, 3)
+
         if (controller.signal.aborted || !shouldReplaceHomePopularSnapshot(successfulSourceCount)) return
         const items = dedupeHomePopularItems(sources.flatMap((source) => resultsBySource.get(source.id) ?? []))
         writeHomePopularSnapshot(sourceIds, items)
-        homePopularItems = items
+        publishHomePopularItems(items, controller.signal)
       } catch {
         // Keep the stale snapshot when the catalog or network is temporarily unavailable.
       }
@@ -139,6 +167,31 @@
       slotIndex,
     }))
   })
+
+  let popularPublishRevision = 0
+
+  function homeSlotIdentity(slot?: HeroSlot): string {
+    if (!slot) return ''
+    if (slot.entry) return `${slot.kind}:session:${slot.entry.id}`
+    if (slot.manga) {
+      return `${slot.kind}:manga:${slot.manga.id}:${slot.manga.extensionId ?? ''}:${slot.manga.sourceEntryId ?? ''}`
+    }
+    return `${slot.kind}:empty`
+  }
+
+  function publishHomePopularItems(items: Manga[], signal: AbortSignal) {
+    const selectedIdentity = homeSlotIdentity(resolvedSlots[activeIdx])
+    const revision = ++popularPublishRevision
+    homePopularItems = items
+
+    // Keep the currently selected hero stable if new cards insert before it.
+    void tick().then(() => {
+      if (signal.aborted || revision !== popularPublishRevision || !selectedIdentity) return
+      const nextIndex = resolvedSlots.findIndex((slot) => homeSlotIdentity(slot) === selectedIdentity)
+      if (nextIndex >= 0) activeIdx = nextIndex
+    })
+  }
+
 
   $effect(() => {
     if (activeIdx >= resolvedSlots.length) activeIdx = Math.max(0, resolvedSlots.length - 1)
