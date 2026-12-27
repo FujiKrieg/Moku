@@ -24,7 +24,7 @@
   import { downloadStore }     from "#lib/state/downloads.svelte.ts";
   import { seriesState, seriesHref, loadSeriesMetadata } from "#lib/state/series.svelte.ts";
   import { installedExtensionsState, loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.ts";
-  import { buildChapterSourceRequests, preferredLegacySourceLanguage } from "#lib/core/chapterSourceSelection.ts";
+  import { buildChapterSourceRequests, resolveSelectedSourceLanguage } from "#lib/core/chapterSourceSelection.ts";
   import { canonicalLang } from "#lib/core/lang.ts";
   import { selectMediaSourceVariant } from "#lib/core/sourceVariantSelection.ts";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
@@ -163,10 +163,9 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
     const enabledLanguages = settingsState.settings.enabledExtensionLangs ?? ["all", "en", "pt-br"];
     const languageOrder = settingsState.settings.extensionLanguageOrder ?? ["pt-br", "en", "all"];
     const selectedSource = selectMediaSourceVariant(sourceRows, extensionId, externalId, routeLanguage);
-    const inferredLegacyLanguage = selectedSource && (!selectedSource.sourceId || selectedSource.sourceId === "0")
-      ? preferredLegacySourceLanguage(selectedSource, extensionId, enabledLanguages, languageOrder, installed)
-      : null;
-    const selectedLanguage = inferredLegacyLanguage ?? selectedSource?.extensionLang ?? routeLanguage;
+    // A saved source keeps its own language; global priority only orders source discovery.
+    // Do not silently switch an EN/ALL library entry to PT-BR when SourceID is missing.
+    const selectedLanguage = resolveSelectedSourceLanguage(selectedSource ?? undefined, routeLanguage);
     const sourceRequests = buildChapterSourceRequests(
       sourceRows,
       extensionId,
