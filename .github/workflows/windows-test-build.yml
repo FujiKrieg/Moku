@@ -1,5 +1,5 @@
 name: Windows Test Installer
-# Explicit test rebuild: per-language source rows, persistent covers and restored Home.
+# Explicit test rebuild: exact PT-BR source routing, preloaded durable covers and restored Home.
 
 on:
   # Build only when this installer workflow is deliberately changed on the
