@@ -1,0 +1,106 @@
+# Índice geral de documentação — Moku + Tsunagu
+
+**Índice canônico:** este arquivo cataloga os documentos Markdown dos dois forks próprios e explica para que cada um serve. Consulte-o quando não souber o nome de um documento ou precisar encontrar o registro correto antes de iniciar uma tarefa.
+
+**Escopo auditado:** branch work/windows-desktop dos repositórios mYagoSec/Moku e mYagoSec/Tsunagu. A lista abaixo foi conferida na árvore GitHub durante a criação deste índice. Atualize este arquivo sempre que um Markdown for criado, renomeado ou removido em qualquer um dos dois repositórios.
+
+**Prompts reutilizáveis:** [docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md](docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md).  
+**Repositórios:** [Moku](https://github.com/mYagoSec/Moku/tree/work/windows-desktop) · [Tsunagu](https://github.com/mYagoSec/Tsunagu/tree/work/windows-desktop).
+
+---
+
+## Como escolher o documento certo
+
+| Necessidade | Comece por | Para quê |
+|---|---|---|
+| Retomar o trabalho em uma nova conversa | CURRENT_HANDOFF.md | Estado resumido e decisões/próximos passos registrados no último handoff. Confirme tudo no GitHub: é um snapshot, não uma fonte atemporal. |
+| Entender o projeto e suas regras permanentes | PROJECT_CONTEXT.md | Arquitetura, objetivos, limites de trabalho, requisitos e decisões acumuladas. A cópia de Moku e Tsunagu deve ser idêntica. |
+| Encontrar todos os documentos | DOCUMENTATION_INDEX.md | Este índice. Use-o para localizar o arquivo adequado e entender sua finalidade. |
+| Continuar primeiro as extensões e leitura | docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md — Prompt 1 | Prompt atemporal para nova conversa com prioridade em extensões, identidade, idiomas, backup e fluxo de leitura. |
+| Retomar recursos adiados depois da fundação | docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md — Prompt 2 | Prompt para inventariar recursos próprios aprovados e recuperar paridade funcional com Suwayomi. |
+| Entender identidade de extensões entre repositórios | docs/adr/0001-repository-scoped-extension-identity.md | Decisões arquiteturais, IDs estáveis, runtime, sandbox, Sync, backup e gates de migration. Compare as duas cópias, pois seu status pode divergir. |
+| Ver o que falta e os critérios por área | PROJECT_READINESS_MATRIX.md | Matriz de implementação, validação, prioridades e critérios de saída. Seus snapshots históricos precisam ser revalidados. |
+| Consultar feedback detalhado do usuário | USER_FEEDBACK_AND_REMEDIATION_PLAN.md | Plano ativo de feedback, problemas observados, causas investigadas, requisitos e critérios de aceite. A versão no Moku é mais extensa que a cópia no Tsunagu; use Moku como referência de feedback. |
+| Consultar problemas/decisões anteriores já arquivados | USER_FEEDBACK_AND_REMEDIATION_ARCHIVE_2026-12-20.md | Histórico de feedback anterior preservado, sem substituir o plano ativo. Existe no Moku. |
+| Recuperar histórico técnico anterior | PROJECT_CONTEXT_ARCHIVE_2026-12-20.md | Contexto técnico histórico anterior à separação do contexto ativo; útil para rastrear decisões antigas. |
+| Entender um diagnóstico de sessão de teste | MOKU_TEST_DIAGNOSTICS_2026-12-21.md | Análise de JSON de desempenho e Backend Log, evidências, hipóteses e continuação técnica. Cópia idêntica nos dois repositórios. |
+| Entender funcionalidades e configurar o backend | README.md do Tsunagu | Componentes do backend, WebUI, autenticação, backup, Sync e acknowledgements. |
+| Entender o aplicativo e desenvolvimento frontend | README.md do Moku | Descrição do Moku, funcionalidades, instalação, dependências e desenvolvimento. |
+| Preparar ou validar traduções da interface | docs/TRANSLATING.md | Processo de tradução da UI do Moku. Não confundir traduções da interface com idiomas das fontes/extensões. |
+| Entender as licenças e componentes de terceiros | NOTICE.md do Tsunagu | Origem, licenças e avisos do ecossistema Mihon/Tachiyomi, Aniyomi e referências arquiteturais. |
+| Contribuir com mudanças no frontend | CONTRIBUTING.md do Moku | Regras de contribuição, testes, strings, código e commits. |
+
+---
+
+## Documentos do repositório Moku
+
+Repositório: https://github.com/mYagoSec/Moku/tree/work/windows-desktop
+
+| Caminho | Finalidade |
+|---|---|
+| [CONTRIBUTING.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/CONTRIBUTING.md) | Regras de contribuição para o frontend: setup, PRs, correções, strings, overlays, testes e convenção de commits. |
+| [CURRENT_HANDOFF.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/CURRENT_HANDOFF.md) | Resumo de retomada do projeto Moku + Tsunagu, incluindo os dados mais recentes registrados, limites e etapas seguintes. É temporal e deve ser atualizado nos marcos. |
+| [MOKU_TEST_DIAGNOSTICS_2026-12-21.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/MOKU_TEST_DIAGNOSTICS_2026-12-21.md) | Auditoria de um JSON de desempenho e Backend Log do Moku Test, incluindo latências, erros, hipóteses do leitor, capas, SQLite e ações posteriores. |
+| [PROJECT_CONTEXT.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/PROJECT_CONTEXT.md) | Contexto técnico ativo e cumulativo do projeto: objetivos, arquitetura, regras permanentes, funcionalidades, regressões e evidências. Deve ser byte a byte idêntico à cópia do Tsunagu. |
+| [PROJECT_CONTEXT_ARCHIVE_2026-12-20.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/PROJECT_CONTEXT_ARCHIVE_2026-12-20.md) | Arquivo histórico do contexto anterior, com decisões, requisitos e etapas antigas preservadas. Não é a fonte primária do estado atual. |
+| [PROJECT_READINESS_MATRIX.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/PROJECT_READINESS_MATRIX.md) | Matriz por área que separa implementação, testes, validação integrada, prioridades, gates arquiteturais e critérios de saída. O snapshot registrado pode estar desatualizado. |
+| [README.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/README.md) | Introdução ao aplicativo desktop Moku, lista de funcionalidades, instalação e instruções de desenvolvimento. |
+| [USER_FEEDBACK_AND_REMEDIATION_ARCHIVE_2026-12-20.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/USER_FEEDBACK_AND_REMEDIATION_ARCHIVE_2026-12-20.md) | Arquivo de feedbacks antigos e planos anteriores. Preserva histórico que deixou de ficar no plano ativo. |
+| [USER_FEEDBACK_AND_REMEDIATION_PLAN.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/USER_FEEDBACK_AND_REMEDIATION_PLAN.md) | Plano ativo e detalhado de feedback e correções do usuário. Inclui problemas observados, causas confirmadas/hipóteses, requisitos, implementação, validação e critérios de aceite. |
+| [docs/TRANSLATING.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/TRANSLATING.md) | Instruções para traduzir a interface do Moku (arquivos i18n, pluralização, uso de strings e validação). Não define a lógica de idioma das fontes. |
+| [docs/adr/0001-repository-scoped-extension-identity.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/adr/0001-repository-scoped-extension-identity.md) | ADR da identidade isolada por repositório: repository_key, identidade de extensão e runtime, fontes de obras, sandbox, Sync, backup, migrations e gates. É a cópia com status mais atualizado entre as duas no snapshot auditado; compare com a versão Tsunagu antes de qualquer mudança. |
+| [docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md) | Prompts reutilizáveis para continuidade de extensões/leitura e retomada de melhorias; registra também o plano futuro dos três prompts de auditoria profunda do Cloud. |
+| [DOCUMENTATION_INDEX.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/DOCUMENTATION_INDEX.md) | Este catálogo geral dos Markdown presentes nos dois repositórios e regra para mantê-lo atualizado. |
+
+**Total auditado no Moku após a criação deste índice e do documento de prompts: 13 arquivos Markdown.**
+
+---
+
+## Documentos do repositório Tsunagu
+
+Repositório: https://github.com/mYagoSec/Tsunagu/tree/work/windows-desktop
+
+| Caminho | Finalidade |
+|---|---|
+| [CURRENT_HANDOFF.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/CURRENT_HANDOFF.md) | Cópia do resumo de retomada compartilhado entre Moku e Tsunagu. É um snapshot temporal. |
+| [MOKU_TEST_DIAGNOSTICS_2026-12-21.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/MOKU_TEST_DIAGNOSTICS_2026-12-21.md) | Cópia do diagnóstico de desempenho e Backend Log, compartilhada entre os forks. |
+| [NOTICE.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/NOTICE.md) | Avisos de terceiros, origens e licenças de componentes/adaptações do ecossistema de extensões. |
+| [PROJECT_CONTEXT.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/PROJECT_CONTEXT.md) | Cópia do contexto técnico ativo compartilhado. Deve permanecer byte a byte idêntica à versão no Moku. |
+| [PROJECT_CONTEXT_ARCHIVE_2026-12-20.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/PROJECT_CONTEXT_ARCHIVE_2026-12-20.md) | Arquivo histórico do contexto anterior, preservado no fork do backend. |
+| [PROJECT_READINESS_MATRIX.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/PROJECT_READINESS_MATRIX.md) | Cópia da matriz de prontidão e gates. Revalidar snapshots e manter a informação coerente com o Moku. |
+| [README.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/README.md) | Apresentação do backend, seus componentes, WebUI, autenticação, backup, Moku Sync e referências/licenças. |
+| [USER_FEEDBACK_AND_REMEDIATION_PLAN.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/USER_FEEDBACK_AND_REMEDIATION_PLAN.md) | Cópia compacta do plano de feedback focado sobretudo em pesquisa, filtros, idioma, fontes e comportamento do frontend. Para histórico e feedback completo, consulte a versão mais extensa do Moku. |
+| [docs/adr/0001-repository-scoped-extension-identity.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/docs/adr/0001-repository-scoped-extension-identity.md) | ADR de identidade por repositório no lado backend/sandbox. No snapshot auditado, o texto diverge da cópia do Moku em status e detalhe; compare as duas antes de implementar ou alterar migration. |
+
+**Total auditado no Tsunagu: 9 arquivos Markdown.**
+
+---
+
+## Relações importantes entre documentos
+
+- CURRENT_HANDOFF.md é o ponto de entrada rápido, mas seu conteúdo expira com o tempo. Verifique SHA, branches e CI.
+- PROJECT_CONTEXT.md é o registro técnico ativo compartilhado. As duas cópias devem ser idênticas byte a byte.
+- PROJECT_CONTEXT_ARCHIVE_2026-12-20.md guarda contexto histórico; não substituir o ativo por ele.
+- USER_FEEDBACK_AND_REMEDIATION_PLAN.md descreve feedback e correções; a versão Moku contém mais detalhes que a cópia Tsunagu.
+- PROJECT_READINESS_MATRIX.md é uma matriz de estado, não substitui a prova no código e nos testes.
+- ADR-0001 é uma decisão arquitetural importante, mas as cópias Moku/Tsunagu tinham divergências no snapshot. Não assuma que status ou lista de tarefas são iguais.
+- README dos dois projetos descreve responsabilidades diferentes. Moku é o aplicativo/UX; Tsunagu sustenta backend, dados, APIs, extensões e execução JVM.
+- docs/TRANSLATING.md trata da tradução da interface do Moku. A seleção de idioma das fontes/extensões é outra funcionalidade e deve ser estudada nos documentos de extensão e no código.
+
+---
+
+## Regra permanente de atualização do índice
+
+Sempre que um Markdown for criado, renomeado ou removido em Moku ou Tsunagu:
+
+1. Atualize este DOCUMENTATION_INDEX.md na mesma etapa documental.
+2. Inclua o caminho exato, link GitHub, repositório e uma descrição curta da finalidade.
+3. Atualize os totais de arquivos por repositório.
+4. Revise a seção “Como escolher o documento certo” se o novo arquivo mudar onde uma tarefa deve começar.
+5. Não remova documentos arquivados apenas porque deixaram de ser a fonte ativa.
+6. Se houver duas cópias de um documento, registre ambas e diga se precisam ser idênticas ou se possuem funções diferentes.
+7. Se um documento for apenas histórico ou snapshot temporal, indique isso claramente.
+
+Este índice é canônico no repositório Moku. Os documentos do Tsunagu são referenciados aqui para que o usuário tenha um catálogo único dos dois projetos. Não criar uma segunda versão concorrente do índice sem decisão explícita.
+
+**Verificação registrada na criação:** árvore GitHub recursiva de work/windows-desktop em ambos os forks; nenhuma alteração funcional foi feita por esta documentação.
