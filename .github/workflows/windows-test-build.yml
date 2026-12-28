@@ -1,5 +1,5 @@
 name: Windows Test Installer
-# Explicit test rebuild: startup Library snapshot prefetch, Home recovery diagnostics, source-variant-safe cover warm-up, and bounded startup readiness; CI gates pin both fork SHAs below.
+# Explicit test rebuild: native QHD/Windows DPI diagnostics, startup Library snapshot, Home recovery, source-aware cover warm-up and bounded readiness; CI gates pin both fork SHAs below.
 
 on:
   # Build only when this installer workflow is deliberately changed on the
