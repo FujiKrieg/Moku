@@ -1,7 +1,41 @@
 import { buildClientErrorReport } from "#lib/core/clientErrorDiagnostics.ts";
+import { formatDisplayDiagnostics, readPlatformScaleFactor } from "#lib/core/displayDiagnostics.ts";
 
 let lastSignature = "";
 let lastReportedAt = 0;
+
+async function collectDisplayContext(): Promise<string> {
+  if (typeof window === "undefined") return "";
+
+  const [platformScaleFactor, uiZoom] = await Promise.all([
+    readPlatformScaleFactor(),
+    import("#lib/state/settings.svelte.ts")
+      .then(({ settingsState }) => settingsState.loaded ? settingsState.settings.uiZoom ?? null : null)
+      .catch(() => null),
+  ]);
+  const screen = window.screen;
+  const viewport = window.visualViewport;
+  const documentElement = window.document.documentElement;
+
+  return formatDisplayDiagnostics({
+    platformScaleFactor,
+    devicePixelRatio: window.devicePixelRatio,
+    uiZoom,
+    screenWidthCssPx: screen?.width,
+    screenHeightCssPx: screen?.height,
+    screenAvailableWidthCssPx: screen?.availWidth,
+    screenAvailableHeightCssPx: screen?.availHeight,
+    windowInnerWidthCssPx: window.innerWidth,
+    windowInnerHeightCssPx: window.innerHeight,
+    windowOuterWidthCssPx: window.outerWidth,
+    windowOuterHeightCssPx: window.outerHeight,
+    documentWidthCssPx: documentElement?.clientWidth,
+    documentHeightCssPx: documentElement?.clientHeight,
+    visualViewportWidthCssPx: viewport?.width,
+    visualViewportHeightCssPx: viewport?.height,
+    visualViewportScale: viewport?.scale,
+  });
+}
 
 function reportClientError(
   source: string,
@@ -21,7 +55,18 @@ function reportClientError(
   void import("@tauri-apps/api/core")
     .then(async ({ invoke, isTauri }) => {
       if (!isTauri()) return;
-      await invoke("report_client_error", { report });
+      const displayContext = await collectDisplayContext().catch(() => "");
+      const reportWithDisplay = displayContext
+        ? buildClientErrorReport({
+            source,
+            error,
+            route,
+            status,
+            fallbackMessage,
+            context: [context, displayContext].filter(Boolean).join(" "),
+          })
+        : report;
+      await invoke("report_client_error", { report: reportWithDisplay });
     })
     .catch(() => {
       // Diagnostics must never create a second error when the native bridge is unavailable.

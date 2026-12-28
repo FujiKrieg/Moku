@@ -12,6 +12,7 @@ export interface LibraryScrollContext {
   rowPitchPx: number;
   uiZoom: number;
   devicePixelRatio: number;
+  platformScaleFactor: number | null;
   overscanRows: number;
 }
 
@@ -150,6 +151,9 @@ function sanitizeContext(input: LibraryScrollContext): LibraryScrollContext {
     rowPitchPx: Math.round(finiteNonNegative(input.rowPitchPx) * 10) / 10,
     uiZoom: Math.round(finiteNonNegative(input.uiZoom, 1) * 1000) / 1000,
     devicePixelRatio: Math.round(finiteNonNegative(input.devicePixelRatio, 1) * 1000) / 1000,
+    platformScaleFactor: typeof input.platformScaleFactor === "number" && Number.isFinite(input.platformScaleFactor) && input.platformScaleFactor > 0
+      ? Math.round(input.platformScaleFactor * 1000) / 1000
+      : null,
     overscanRows: safeInteger(input.overscanRows),
   };
 }
@@ -486,7 +490,7 @@ export function getLibraryScrollDiagnosticsSnapshot(): {
 export function buildLibraryScrollDiagnosticsReport(generatedAt = new Date().toISOString()): string {
   const snapshot = getLibraryScrollDiagnosticsSnapshot();
   return JSON.stringify({
-    schemaVersion: 2,
+    schemaVersion: 3,
     reportType: "moku.library-scroll-diagnostics",
     generatedAt,
     capturePolicy: {
@@ -500,6 +504,8 @@ export function buildLibraryScrollDiagnosticsReport(generatedAt = new Date().toI
       lateImageEventsRetainedAfterScrollMs: IMAGE_EVENT_GRACE_MS,
       imageUrlsAndMediaIdentifiersIncluded: false,
       identifiersAndMediaContentIncluded: false,
+      platformScaleFactorIncluded: true,
+      platformScaleFactorIsSeparateFromUiZoomAndDevicePixelRatio: true,
     },
     activeSessionCount: snapshot.activeSessionCount,
     totalRetainedFrameSamples: snapshot.totalRetainedFrameSamples,

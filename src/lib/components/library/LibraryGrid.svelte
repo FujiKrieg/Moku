@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from "svelte"
+  import { onDestroy, onMount } from "svelte"
   import { CheckSquare, Trash, Folder, FolderPlus, FolderMinus, ImageSquare, BookOpenText, FilmSlate } from 'phosphor-svelte'
   import { pressOnKey } from '#lib/core/ui/pressable.ts'
   import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
@@ -16,6 +16,7 @@
   import { t } from '#lib/i18n/index.svelte.ts'
   import { computeLibraryVirtualWindow, resolveLibraryRowPitch, shouldUpdateLibraryVirtualWindow } from '#lib/core/libraryVirtualWindow.ts'
   import { performanceNow, recordPerformanceSample } from '#lib/core/performance/performanceMetrics.ts'
+  import { readPlatformScaleFactor } from '#lib/core/displayDiagnostics.ts'
   import {
     finishLibraryScrollCapture,
     recordLibraryScrollEvent,
@@ -82,6 +83,16 @@
   let scrollDiagnosticScrollHeightPx = 0
   let scrollDiagnosticRenderedItemCount = 0
   let previousTab = tab
+  // Native OS scaling is independent from WebView devicePixelRatio and Moku uiZoom.
+  let platformScaleFactor: number | null = null
+
+  onMount(() => {
+    let active = true
+    void readPlatformScaleFactor().then((scale) => {
+      if (active) platformScaleFactor = scale
+    })
+    return () => { active = false }
+  })
 
   function captureTabKind(): "library" | "downloaded" | "folder" {
     return tab === "library" ? "library" : tab === "downloaded" ? "downloaded" : "folder"
@@ -107,6 +118,7 @@
       rowPitchPx: rowHeight,
       uiZoom: settingsState.settings.uiZoom ?? 1,
       devicePixelRatio: typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1,
+      platformScaleFactor,
       overscanRows,
     }, Date.now(), now)
 

@@ -65,7 +65,7 @@ export function buildClientErrorReport(input: ClientErrorDiagnosticInput): strin
     "source=" + (redactDiagnosticText(input.source, 40) || "unknown"),
     "route=" + routeLabel(input.route),
     "status=" + status,
-    ...(input.context ? ["context=" + redactDiagnosticText(input.context, 500)] : []),
+    ...(input.context ? ["context=" + redactDiagnosticText(input.context, 1_000)] : []),
     "name=" + (redactDiagnosticText(name, 80) || "Error"),
     "message=" + (redactDiagnosticText(message, 500) || "(empty)"),
     ...(isError && error.cause instanceof Error

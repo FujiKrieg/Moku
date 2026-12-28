@@ -23,6 +23,7 @@ const context = {
   rowPitchPx: 286,
   uiZoom: 1.25,
   devicePixelRatio: 1,
+  platformScaleFactor: 1.25,
   overscanRows: 6,
 };
 
@@ -107,11 +108,12 @@ test("exports only aggregate layout and scroll telemetry, never media identity",
   });
   finishLibraryScrollCapture(1100);
   const report = JSON.parse(buildLibraryScrollDiagnosticsReport("2026-12-26T00:00:00.000Z"));
-  assert.equal(report.schemaVersion, 2);
+  assert.equal(report.schemaVersion, 3);
   assert.equal(report.reportType, "moku.library-scroll-diagnostics");
   assert.equal(report.capturePolicy.identifiersAndMediaContentIncluded, false);
   assert.equal(report.sessions[0].context.tabKind, "library");
   assert.equal(report.sessions[0].context.itemCount, 453);
+  assert.equal(report.sessions[0].context.platformScaleFactor, 1.25);
   const serialized = JSON.stringify(report);
   for (const forbidden of ["title", "mediaId", "chapterId", "sourceId", "https://", "private-title"]) {
     assert.equal(serialized.includes(forbidden), false, `report unexpectedly contains ${forbidden}`);
@@ -239,4 +241,15 @@ test("bounds retained image timing samples without losing aggregate totals", () 
   assert.equal(session.imageTimingSamples.length, 120);
   assert.equal(session.droppedImageTimingSampleCount, 10);
   assert.equal(session.imageTransferSizeBytes, 13_000);
+});
+
+
+test("retains an unknown native scale factor as null rather than treating it as 100%", () => {
+  clearLibraryScrollDiagnostics();
+  startLibraryScrollCapture({ ...context, platformScaleFactor: null }, 1000, 1000);
+  finishLibraryScrollCapture(1100);
+
+  const report = JSON.parse(buildLibraryScrollDiagnosticsReport());
+  assert.equal(report.schemaVersion, 3);
+  assert.equal(report.sessions[0].context.platformScaleFactor, null);
 });
