@@ -154,8 +154,19 @@ async function onServerConnected() {
 	const switched = connectedTo !== null && connectedTo !== url
 	connectedTo = url
 	if (switched) await resetForServer()
-	const { historyState } = await import('#lib/state/history.svelte.ts')
-	await historyState.connect(switched)
+
+	const [history, library] = await Promise.all([
+		import('#lib/state/history.svelte.ts'),
+		import('#lib/state/library.svelte.ts'),
+	])
+	// Hydrate the full local library as soon as the server connects, not only
+	// when the Library route mounts. The server has already prepared disk covers
+	// before readiness; this makes the 500-item DB snapshot available to the UI
+	// before the user navigates there and lets Library.svelte reuse this snapshot.
+	await Promise.all([
+		history.historyState.connect(switched),
+		library.loadLibrary(),
+	])
 }
 
 async function resetForServer() {
