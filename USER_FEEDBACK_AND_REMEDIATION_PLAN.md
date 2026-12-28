@@ -1,7 +1,7 @@
 # Moku Test #18 — plano ativo de correção de desempenho e regressões
 **Atualizado:** 28/12/2026 — candidato Moku Test 0.16.0 integrado; CI e pacote verificados, runtime manual pendente
 **Status:** O usuário testou o Setup #32, gostou muito e pretende começar a usar o Moku. Search e migração receberam avaliação especialmente positiva. Feedback novo registrado: primeira Biblioteca lenta/vazia; reuso imediato de capas na ficha; fluidez/soft scrolling; latência intermitente de Search/fichas; contadores de extensões; ajustes de Home/ActivityHeatmap; scroll independente por pasta e preservado em Search; fechamento do Directory Library por clique externo. A causa completa da lentidão ainda não está estabelecida. Recebidos screenshot, JSON Session Performance e trecho do Backend Log; a primeira medição identificou DataLoaders de Library muito lentos e um caminho ineficiente de LatestChapter. O log fornecido termina durante sincronização e não será tratado como Copy All completo. Hero/destaques rotativos, MAL/AniList, WebView de login e catálogo de capítulos ficam no roadmap futuro. Downloads não serão removidos.
-**Candidato Windows mais recente:** Moku Test 0.16.0 / Windows Test Installer `52204509323`; Moku `d42e405d1bdd4695bde9b11b6cb15256d16ea286`, Tsunagu `f999e0794b718ef658f280c821ab802b1fc1583b`. Setup x64, manifesto, conteúdo do ZIP e SHA-256 verificados independentemente. A build não foi instalada/executada no Windows nesta sessão; aceite de runtime continua pendente.
+**Último Setup verificado:** Moku Test 0.16.0 / Windows Test Installer `52204509323`; Moku `d42e405d1bdd4695bde9b11b6cb15256d16ea286`, Tsunagu `f999e0794b718ef658f280c821ab802b1fc1583b`. Setup x64, manifesto, conteúdo do ZIP e SHA-256 verificados independentemente. **Novo código de diagnóstico de escala** no Moku `eab0243603a816893db515044d75482d6d090f10` aguarda CI; ainda não há Setup contendo esse log. Runtime do candidato anterior não foi aceito manualmente.
 
 > O histórico do plano anterior, incluindo feedbacks, implementações, commits e validações dos testes anteriores, foi preservado integralmente em [USER_FEEDBACK_AND_REMEDIATION_ARCHIVE_2026-12-20.md](USER_FEEDBACK_AND_REMEDIATION_ARCHIVE_2026-12-20.md). Este arquivo contém somente o problema ativo do teste #18. O estado geral, as regras permanentes e o baseline completo estão no [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 
@@ -3000,3 +3000,13 @@ Esses sinais não devem ser misturados temporalmente com o Performance JSON de 2
 - Próxima validação: Home/READY com diagnósticos sincronizados se falhar; arquivos reais de capas e status do `cover_warmup_startup`; tempo real da Biblioteca fria/quente e scroll; conteúdo de capítulos/páginas de Manga Ball PT-BR e X Comic PT-BR.
 - Posicionamento do capítulo, seek e Chapter Picker estão encerrados. Não são parte da bateria pendente.
 - O Setup não foi instalado/executado no Windows nesta sessão. Não declarar aceite manual até a execução no perfil isolado Moku Test.
+
+
+## Diagnóstico de escala Windows 125% e contexto de layout — 28/12/2026
+
+- O usuário corrigiu a anotação anterior: ambiente é QHD com escala do Windows em **125%**. Não registrar 75% nem confundir escala do sistema com zoom interno do Moku.
+- O comando nativo `get_platform_ui_scale` já existia; novo commit Moku `eab0243603a816893db515044d75482d6d090f10` passa a incluir o valor nativo em erros da Home/WebView e nos relatórios de scroll.
+- Log WebView passa a mostrar `platform_scale_factor` (por exemplo, 1.25/125%), `device_pixel_ratio`, `moku_ui_zoom`, tamanho lógico da tela, estimativa física, janela, documento e visualViewport. O snapshot é produzido somente quando ocorre um erro, sem polling.
+- Library scroll diagnostics schemaVersion 3 registra `platformScaleFactor` por sessão, separado do DPR e uiZoom. Nulo significa que a leitura nativa não estava disponível; não significa 100%.
+- Testes foram acrescentados para 125%, DPR 1, zoom interno 1.25, monitor físico estimado 2560×1440, valores inválidos e ausência do fator nativo. CI do SHA `eab0243603a816893db515044d75482d6d090f10` ainda em andamento: Desktop `52208842198` queued e Windows Rust `52208842197` in_progress no registro.
+- Não pedir reprodução no PC nem gerar Setup até ambos os checks do SHA exato passarem. O primeiro teste seguinte deve usar o novo Setup no perfil Moku Test isolado e, em caso de erro da Home, conferir o mesmo Backend Log com `display_context` antes de decidir qualquer alteração visual.
