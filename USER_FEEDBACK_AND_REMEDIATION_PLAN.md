@@ -1,7 +1,7 @@
 # Moku Test #18 — plano ativo de correção de desempenho e regressões
 **Atualizado:** 28/12/2026 — candidato Moku Test 0.16.0 integrado; CI e pacote verificados, runtime manual pendente
 **Status:** O usuário testou o Setup #32, gostou muito e pretende começar a usar o Moku. Search e migração receberam avaliação especialmente positiva. Feedback novo registrado: primeira Biblioteca lenta/vazia; reuso imediato de capas na ficha; fluidez/soft scrolling; latência intermitente de Search/fichas; contadores de extensões; ajustes de Home/ActivityHeatmap; scroll independente por pasta e preservado em Search; fechamento do Directory Library por clique externo. A causa completa da lentidão ainda não está estabelecida. Recebidos screenshot, JSON Session Performance e trecho do Backend Log; a primeira medição identificou DataLoaders de Library muito lentos e um caminho ineficiente de LatestChapter. O log fornecido termina durante sincronização e não será tratado como Copy All completo. Hero/destaques rotativos, MAL/AniList, WebView de login e catálogo de capítulos ficam no roadmap futuro. Downloads não serão removidos.
-**Último Setup verificado:** Moku Test 0.16.0 / Windows Test Installer `52204509323`; Moku `d42e405d1bdd4695bde9b11b6cb15256d16ea286`, Tsunagu `f999e0794b718ef658f280c821ab802b1fc1583b`. Setup x64, manifesto, conteúdo do ZIP e SHA-256 verificados independentemente. **Novo código de diagnóstico de escala** no Moku `eab0243603a816893db515044d75482d6d090f10` aguarda CI; ainda não há Setup contendo esse log. Runtime do candidato anterior não foi aceito manualmente.
+**Último Setup verificado:** Moku Test 0.16.0 / Windows Test Installer `52209406006`; Moku `bd2415e939e3d2d79940b1c1403158f703f13607`, Tsunagu `1221c4ecd3419a9b5e22b29a2fa5c9a6e38f891d`. Inclui diagnóstico nativo de escala 125%/DPR/uiZoom/viewport, Setup x64, manifesto, conteúdo do ZIP e SHA-256 conferidos. O Setup não foi instalado/executado no Windows nesta sessão; runtime manual continua pendente.
 
 > O histórico do plano anterior, incluindo feedbacks, implementações, commits e validações dos testes anteriores, foi preservado integralmente em [USER_FEEDBACK_AND_REMEDIATION_ARCHIVE_2026-12-20.md](USER_FEEDBACK_AND_REMEDIATION_ARCHIVE_2026-12-20.md). Este arquivo contém somente o problema ativo do teste #18. O estado geral, as regras permanentes e o baseline completo estão no [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 
@@ -3010,3 +3010,14 @@ Esses sinais não devem ser misturados temporalmente com o Performance JSON de 2
 - Library scroll diagnostics schemaVersion 3 registra `platformScaleFactor` por sessão, separado do DPR e uiZoom. Nulo significa que a leitura nativa não estava disponível; não significa 100%.
 - Testes foram acrescentados para 125%, DPR 1, zoom interno 1.25, monitor físico estimado 2560×1440, valores inválidos e ausência do fator nativo. CI do SHA `eab0243603a816893db515044d75482d6d090f10` ainda em andamento: Desktop `52208842198` queued e Windows Rust `52208842197` in_progress no registro.
 - Não pedir reprodução no PC nem gerar Setup até ambos os checks do SHA exato passarem. O primeiro teste seguinte deve usar o novo Setup no perfil Moku Test isolado e, em caso de erro da Home, conferir o mesmo Backend Log com `display_context` antes de decidir qualquer alteração visual.
+
+
+## Moku Test 0.16.0 com diagnóstico de escala Windows 125% — 28/12/2026
+
+- Workflow Windows Test Installer `52209406006` finalizou **success**. Moku `bd2415e939e3d2d79940b1c1403158f703f13607`; Desktop `52209405588` e Windows Rust `52209405626` **success**. Tsunagu `1221c4ecd3419a9b5e22b29a2fa5c9a6e38f891d`; PR CI `52209012253` **success** incluindo seis cross-compiles e Gradle.
+- Artifact ID `18015939168`, ZIP com exatamente Setup 125.076.318 bytes, BUILD-MANIFEST 619 bytes e sidecar 98 bytes. ZIP integrity test passou; executável identificado como PE/NSIS.
+- SHA-256 Setup `f65004ea8c897f9695bfb2c709adfe3be56b9f5bcac0c2a7f65a08705b45849a`. SHA-256 ZIP `a5cf302af6e27ab1af8d93a3bb2dce124f3dcb2fcd45194111608d092ed4b9bd`.
+- O Setup agora inclui `display_context` nos relatórios de erro e display diagnostics v3 nos relatórios de scroll. A escala do Windows é 125%; não confundir com DPR e Moku uiZoom.
+- Ainda sem aceite manual: Home/READY; logs e arquivos efetivos da pré-carga de capas; Biblioteca fria/quente e scroll no perfil real; capítulos e páginas efetivamente PT-BR de Manga Ball e X Comic.
+- Instalar somente no perfil Moku Test isolado. Não substituir Moku normal nem tocar no Suwayomi original. O Setup não foi executado neste ambiente.
+- Posicionamento de capítulo, seek e Chapter Picker permanecem encerrados; não reabrir sem solicitação ou regressão comprovada.
