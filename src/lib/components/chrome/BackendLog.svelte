@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte'
 import { buildBackendPerformanceReport, isBackendPerformanceEvent } from '#lib/core/performance/performanceMetrics.ts'
+import { clearComponentBoundaryLogs, componentBoundaryLogEntries } from '#lib/core/componentBoundaryDiagnostics.ts'
 	import { t } from '#lib/i18n/index.svelte.ts'
 	import { Terminal, ArrowLineDown, Copy, Check, ClipboardText, WarningCircle, Broom, X } from 'phosphor-svelte'
 
@@ -32,13 +33,31 @@ import { buildBackendPerformanceReport, isBackendPerformanceEvent } from '#lib/c
 	onMount(() => {
 		let disposed = false
 		let unlisten: (() => void) | null = null
+		let backendLogLoaded = false
+		const pendingBoundaryLines: string[] = []
+
+		function appendBoundaryLine(line: string) {
+			if (!backendLogLoaded) {
+				pendingBoundaryLines.push(line)
+				return
+			}
+			lines = [...lines, line].slice(-8000)
+			queueMicrotask(scrollDown)
+		}
+
+		function onBoundaryError(event: Event) {
+			const entry = (event as CustomEvent<{ entry?: string }>).detail?.entry
+			if (entry) appendBoundaryLine(entry)
+		}
+		window.addEventListener('moku:component-boundary-error', onBoundaryError)
 
 		;(async () => {
 			try {
 				const { invoke } = await import('@tauri-apps/api/core')
 				const { listen } = await import('@tauri-apps/api/event')
 				const initialLines = (await invoke<string[]>('get_backend_log').catch(() => [])).slice(-8000)
-				lines = initialLines
+				lines = [...initialLines, ...componentBoundaryLogEntries(), ...pendingBoundaryLines].slice(-8000)
+				backendLogLoaded = true
 				performanceEventCount = initialLines.filter(isBackendPerformanceEvent).length
 				queueMicrotask(scrollDown)
 				const un = await listen<string>('backend-log', ({ payload }) => {
@@ -53,6 +72,8 @@ import { buildBackendPerformanceReport, isBackendPerformanceEvent } from '#lib/c
 				if (disposed) un()
 				else unlisten = un
 			} catch {
+				backendLogLoaded = true
+				lines = [...componentBoundaryLogEntries(), ...pendingBoundaryLines].slice(-8000)
 			}
 		})()
 
@@ -68,6 +89,7 @@ import { buildBackendPerformanceReport, isBackendPerformanceEvent } from '#lib/c
 		return () => {
 			disposed = true
 			unlisten?.()
+			window.removeEventListener('moku:component-boundary-error', onBoundaryError)
 			window.removeEventListener('keydown', onKey, true)
 		}
 	})
@@ -98,6 +120,7 @@ import { buildBackendPerformanceReport, isBackendPerformanceEvent } from '#lib/c
 
 	function clearLog() {
 		lines = []
+		clearComponentBoundaryLogs()
 		performanceEventCount = 0
 		performanceCopyState = 'idle'
 	}
