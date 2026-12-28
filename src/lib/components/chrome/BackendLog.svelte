@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte'
-import { buildBackendPerformanceReport, isBackendPerformanceEvent } from '#lib/core/performance/performanceMetrics.ts'
-import { clearComponentBoundaryLogs, componentBoundaryLogEntries } from '#lib/core/componentBoundaryDiagnostics.ts'
+	import { buildBackendPerformanceReport, isBackendPerformanceEvent } from '#lib/core/performance/performanceMetrics.ts'
+	import { clearComponentBoundaryLogs, componentBoundaryLogEntries } from '#lib/core/componentBoundaryDiagnostics.ts'
 	import { t } from '#lib/i18n/index.svelte.ts'
 	import { Terminal, ArrowLineDown, Copy, Check, ClipboardText, WarningCircle, Broom, X } from 'phosphor-svelte'
 
@@ -56,7 +56,9 @@ import { clearComponentBoundaryLogs, componentBoundaryLogEntries } from '#lib/co
 				const { invoke } = await import('@tauri-apps/api/core')
 				const { listen } = await import('@tauri-apps/api/event')
 				const initialLines = (await invoke<string[]>('get_backend_log').catch(() => [])).slice(-8000)
-				lines = [...initialLines, ...componentBoundaryLogEntries(), ...pendingBoundaryLines].slice(-8000)
+				const savedBoundaryLines = componentBoundaryLogEntries()
+				const savedSet = new Set(savedBoundaryLines)
+				lines = [...initialLines, ...savedBoundaryLines, ...pendingBoundaryLines.filter(line => !savedSet.has(line))].slice(-8000)
 				backendLogLoaded = true
 				performanceEventCount = initialLines.filter(isBackendPerformanceEvent).length
 				queueMicrotask(scrollDown)
@@ -73,7 +75,9 @@ import { clearComponentBoundaryLogs, componentBoundaryLogEntries } from '#lib/co
 				else unlisten = un
 			} catch {
 				backendLogLoaded = true
-				lines = [...componentBoundaryLogEntries(), ...pendingBoundaryLines].slice(-8000)
+				const savedBoundaryLines = componentBoundaryLogEntries()
+				const savedSet = new Set(savedBoundaryLines)
+				lines = [...savedBoundaryLines, ...pendingBoundaryLines.filter(line => !savedSet.has(line))].slice(-8000)
 			}
 		})()
 
