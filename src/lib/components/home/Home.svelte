@@ -326,6 +326,7 @@
       for (const result of results) {
         if (result.status === 'rejected') {
           console.error(`[moku] Home retry failed while refreshing ${panel}`, result.reason)
+          reportComponentBoundaryError(`Home.${panel}.retry-refresh`, result.reason)
         }
       }
 

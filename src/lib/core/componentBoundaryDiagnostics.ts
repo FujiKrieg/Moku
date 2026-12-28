@@ -4,8 +4,10 @@ const MAX_ENTRY_CHARS = 4000
 
 function redactDiagnostic(value: string): string {
   return value
-    .replace(/https?:\/\/[^\s"'<>]+/gi, '[redacted-url]')
-    .replace(/([?&](?:token|key|password|secret|auth|signature)=)[^&\s]*/gi, '$1[redacted]')
+    // Preserve local WebView source URLs so the exception's file and line remain useful.
+    // Only redact credential-bearing URL components and bearer values.
+    .replace(/(https?:\/\/)[^/\s:@]+:[^/\s@]+@/gi, '$1[redacted]@')
+    .replace(/([?&](?:token|key|password|secret|auth|signature)=)[^&\s"'<>]*/gi, '$1[redacted]')
     .replace(/\bBearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [redacted]')
     .slice(0, MAX_ENTRY_CHARS)
 }
