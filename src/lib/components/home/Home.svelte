@@ -337,6 +337,9 @@
         await tick()
         if (heroMangaId) await loadHeroChapters(heroMangaId)
       }
+    } catch (error) {
+      console.error(`[moku] Home retry failed for ${panel}`, error)
+      reportComponentBoundaryError(`Home.${panel}.retry`, error)
     } finally {
       // Svelte's boundary reset alone only re-renders the same failed state.
       // Refresh its backing data first, then release the fallback.
