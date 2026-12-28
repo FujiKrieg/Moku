@@ -41,10 +41,9 @@ enum BackendEvent {
     Crashed { code: Option<i32>, log: String },
 }
 
-// First-run Windows startup may apply the full SQLite schema on a slow HDD; do not kill the server after a short cold-boot delay.
-// The backend waits up to 180 seconds for the initial library cover warmup.
-// Keep a full minute for HTTP readiness and the launcher hand-off.
-const READY_TIMEOUT_SECS: u64 = 240;
+// First-run Windows startup may apply the full SQLite schema and warm every saved library cover.
+// The desktop readiness cap must leave room for a large imported library and slower disks.
+const READY_TIMEOUT_SECS: u64 = 900;
 const STDIN_EXIT_GRACE: Duration = Duration::from_secs(5);
 #[cfg(unix)]
 const SIGTERM_GRACE: Duration = Duration::from_secs(10);

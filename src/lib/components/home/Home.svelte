@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte'
+  import { onMount, tick, untrack } from 'svelte'
   import { goto } from '$app/navigation'
   import { libraryState, loadLibrary } from '#lib/state/library.svelte.ts'
   import { homeState, homeHighlightsSettings, pinHomeHighlight, unpinHomeHighlight, updateHomeHighlights } from '#lib/state/home.svelte.ts'
@@ -310,7 +310,38 @@
   }
 
   function reportHomePanelError(panel: string, error: unknown) {
+    console.error('[moku] Home panel rendering failed', { panel, error })
     reportComponentBoundaryError(`Home.${panel}`, error)
+  }
+
+  type HomePanel = 'HeroStage' | 'ActivityFeed' | 'ActivityHeatmap' | 'StatsGrid'
+
+  async function retryHomePanel(panel: HomePanel, reset: () => void) {
+    try {
+      const refreshes: Promise<unknown>[] = [historyState.refresh()]
+      if (panel === 'HeroStage' || panel === 'StatsGrid') {
+        refreshes.push(loadLibrary(true))
+      }
+      const results = await Promise.allSettled(refreshes)
+      for (const result of results) {
+        if (result.status === 'rejected') {
+          console.error(`[moku] Home retry failed while refreshing ${panel}`, result.reason)
+        }
+      }
+
+      if (panel === 'HeroStage') {
+        homeState.randomSeed = Math.floor(Math.random() * 0x7fffffff)
+        activeIdx = 0
+        shouldLoadHeroChapters = true
+        rotationCycle += 1
+        await tick()
+        if (heroMangaId) await loadHeroChapters(heroMangaId)
+      }
+    } finally {
+      // Svelte's boundary reset alone only re-renders the same failed state.
+      // Refresh its backing data first, then release the fallback.
+      reset()
+    }
   }
 </script>
 
@@ -352,7 +383,7 @@
     {#snippet failed(_error, reset)}
       <div class="home-render-fallback home-render-fallback-hero" role="alert">
         <p>{t('home.hero.renderError')}</p>
-        <button type="button" onclick={reset}>{t('common.retry')}</button>
+        <button type="button" onclick={() => void retryHomePanel('HeroStage', reset)}>{t('common.retry')}</button>
       </div>
     {/snippet}
     </svelte:boundary>
@@ -370,7 +401,7 @@
           {#snippet failed(_error, reset)}
             <div class="home-render-fallback" role="alert">
               <p>{t('home.feed.renderError')}</p>
-              <button type="button" onclick={reset}>{t('common.retry')}</button>
+              <button type="button" onclick={() => void retryHomePanel('ActivityFeed', reset)}>{t('common.retry')}</button>
             </div>
           {/snippet}
         </svelte:boundary>
@@ -385,7 +416,7 @@
             {#snippet failed(_error, reset)}
               <div class="home-render-fallback" role="alert">
                 <p>{t('home.heatmap.renderError')}</p>
-                <button type="button" onclick={reset}>{t('common.retry')}</button>
+                <button type="button" onclick={() => void retryHomePanel('ActivityHeatmap', reset)}>{t('common.retry')}</button>
               </div>
             {/snippet}
           </svelte:boundary>
@@ -400,7 +431,7 @@
           {#snippet failed(_error, reset)}
             <div class="home-render-fallback" role="alert">
               <p>{t('home.stats.renderError')}</p>
-              <button type="button" onclick={reset}>{t('common.retry')}</button>
+              <button type="button" onclick={() => void retryHomePanel('StatsGrid', reset)}>{t('common.retry')}</button>
             </div>
           {/snippet}
         </svelte:boundary>
