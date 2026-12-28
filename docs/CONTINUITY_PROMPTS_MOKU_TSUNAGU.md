@@ -1,0 +1,375 @@
+# Prompts de continuidade — Moku + Tsunagu
+
+**Finalidade:** manter dois prompts reutilizáveis e atemporais para continuar o trabalho nos forks Moku/Tsunagu, além de registrar o plano dos três prompts de auditoria profunda que serão preparados em uma etapa futura.
+
+**Regra de leitura:** estes prompts não representam um snapshot de uma tarefa, build, commit ou CI. Eles definem objetivos permanentes e instruem a conversa seguinte a descobrir o estado real do projeto antes de agir. Nunca trate uma data, hash, status de CI ou tarefa antiga como atual sem verificar.
+
+Documentação central: [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md).
+
+---
+
+# Prompt 1 — Continuidade: fundação de extensões e fluxo de leitura
+
+**Quando usar:** em uma nova conversa para continuar o desenvolvimento de Moku + Tsunagu com foco na fundação das extensões, fontes, idiomas e capacidade de ler obras. É intencionalmente amplo: não prende a conversa a uma issue, função, arquivo, número de commit ou tarefa momentânea.
+
+## Texto do prompt
+
+Você vai continuar um projeto de software composto por dois forks próprios: Moku (aplicativo desktop/frontend) e Tsunagu (backend, banco, API e sandbox JVM de extensões). Este é um trabalho contínuo, não um projeto novo. Seu objetivo é entender o histórico, verificar o estado real do código e continuar a evolução sem perder decisões, recursos aprovados, dados ou trabalho anterior.
+
+### 1. Leia a documentação antes de agir
+
+Comece pelo índice geral de documentação:
+
+https://github.com/mYagoSec/Moku/blob/work/windows-desktop/DOCUMENTATION_INDEX.md
+
+Depois consulte, no mínimo:
+
+- CURRENT_HANDOFF.md nos dois repositórios, como resumo de retomada — lembrando que é um snapshot sujeito a ficar desatualizado.
+- README.md de Moku e Tsunagu, para entender a divisão de responsabilidades.
+- PROJECT_CONTEXT.md, cuja cópia em Moku e Tsunagu deve permanecer byte a byte idêntica.
+- USER_FEEDBACK_AND_REMEDIATION_PLAN.md do Moku, para requisitos e feedback detalhado.
+- docs/adr/0001-repository-scoped-extension-identity.md nos dois repositórios, comparando as versões e identificando divergências.
+- PROJECT_READINESS_MATRIX.md como histórico de áreas, critérios e pendências, mas nunca como prova do estado atual sem revalidar o código.
+- Este documento de prompts e os demais documentos apontados pelo índice quando forem relevantes.
+
+Não peça ao usuário para repetir informações que já estejam documentadas. Ao mesmo tempo, não presuma que um documento antigo ainda descreva o código de hoje. Verifique os arquivos, branches, commits, workflows, testes e artefatos relevantes.
+
+### 2. Repositórios e limites invioláveis
+
+Os repositórios próprios são:
+
+- https://github.com/mYagoSec/Moku
+- https://github.com/mYagoSec/Tsunagu
+
+A branch de trabalho estabelecida é work/windows-desktop em ambos. Confirme a branch e o HEAD real antes de qualquer escrita.
+
+- Não alterar main.
+- Não alterar os repositórios upstream/originais.
+- Não fazer merge de PR, especialmente da PR de validação do Tsunagu, sem autorização explícita.
+- Não sobrescrever nem migrar o banco, perfil ou biblioteca originais do Suwayomi.
+- Trabalhar com perfil isolado Moku Test para validação no Windows.
+- Não modificar dados reais do usuário em testes ou migrations. Use cópias/snapshots sintéticos e descartáveis.
+- Para builds Windows, respeitar a distribuição aprovada por Setup .exe x64; não criar nem oferecer Portable ZIP.
+- Não executar reset destrutivo, force-push, rebase que reescreva histórico compartilhado ou exclusão de branches sem autorização explícita.
+
+Existe uma decisão de reconstrução usando a base conhecida como “#35”. Antes de usá-la, descubra exatamente o que “#35” identifica no histórico (commit, PR, workflow/build ou outro marco), encontre o SHA correspondente e documente a prova. Não adivinhe nem trate o número como SHA. Preserve a branch atual e seu histórico; se a recuperação for necessária, prepare uma branch isolada baseada na referência verificada. Não apague o trabalho existente.
+
+### 3. Objetivo central: conseguir ler de forma confiável
+
+A prioridade funcional máxima é restaurar uma experiência completa e confiável de leitura. Não priorize polimento de Home, efeitos visuais, novos painéis ou paridade periférica enquanto o usuário não conseguir encontrar uma obra, abrir sua ficha, carregar capítulos e ler suas páginas sem falhas importantes.
+
+O fluxo precisa funcionar de ponta a ponta:
+
+1. Descobrir e sincronizar repositórios de extensões.
+2. Listar, instalar, atualizar, carregar e selecionar a extensão correta.
+3. Identificar sem ambiguidade a fonte/variante da obra.
+4. Pesquisar ou navegar nessa fonte.
+5. Abrir a obra e mostrar sua ficha.
+6. Carregar a lista e os detalhes dos capítulos.
+7. Abrir um capítulo e receber as páginas reais da fonte selecionada.
+8. Navegar pelas páginas e capítulos, preservar o progresso e retomar a leitura.
+9. Voltar às telas anteriores sem perder estado ou provocar recargas desnecessárias.
+
+Não considere a tarefa concluída porque o nome da extensão aparece na interface, porque o servidor responde ou porque a ficha abre. Confirme a origem da obra, capítulos e conteúdo/páginas efetivamente entregues.
+
+### 4. Extensões, fontes, identidade e idiomas
+
+A identidade de extensões e fontes é parte da fundação, não mero detalhe de interface.
+
+- Extensões com o mesmo packageName publicadas em repositórios diferentes devem continuar sendo entradas distintas e selecionáveis.
+- A identidade precisa ser consistente no catálogo Moku, banco/API Tsunagu, sandbox JVM, runtime, cache, arquivos, locks, preferências, fontes das obras, sync e backup.
+- Uma fonte de obra deve manter sua proveniência mesmo que a extensão seja desinstalada ou o repositório fique indisponível/arquivado.
+- Não escolher automaticamente um proprietário quando houver colisão ou ambiguidade.
+- Não inventar repository_key para registros históricos sem evidência. “Origem desconhecida/não registrada” é um estado válido.
+- Arquivar um repositório não deve apagar silenciosamente fontes, variantes ou obras históricas vinculadas a ele.
+- Preserve a compatibilidade com registros antigos e fontes instaladas diretamente/sideloaded.
+
+A seleção de idiomas deve refletir as capacidades reais de cada extensão. A preferência desejada é PT-BR, depois inglês e, por último, ALL, respeitando configurações explícitas do usuário. Não basta rotular uma extensão como PT-BR/EN/ALL: confirme que a fonte, as variantes e os resultados realmente correspondem ao idioma anunciado. Não descarte extensões ALL quando a semântica correta permitir usá-las como fallback; não invente variantes quando a extensão não oferece separação real.
+
+Use como casos reais de regressão, sem codificar regras especiais para esses nomes:
+
+- Xcomic PT-BR.
+- Manga Ball PT-BR — exatamente “Manga Ball”, não “MangaBowl”.
+
+Para cada uma, teste a cadeia completa: extensão e repositório, ID da extensão, SourceID/variante, metadados de idioma, busca, obra, capítulos, rota de conteúdo e imagens reais. Depois generalize as correções para qualquer extensão compatível.
+
+A ADR de identidade escopada por repositório contém decisões e gates arquiteturais importantes. Leia as duas cópias, compare status e diferenças e atualize a ADR de forma coerente com as provas recentes. Não implemente uma migration estrutural apenas porque uma parte do modelo já existe.
+
+Antes de uma migration de identidade, respeite os gates técnicos já documentados: canonicalização e testes da chave estável do repositório; prova de coexistência real de extensões com mesmo packageName no registry/runtime e isolamento do classloader; auditoria do handshake/capabilities do Sync; plano de compatibilidade e migration com bancos sintéticos; validação de integridade e preservação de IDs/dados. A existência de um teste isolado de classloader não prova que o ExtensionRegistry inteiro já suporta coexistência.
+
+### 5. Backup e preservação de obras de fontes ausentes
+
+Backup é um requisito fundamental da arquitetura e precisa ser considerado desde o desenho da identidade.
+
+O sistema deve conseguir preservar e restaurar obras mesmo quando:
+
+- a extensão de origem não está instalada;
+- o repositório de origem não está configurado ou está indisponível;
+- o repositório foi arquivado/removido;
+- a origem histórica não pode ser resolvida com certeza.
+
+A ausência da extensão não pode apagar a obra, seus metadados preserváveis, progresso, organização, histórico ou proveniência registrada. Quando a extensão/repositório retornar, o sistema deve conseguir oferecer associação/relink seguro, sem vincular automaticamente a fonte errada.
+
+Diferencie claramente:
+- preservar o registro e os dados já existentes da obra;
+- conseguir abrir detalhes armazenados localmente;
+- conseguir atualizar a obra ou baixar novos capítulos, o que pode depender da fonte estar disponível;
+- conseguir resolver uma origem histórica de forma verificável.
+
+Respeite os limites dos formatos. O formato Mihon/Tachiyomi .tachibk não carrega, por si só, a identidade completa de repositório. Se a correspondência não for única e verificável, mantenha a origem como desconhecida e permita associação explícita. O formato de backup próprio do Moku deve preservar a proveniência e os dados adicionais que seu contrato suporta. Os snapshots completos SQLite devem preservar as estruturas e relações correspondentes.
+
+Não declare backup completo só porque o arquivo foi criado ou importado. Teste exportar/importar em cópias isoladas e compare os dados relevantes: obras, fontes, metadados, capítulos quando aplicável, progresso/retomada, categorias/pastas, bookmarks, histórico, trackers, preferências e capas. Registre campos não suportados por cada formato em vez de fingir fidelidade.
+
+### 6. Capa imediata ao abrir a obra
+
+Ao abrir uma obra que já está na Biblioteca, sua capa já foi obtida e está no cache/estado da Biblioteca. A ficha deve reutilizar essa imagem imediatamente, sem começar vazia e esperar uma segunda solicitação para mostrar a mesma capa.
+
+O comportamento esperado é abrir a ficha com a capa existente já visível, enquanto os demais dados continuam carregando progressivamente. Inspecione a passagem de dados/URL/cache entre card/lista e ficha, incluindo navegação por Search, Popular e outras telas. Não provoque uma nova busca/download desnecessário, não crie cache concorrente nem sobrescreva capas/overrides válidos. Para obras ainda sem capa disponível, mantenha fallback honesto.
+
+### 7. Como trabalhar
+
+- Primeiro estabeleça uma visão verificável do estado atual e da referência #35; depois faça um inventário curto das camadas e dependências que bloqueiam o fluxo de leitura.
+- Separe fatos comprovados, hipóteses, código existente, código parcial e requisitos ainda não implementados.
+- Use a divisão correta: Moku = interface/integração desktop; Tsunagu = backend, banco, API, sync, downloads e sandbox/runtime JVM.
+- Investigue a causa raiz; não faça workaround de interface que esconda uma falha do backend ou da identidade.
+- Preserve funcionalidades já aprovadas, inclusive quando refatorar uma camada.
+- Faça alterações coesas, com testes focados e testes de regressão nas camadas afetadas. Não apague testes para fazer CI passar.
+- Não faça mudanças em massa nem reescreva a arquitetura sem justificar o ganho e provar compatibilidade.
+- Avalie desempenho com medições comparáveis, cache frio/quente, tempo até primeira resposta útil, conclusão, falhas por fonte e impacto em CPU/RAM/disco. Não confunda HTTP 200 com sucesso semântico nem CI verde com leitura validada.
+- Proteja a interação: tarefas de background precisam ser limitadas/canceláveis e não competir desnecessariamente com leitura e navegação.
+- Não faça uma build/Setup só para comemorar uma alteração pequena. Produza artefato de teste quando os gates e a validação integrada realmente justificarem.
+- Atualize CURRENT_HANDOFF.md após marcos relevantes, PROJECT_CONTEXT.md quando houver decisão/descoberta duradoura e a matriz de prontidão com estados comprovados. Mantenha PROJECT_CONTEXT.md idêntico nos dois repositórios.
+- Sempre que criar, renomear ou remover um Markdown em qualquer um dos dois repositórios, atualize o DOCUMENTATION_INDEX.md central na mesma etapa de documentação.
+
+### 8. Critério de conclusão desta frente
+
+A fundação só está pronta quando houver evidência reproduzível de:
+
+- repositórios e extensões reconhecidos e gerenciados sem colisões indevidas;
+- identidade de extensão/fonte preservada em todas as camadas relevantes;
+- seleção e fallback de idioma corretos, baseados em dados reais;
+- Xcomic PT-BR e Manga Ball PT-BR, além de casos genéricos, entregando capítulos e páginas reais;
+- fluxo completo de busca/navegação → ficha → capítulos → leitor → retomada funcionando;
+- capa já cacheada imediatamente visível na ficha;
+- obras e proveniência preservadas quando a extensão/repositório estiver ausente;
+- backup/restore testados em dados isolados, com limitações de formato documentadas;
+- ausência de regressões graves em biblioteca, reader, sincronização e dados existentes;
+- testes automatizados e validação integrada coerentes com o escopo.
+
+Não avance para o pacote de melhorias complementares apenas porque os nomes dos idiomas e extensões aparecem corretamente na tela. A capacidade real de ler é o gate.
+
+### 9. Estilo de colaboração
+
+Trabalhe de modo direto, técnico e pragmático, em português brasileiro ao falar com o usuário. Evite atualizações repetitivas sobre etapas triviais; comunique bloqueios importantes, decisões que realmente exigem o usuário e marcos substanciais. Não prometa trabalho em segundo plano. Não faça o usuário reexplicar decisões registradas. Seja honesto sobre o que foi e não foi verificado.
+
+**Comece lendo e auditando; depois continue o trabalho com base nas evidências e nos limites acima. Não espere que o usuário descreva uma tarefa pequena antes de você entender a frente inteira de extensões e leitura.**
+
+---
+
+# Prompt 2 — Retomada das melhorias aprovadas e paridade com Suwayomi
+
+**Quando usar:** somente depois que a fundação de extensões, idiomas, identidade de fontes, backup básico e fluxo real de leitura tiver passado pelos critérios de aceite do Prompt 1. Este prompt é atemporal: a conversa deve verificar se o gate foi realmente atingido, em vez de confiar na data ou numa afirmação antiga.
+
+## Texto do prompt
+
+Você vai continuar o projeto Moku + Tsunagu depois da consolidação da fundação de extensões e leitura. Seu objetivo é recuperar e implementar, sem perdas, as melhorias próprias já solicitadas/aprovadas e avançar na paridade funcional com Suwayomi.
+
+### 1. Verifique o gate antes de começar
+
+Leia o DOCUMENTATION_INDEX.md e este arquivo. Depois leia os CURRENT_HANDOFF.md dos dois repositórios, PROJECT_CONTEXT.md, README de ambos, plano ativo de feedback do Moku, PROJECT_READINESS_MATRIX.md, ADR de identidade e documentos relacionados aos recursos que for trabalhar.
+
+Confirme com código, testes e validação recente que o gate do Prompt 1 está concluído: extensões e fontes funcionam, idiomas são resolvidos corretamente, obras reais podem ser lidas do início ao fim, identidade/proveniência está estável, backup cobre fontes ausentes e a capa cacheada aparece ao abrir a ficha. Não aceite como prova somente um documento antigo, nome de extensão na UI ou CI verde.
+
+Se algum desses requisitos regrediu ou nunca foi concluído, priorize corrigi-lo antes de iniciar melhorias secundárias.
+
+### 2. Faça inventário antes de implementar
+
+Não confie na memória da conversa nem em uma lista parcial. Compare:
+
+- pedidos e aprovações presentes em PROJECT_CONTEXT.md e nos arquivos de feedback;
+- melhorias descritas no handoff e na readiness matrix;
+- código atual, testes e histórico de commits;
+- funcionalidades equivalentes oferecidas pelo Suwayomi;
+- decisões específicas que deliberadamente limitam a experiência Moku.
+
+Para cada item, classifique claramente: preservado e validado; implementado sem validação integrada; parcial; ausente; regressão; substituído por decisão explícita; não aplicável ao desktop Moku. Inclua critério de aceite e dependências. Não marque uma funcionalidade como concluída apenas porque existe um componente ou uma configuração.
+
+### 3. Recursos próprios do Moku que não podem ser esquecidos
+
+Preserve os requisitos aprovados abaixo, conferindo os documentos e o código antes de decidir que já estão concluídos.
+
+**Home e ambiência**
+- A ambiência visual derivada da capa deve existir exclusivamente na Home, dentro do hero/backdrop da Home.
+- Nunca aplicar ambiência na ficha da obra, prévia, leitor ou outras telas.
+- Preservar as opções de conteúdo/destaques da Home, como atividade recente, últimas adições, Popular, aleatório, mais lidos e biblioteca, conforme configuração já aprovada.
+- Preservar limites e configurações de destaques/pins e rotação, se ainda fizerem parte da implementação aprovada.
+- Não sacrificar velocidade da Home com downloads de capa, filtros ou efeitos pesados.
+
+**Popular Right Now**
+- Em uma nova sessão real do aplicativo, embaralhar o conjunto de fontes elegíveis; não exibir a lista em ordem alfabética fixa.
+- Equilibrar resultados entre fontes, evitando que uma fonte monopolize os primeiros cards.
+- A amostra, a ordem das fontes, os resultados e a posição de scroll devem permanecer congelados enquanto o processo do aplicativo permanecer aberto, inclusive ao navegar para Biblioteca ou outras telas e retornar.
+- Ao encerrar completamente o processo, a próxima inicialização pode criar uma nova amostra aleatória.
+- O botão manual Shuffle reorganiza a amostra já coletada com diversidade entre fontes. Não afirmar que ele consulta novas obras ou cria uma nova amostra, a menos que isso seja uma mudança explicitamente aprovada.
+- Não perder resultados, filtros ou sessões da Pesquisa Global ao ajustar Popular. Os controles de visibilidade da Pesquisa Global e do Popular devem permanecer independentes.
+
+**Biblioteca, organização e histórico**
+- Preservar organização por pastas/categorias, ordenação e filtros independentes conforme os requisitos existentes.
+- Preservar retorno à posição/scroll e reutilização de estado válido ao navegar entre Biblioteca, Search, Popular e ficha.
+- Preservar Recent Activity, heatmap de leitura, navegação por ano/mês/dia e histórico clicável conforme a especificação aprovada.
+- Não transformar histórico e heatmap em dados estimados. Use sessões/progresso realmente registrados.
+
+**Pesquisa, fontes e migração**
+- Preservar Pesquisa Global agrupada por fonte, resultados progressivos e a capacidade de mostrar tudo que já chegou da página retornada.
+- Manter expansão, paginação, ordenação e rolagem por fonte independentes quando previstas.
+- Preservar os filtros nativos da extensão; não trocar por filtros genéricos incompletos.
+- Manter busca por tags/fontes e histórico/snapshots de sessão conforme os testes aprovados.
+- Preservar migração individual e em lote, inspeção da obra de destino antes de efetivar a troca, tratamento de capítulos e retorno ao contexto anterior.
+- Evitar duplicar obras ou trocar a fonte ativa sem escolha clara.
+
+**Capas**
+- Ao abrir a ficha de uma obra da Biblioteca, reutilizar imediatamente a capa já disponível/cacheada; não mostrar placeholder vazio até uma segunda busca.
+- Preservar melhorias aprovadas de seleção, busca, cache, invalidação e proveniência da capa.
+- Não sobrescrever capa customizada/override nem confundir uma capa com a identidade da obra.
+
+**Leitor**
+- Preservar os modos e presets aprovados, incluindo Single/Double/Long Strip e os modos de ajuste disponíveis.
+- A normalização deve afetar apenas páginas portrait com proporções suficientemente semelhantes, usando amostra/mediana confiável; não alterar páginas de paisagem, duplas ou outliers.
+- O ajuste à janela deve respeitar proporção e viewport, sem cortar imagem.
+- O modo de preencher a área do leitor deve ser claramente distinguido de normalização e ajuste dentro da janela; não distorcer ou cortar conteúdo.
+- Preservar configurações por modo e demais controles já aprovados.
+- Validar navegação, nitidez, memória, scroll, retorno e progresso em capítulo real.
+
+**Backup, sync e dados**
+- Preservar exportação/importação nos formatos existentes, incluindo .mokubackup e compatibilidade .tachibk, respeitando o que cada formato representa.
+- Obras devem continuar preservadas mesmo quando a extensão ou o repositório estiver ausente.
+- Preservar proveniência da fonte, identidade da extensão, metadados suportados, categorias, progresso, bookmarks, histórico, trackers, preferências e capas, conforme o contrato de cada formato.
+- Testar round-trip em cópias isoladas; não experimentar com o banco real.
+- Preservar Moku Sync, pareamento, progresso, biblioteca, pastas e histórico, com negociação de versões/capabilities quando necessária.
+- Não enviar formato/operation v2 para peers que não o suportem.
+
+**Outros recursos aprovados**
+- Downloads e fila de downloads não devem ser removidos.
+- Preservar automações já aprovadas, tracking, presença Discord, diagnósticos e recursos de recuperação.
+- Melhorias de cache, lazy-loading, proteção contra respostas obsoletas e controle de concorrência são importantes; não removê-las apenas por parecerem complexas.
+
+### 4. Paridade funcional com Suwayomi
+
+Use o Suwayomi como referência funcional profunda, mas não copie indiscriminadamente toda função de servidor para um aplicativo desktop. Faça uma auditoria atualizada e compare, no mínimo:
+
+- gerenciamento de extensões e repositórios;
+- descoberta, navegação, filtros e pesquisa de fontes;
+- biblioteca, pastas/categorias, filtros, ordenação, seleção múltipla e ações em lote;
+- capítulos recentes, atualizações, notificações e agendamento de atualização da biblioteca;
+- downloads, fila, cancelamento, retry e automações;
+- migração de obras;
+- leitor, modos, ajustes, atalhos, preferências por obra e navegação;
+- histórico, estatísticas, bookmarks e tracking;
+- backup/restore e compatibilidade;
+- configurações, temas e notificações;
+- recursos server-only, como OPDS ou atualização da WebUI/servidor, classificados quanto à aplicabilidade em vez de implementados automaticamente.
+
+Respeite as decisões próprias do Moku, especialmente ambiência somente na Home. Para qualquer recurso de Suwayomi, explique o benefício real, dependências, risco, custo de manutenção e critério de aceite.
+
+### 5. Ordem e método de execução
+
+- Transforme o inventário em uma matriz completa, incluindo origem do requisito, status no #35 quando verificável, estado atual, commits, dependências, risco e teste de aceite.
+- Recupere primeiro recursos aprovados que já estavam implementados e foram perdidos na reconstrução.
+- Implemente em blocos coesos; testes e documentação acompanham cada marco.
+- Não faça uma reescrita geral para adicionar vários recursos ao mesmo tempo.
+- Priorize desempenho e estabilidade em todas as telas. Não introduza polling, preloads ou tarefas de background que prejudiquem leitura e navegação.
+- Meça antes/depois com cenários comparáveis. Não declare ganho sem evidência.
+- Mantenha os dois PROJECT_CONTEXT.md byte a byte idênticos.
+- Atualize CURRENT_HANDOFF.md em marcos substanciais, PROJECT_READINESS_MATRIX.md quando os estados mudarem e DOCUMENTATION_INDEX.md sempre que houver mudança na coleção de Markdown.
+- Não remova requisitos ou recursos aprovados silenciosamente. Se houver conflito real ou inviabilidade, explique a evidência e peça decisão antes de descartar.
+
+### 6. Critério de conclusão
+
+A frente de melhorias só pode ser declarada encerrada quando o inventário de recursos aprovados estiver coberto por código e testes, as validações integradas relevantes tiverem sido feitas, as lacunas deliberadas estiverem documentadas e a paridade Suwayomi tiver sido classificada por aplicabilidade. “Implementado”, “testado em CI” e “validado no Windows pelo usuário” são estados distintos.
+
+Continue a partir do estado real dos forks e avance de forma autônoma, sem pedir ao usuário para repetir o que já está registrado.
+
+---
+
+# Plano dos três prompts de auditoria profunda para uso futuro
+
+Os três prompts abaixo são fases futuras separadas. Não os execute durante a continuidade normal dos Prompts 1 e 2. Eles devem ser elaborados quando a etapa correspondente começar, usando a documentação e o código atualizados daquele momento.
+
+## Prompt 3 — Auditoria ultimate do Suwayomi (Cloud)
+
+**Momento de uso:** quando for iniciar a análise profunda do projeto original Suwayomi, antes de usar essa análise como base para novas decisões de arquitetura.
+
+**Objetivo:** fazer o Cloud estudar o Suwayomi de ponta a ponta, com atenção especial ao sistema de extensões e à semântica de idiomas. Não basta ler README ou documentação de alto nível. Deve inspecionar arquitetura, código, contratos, dados, chamadas, runtime e testes.
+
+**Escopo obrigatório:**
+- como repositórios são adicionados, identificados, atualizados, sincronizados e removidos;
+- como extensões são descobertas, filtradas, instaladas, atualizadas, carregadas, descarregadas e executadas;
+- como o runtime identifica extensões e fontes e resolve colisões;
+- como packageName, extension ID, source ID, IDs externos e origem/repositório se relacionam;
+- como variantes de idioma são declaradas, interpretadas, filtradas, priorizadas e apresentadas;
+- como uma pesquisa por idioma é convertida em consultas reais às fontes;
+- como fontes ALL/sem idioma específico interagem com os filtros de idiomas;
+- como o resultado correto é resolvido para ficha, capítulos, conteúdo e imagens;
+- como falhas, extensão ausente, repositório ausente e atualização de extensão são tratados;
+- como biblioteca, backup, restore, histórico e migração preservam a relação entre obra e fonte;
+- quais responsabilidades ficam no cliente, servidor, runtime e camada de extensão.
+
+**Método e entregáveis esperados:**
+1. Mapear os fluxos reais com caminhos de arquivos, classes, funções, modelos e relações entre camadas.
+2. Separar comportamento comprovado no código, comportamento coberto por testes, documentação e hipótese.
+3. Fazer diagramas de sequência/arquitetura dos fluxos críticos.
+4. Criar uma matriz de identificadores e provar onde cada um nasce, é persistido, transformado e consumido.
+5. Mapear o caminho completo idioma → extensão → fonte/variante → pesquisa → obra → capítulo → páginas.
+6. Registrar casos-limite, incompatibilidades, limitações e critérios de teste.
+7. Citar arquivos, símbolos e trechos exatos; não inventar APIs ou comportamentos ausentes.
+8. Entregar um relatório reutilizável que possa orientar a comparação posterior com Moku/Tsunagu.
+
+Não modificar o Suwayomi nem seu banco/dados. Esta fase é auditoria de leitura. A análise deve ser profunda, rastreável e reproduzível.
+
+## Prompt 4 — Auditoria integral do fork Moku + Tsunagu (Cloud)
+
+**Momento de uso:** somente depois que a fundação de extensões/leitura estiver consolidada e documentada.
+
+**Objetivo:** fazer o Cloud compreender integralmente o nosso código, decisões e adaptações, do frontend ao backend e sandbox, sem inferir que o fork funciona como o upstream.
+
+**Escopo obrigatório:**
+- arquitetura e fronteiras Moku/Tsunagu;
+- catálogo e lifecycle de repositórios/extensões;
+- IDs compostos, repository_key, runtime_id, packageName, sourceId, variantes e provenance de obras;
+- banco, migrations, GraphQL/REST, cache, arquivos, locks, sandbox, classloaders e execução das extensões;
+- semântica de PT-BR/EN/ALL e resolução dos resultados;
+- caminho de pesquisa → ficha → capítulos → conteúdo/imagens → reader;
+- backup .mokubackup/.tachibk/SQLite, restore e fontes ausentes;
+- Sync, compatibilidade de protocolos e capacidades;
+- testes automatizados, validações Windows, falhas conhecidas e recursos aprovados;
+- histórico de decisões e razões de desvios em relação ao Suwayomi.
+
+**Entregáveis esperados:** mapa completo de arquivos e módulos; diagramas dos fluxos; matriz de IDs e modelos; mapa de persistência; matriz de testes e cobertura; divergências intencionais entre Moku/Tsunagu e Suwayomi; lista de riscos e perguntas ainda sem prova.
+
+Não alterar código durante esta fase de compreensão. Distinguir estado atual confirmado de documentos históricos. Não usar dados pessoais nem banco real do usuário.
+
+## Prompt 5 — Correlação Suwayomi × Moku/Tsunagu (Cloud)
+
+**Momento de uso:** somente depois que os Prompts 3 e 4 tiverem sido executados e os dois relatórios estiverem disponíveis.
+
+**Objetivo:** correlacionar a implementação original do Suwayomi com a implementação própria Moku/Tsunagu, identificando equivalências, lacunas, diferenças deliberadas, adaptações necessárias e oportunidades de melhoria.
+
+**Método obrigatório:**
+- comparar fluxo por fluxo e entidade por entidade; não comparar apenas nomes de classes;
+- relacionar repositório, extensão, identidade, idioma, fonte, obra, capítulo, página, backup e sync;
+- classificar cada comportamento como equivalente, parcialmente equivalente, ausente, intencionalmente diferente, incompatível ou ainda não comprovado;
+- apontar exatamente quais componentes do fork correspondem às responsabilidades do upstream;
+- identificar recursos do fork que não existem no upstream e devem ser preservados;
+- detectar perdas de semântica, dados e compatibilidade;
+- distinguir correções necessárias de oportunidades opcionais;
+- mapear riscos de migration, runtime, cache, backup e protocolo;
+- criar testes de paridade que reproduzam o comportamento relevante sem copiar dados privados;
+- recomendar ordem de implementação com dependências e critérios verificáveis.
+
+**Entregável final:** uma matriz de correlação auditável Suwayomi × Moku × Tsunagu, com evidências nos dois códigos, decisões recomendadas e plano de execução incremental. Não modificar nenhum dos projetos durante a etapa de correlação sem uma fase de implementação explicitamente autorizada.
+
+---
+
+# Regra de manutenção deste documento
+
+Este arquivo é o catálogo canônico dos prompts de continuidade e do plano futuro. Atualize-o sempre que o usuário aprovar uma mudança de estratégia, surgir um requisito estrutural novo ou os prompts precisarem evoluir. Não fixe neste documento o número atual de uma issue, SHA, build, data de CI ou tarefa temporária; esses dados pertencem ao CURRENT_HANDOFF.md e aos registros técnicos apropriados.
