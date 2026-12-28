@@ -41,9 +41,8 @@ enum BackendEvent {
     Crashed { code: Option<i32>, log: String },
 }
 
-// First-run Windows startup may apply the full SQLite schema and warm every saved library cover.
-// The desktop readiness cap must leave room for a large imported library and slower disks.
-const READY_TIMEOUT_SECS: u64 = 900;
+// First-run startup may warm every saved library cover before publishing readiness.
+// Do not time out a healthy server while it is preparing a large imported library.
 const STDIN_EXIT_GRACE: Duration = Duration::from_secs(5);
 #[cfg(unix)]
 const SIGTERM_GRACE: Duration = Duration::from_secs(10);
@@ -606,16 +605,13 @@ async fn start(app: AppHandle) -> Result<(), String> {
     // Stored right away so quitting while the server starts still stops it.
     *state.child.lock().await = Some(child);
 
-    let ready = tokio::time::timeout(Duration::from_secs(READY_TIMEOUT_SECS), ready_rx).await;
-
-    let (url, version) = match ready {
-        Ok(Ok(r)) => r,
-        Ok(Err(_)) => {
-            return fail_start(&app, &state, "the server exited before it was ready".into()).await
-        }
+    // The server itself drains startup preparation before it emits TSUNAGU_READY.
+    // Wait without an arbitrary deadline; if the process exits or the app stops it,
+    // the stdout task closes the channel and this returns through the failure path.
+    let (url, version) = match ready_rx.await {
+        Ok(r) => r,
         Err(_) => {
-            let msg = format!("the server did not start within {READY_TIMEOUT_SECS}s");
-            return fail_start(&app, &state, msg).await;
+            return fail_start(&app, &state, "the server exited before it was ready".into()).await
         }
     };
     if state.child.lock().await.is_none() {
