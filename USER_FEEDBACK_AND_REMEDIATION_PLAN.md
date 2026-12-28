@@ -1,7 +1,7 @@
 # Moku Test #18 — plano ativo de correção de desempenho e regressões
-**Atualizado:** 27/12/2026 — idioma legacy, retorno da Biblioteca e inventário por sourceId com CI aprovada
+**Atualizado:** 28/12/2026 — candidato Moku Test 0.16.0 integrado; CI e pacote verificados, runtime manual pendente
 **Status:** O usuário testou o Setup #32, gostou muito e pretende começar a usar o Moku. Search e migração receberam avaliação especialmente positiva. Feedback novo registrado: primeira Biblioteca lenta/vazia; reuso imediato de capas na ficha; fluidez/soft scrolling; latência intermitente de Search/fichas; contadores de extensões; ajustes de Home/ActivityHeatmap; scroll independente por pasta e preservado em Search; fechamento do Directory Library por clique externo. A causa completa da lentidão ainda não está estabelecida. Recebidos screenshot, JSON Session Performance e trecho do Backend Log; a primeira medição identificou DataLoaders de Library muito lentos e um caminho ineficiente de LatestChapter. O log fornecido termina durante sincronização e não será tratado como Copy All completo. Hero/destaques rotativos, MAL/AniList, WebView de login e catálogo de capítulos ficam no roadmap futuro. Downloads não serão removidos.
-**Última build Windows de teste validada estaticamente:** Moku Test 0.16.0 / Installer #35; Moku `f2b41912f47acd9e371dd4776b9ac47252bd0bd0`, Tsunagu `06ba84901d3f42dbd79746e7759b8861eeb85400`. Setup x64, manifesto e SHA-256 conferidos; validação runtime no PC do usuário ainda pendente.
+**Candidato Windows mais recente:** Moku Test 0.16.0 / Windows Test Installer `52204509323`; Moku `d42e405d1bdd4695bde9b11b6cb15256d16ea286`, Tsunagu `f999e0794b718ef658f280c821ab802b1fc1583b`. Setup x64, manifesto, conteúdo do ZIP e SHA-256 verificados independentemente. A build não foi instalada/executada no Windows nesta sessão; aceite de runtime continua pendente.
 
 > O histórico do plano anterior, incluindo feedbacks, implementações, commits e validações dos testes anteriores, foi preservado integralmente em [USER_FEEDBACK_AND_REMEDIATION_ARCHIVE_2026-12-20.md](USER_FEEDBACK_AND_REMEDIATION_ARCHIVE_2026-12-20.md). Este arquivo contém somente o problema ativo do teste #18. O estado geral, as regras permanentes e o baseline completo estão no [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 
@@ -89,10 +89,8 @@ Não confundir evidência temporal com causalidade. Inspecionar e testar cada hi
 - Auditar identidade local/remota, `ResolveMedia`, capítulos e o card “No chapters in local library”.
 - Conectar corretamente o clique do resultado global à ficha/rota de obra, usando ID estável e válido.
 
-### P0 — Leitor
-- Rastrear `ReaderProgressBar`, `MangaReader`, `primedJump`, `jumpToPage` e os handlers de pointer/mouse/keyboard.
-- Reproduzir seek por clique e arraste, incluindo 20/33, 28, 34/46, limites de capítulo, double-page e long-strip.
-- Corrigir o fluxo sem pular páginas/capítulos nem executar jumps duplicados; adicionar testes de regressão.
+### Leitor — encerrado
+- O posicionamento de capítulo, seek e Chapter Picker já foram corrigidos. Esta frente não pertence à lista ativa nem aos gates deste ciclo; reabrir somente por solicitação explícita ou regressão reproduzível.
 
 ### P1 — Experiência integrada e medição
 - Otimizar abertura de ficha, primeira capa e inventário de capítulos sem bloquear renderização do conteúdo disponível.
@@ -2991,3 +2989,14 @@ Esses sinais não devem ser misturados temporalmente com o Performance JSON de 2
 - Artifact 18007263566, contendo apenas Moku-Test_0.16.0_x64-setup.exe, BUILD-MANIFEST.txt e sidecar .sha256. Nenhum diretório/arquivo extra.
 - Hash do Setup recalculado após download: 6012e72be5bacc38d83bdc7683e397a1ec23fcacc936bd9d327bb89cae2d0a75, igual ao manifesto e sidecar. Hash do ZIP: b7a3f158e95a4b2472746a7966dc42f436e7e25b09eba3fefbbb0b852ba34a18; teste de integridade passou.
 - Isto valida o artefato e sua integridade. Não valida instalação/execução Windows nem aceite manual das correções. A próxima validação deve ser focalizada no perfil Moku Test isolado: Home/500, pré-carga/ficheiros de capas, Biblioteca/scroll, variantes PT-BR e páginas reais de Manga Ball e X Comic, seek e Chapter Picker. Preservar integralmente o perfil normal e os dados originais do Suwayomi.
+
+
+## Atualização operacional — Setup Moku Test 0.16.0 de 28/12/2026
+
+- O workflow Windows Test Installer `52204509323` concluiu **success**. Artefato Actions ID `18013842875`, Moku `d42e405d1bdd4695bde9b11b6cb15256d16ea286` e Tsunagu `f999e0794b718ef658f280c821ab802b1fc1583b`.
+- Moku Desktop `52204509235` e Windows Rust `52204509222` passaram no SHA exato. Tsunagu PR CI `52200775978` passou no SHA exato.
+- O ZIP contém exclusivamente `Moku-Test_0.16.0_x64-setup.exe` (125.068.724 bytes), `BUILD-MANIFEST.txt` (619 bytes) e sidecar `.sha256` (98 bytes). ZIP integrity test passou.
+- SHA-256 do Setup: `ec961b8b74b524859d75c6ac6d2d410d4086dee5892b5ba47eed1fae3d9b6349`. Recalculado após extração e igual ao manifesto e sidecar. SHA-256 ZIP: `9dec7d6ba1fc87559a3e6cf2e0fb99484b15cd9e01135a1e070502e496a83225`.
+- Próxima validação: Home/READY com diagnósticos sincronizados se falhar; arquivos reais de capas e status do `cover_warmup_startup`; tempo real da Biblioteca fria/quente e scroll; conteúdo de capítulos/páginas de Manga Ball PT-BR e X Comic PT-BR.
+- Posicionamento do capítulo, seek e Chapter Picker estão encerrados. Não são parte da bateria pendente.
+- O Setup não foi instalado/executado no Windows nesta sessão. Não declarar aceite manual até a execução no perfil isolado Moku Test.
