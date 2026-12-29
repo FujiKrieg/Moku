@@ -55,3 +55,15 @@ test("scroll anchor restoration ignores non-finite geometry", () => {
   assert.ok(anchor);
   assert.equal(scrollAnchorDelta(anchor, Number.POSITIVE_INFINITY, 250), 0);
 });
+
+test("manual scroll takeover clears a pending image-reflow anchor", () => {
+  const anchors = new ScrollAnchorCoordinator<string>();
+  const captured = anchors.capture("page-before-scroll", 310, 250);
+  assert.ok(captured);
+
+  // Manual wheel/drag input invalidates the pending frame restoration.
+  anchors.clear();
+
+  assert.equal(anchors.current(), null);
+  assert.equal(anchors.take(), null);
+});

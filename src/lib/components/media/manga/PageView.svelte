@@ -8,7 +8,7 @@
   import type { PinchTracker }  from "#lib/components/media/manga/lib/pinchZoom.ts";
   import { clampInspectPan, createPageGestures, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
   import { READ_LINE_PCT, alignElementToReadLine, holdPosition } from "#lib/components/media/manga/lib/scrollHandler.ts";
-  import { isReaderTransitionCurrent } from "#lib/components/media/manga/lib/readerTransitionGuard.ts";
+  import { isReaderTransitionCurrent, ReaderTransitionEpoch } from "#lib/components/media/manga/lib/readerTransitionGuard.ts";
   import { pageMenuTrigger }    from "#lib/components/media/manga/lib/pageMenuTrigger.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
   import { tick, untrack }      from "svelte";
@@ -115,21 +115,31 @@
   let stripChunks = $state<StripChapter[]>([]);
 
   export function loadStrip(chapterId: string, chapterName: string, urls: string[], resumeTo = 0, offset = 0) {
+    // A chapter replacement supersedes delayed restores and hold callbacks.
+    cancelStripRestore();
     stripChunks = [{ chapterId, chapterName, urls }];
-    stopHold?.();
     if (resumeTo <= 1 && offset <= 0) return;
     const idx = Math.max(0, resumeTo - 1);
-    setTimeout(async () => {
-      await scrollToFlatIndex(idx);
-      if (offset > 0 && containerEl) {
-        stopHold?.();
-        stopHold = holdPosition(containerEl, () => alignStrip(idx, offset));
-      }
+    stripRestoreTimer = setTimeout(() => {
+      stripRestoreTimer = null;
+      void scrollToFlatIndex(idx, offset > 0 ? offset : 0.5);
     }, 0);
   }
 
   let stopHold: (() => void) | null = null;
-  $effect(() => () => stopHold?.());
+  const stripHoldEpoch = new ReaderTransitionEpoch();
+  let stripRestoreTimer: ReturnType<typeof setTimeout> | null = null;
+
+  function cancelStripRestore() {
+    stripHoldEpoch.invalidate();
+    if (stripRestoreTimer) clearTimeout(stripRestoreTimer);
+    stripRestoreTimer = null;
+    stopHold?.();
+    stopHold = null;
+    stripRef?.cancelPendingAnchorRestore();
+  }
+
+  $effect(() => () => cancelStripRestore());
 
   function readLineY(el: HTMLElement): number {
     return el.getBoundingClientRect().top + el.clientHeight * READ_LINE_PCT;
@@ -768,15 +778,43 @@
   export function captureAnchor()              { stripRef?.captureAnchor(); }
   export function restoreAnchor()              { stripRef?.restoreAnchor(); }
   export function notifyScrollCenter(idx: number)        { stripRef?.notifyScrollCenter(idx); }
-  export async function scrollToFlatIndex(idx: number) {
+  export async function scrollToFlatIndex(idx: number, pageOffset = 0.5) {
+    const token = stripHoldEpoch.begin();
     stopHold?.();
     stopHold = null;
+    stripRef?.cancelPendingAnchorRestore();
     await stripRef?.scrollToFlatIndex(idx);
-    if (!containerEl) return;
+    if (!stripHoldEpoch.isCurrent(token) || !containerEl) return;
     const slot = containerEl.getElementsByClassName("strip-slot")[idx];
-    if (slot instanceof HTMLElement) {
-      stopHold = holdPosition(containerEl, () => alignStrip(idx, 0.5));
+    if (slot instanceof HTMLElement && stripHoldEpoch.isCurrent(token)) {
+      stopHold = holdPosition(containerEl, () => alignStrip(idx, pageOffset));
     }
+  }
+
+  function handlePageMouseDown(e: MouseEvent) {
+    if (style === "longstrip") cancelStripRestore();
+    onInspectMouseDown(e);
+  }
+
+  function handlePagePointerDown(e: PointerEvent) {
+    if (style === "longstrip") cancelStripRestore();
+    onPointerDown(e);
+  }
+
+  function handlePageWheel(e: WheelEvent) {
+    if (style === "longstrip" && !e.ctrlKey) cancelStripRestore();
+    if (e.ctrlKey) e.preventDefault();
+    handleWheel(e);
+  }
+
+  function handlePageKeyDown(e: KeyboardEvent) {
+    if (style === "longstrip") cancelStripRestore();
+    if (e.key === " " && style === "longstrip") {
+      e.preventDefault();
+      settingsState.settings.autoScroll = !settingsState.settings.autoScroll;
+      return;
+    }
+    if ((e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowDown") && style !== "longstrip") e.preventDefault();
   }
   export function pauseAutoScroll()            { stripRef?.pauseAutoScroll(); }
   export function beginManualScroll()           { stripRef?.beginManualScroll(); }
@@ -878,20 +916,10 @@
   onauxclick={(e) => { if (e.button === 1 && style === "longstrip") e.preventDefault(); }}
   ondblclick={handleDblClick}
   onscroll={style === "longstrip" ? handleScroll : undefined}
-  onmousedown={onInspectMouseDown}
-  onpointerdown={onPointerDown}
-  onwheel={(e) => {
-    if (e.ctrlKey) e.preventDefault();
-    handleWheel(e);
-  }}
-  onkeydown={(e) => {
-    if (e.key === " " && style === "longstrip") {
-      e.preventDefault();
-      settingsState.settings.autoScroll = !settingsState.settings.autoScroll;
-      return;
-    }
-    if ((e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowDown") && style !== "longstrip") e.preventDefault();
-  }}
+  onmousedown={handlePageMouseDown}
+  onpointerdown={handlePagePointerDown}
+  onwheel={handlePageWheel}
+  onkeydown={handlePageKeyDown}
 >
   {#if loading}
     <div class="center-overlay">

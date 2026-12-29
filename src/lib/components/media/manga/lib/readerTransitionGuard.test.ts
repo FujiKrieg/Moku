@@ -41,3 +41,21 @@ test("cancelling a timed chapter-boundary turn clears both turning and fade stat
   cancelReaderTurnState(state);
   assert.deepEqual(state, { turning: false, boundaryFading: false });
 });
+
+test("a superseded Long Strip seek cannot install an old position hold after its await", () => {
+  const epoch = new ReaderTransitionEpoch();
+  const oldSeek = epoch.begin();
+  const latestSeek = epoch.begin();
+
+  assert.equal(epoch.isCurrent(oldSeek), false);
+  assert.equal(epoch.isCurrent(latestSeek), true);
+});
+
+test("replacing a Long Strip chapter invalidates its delayed resume restoration", () => {
+  const epoch = new ReaderTransitionEpoch();
+  const pendingRestore = epoch.begin();
+
+  epoch.invalidate();
+
+  assert.equal(epoch.isCurrent(pendingRestore), false);
+});

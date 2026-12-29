@@ -257,18 +257,14 @@
       centerIdx  = 0;
       aspectMap.clear();
       normalizedByChapter.clear();
-      if (anchorRestoreRaf) cancelAnimationFrame(anchorRestoreRaf);
-      anchorRestoreRaf = 0;
-      scrollAnchors.clear();
+      cancelPendingAnchorRestore();
     });
   });
 
   $effect(() => () => {
     stripSeekEpoch.invalidate();
     if (recalcTimer) clearTimeout(recalcTimer);
-    if (anchorRestoreRaf) cancelAnimationFrame(anchorRestoreRaf);
-    anchorRestoreRaf = 0;
-    scrollAnchors.clear();
+    cancelPendingAnchorRestore();
   });
 
 
@@ -281,6 +277,7 @@
     const token = stripSeekEpoch.begin();
     const container = containerEl;
     if (!container || !flatPages.length) return;
+    cancelPendingAnchorRestore();
     centerIdx = idx;
     recalcWindow(idx);
     await tick();
@@ -292,8 +289,16 @@
   const scrollAnchors = new ScrollAnchorCoordinator<HTMLElement>();
   let anchorRestoreRaf = 0;
 
+  /** Discard a captured layout anchor when the reader takes manual control. */
+  export function cancelPendingAnchorRestore() {
+    if (anchorRestoreRaf) cancelAnimationFrame(anchorRestoreRaf);
+    anchorRestoreRaf = 0;
+    scrollAnchors.clear();
+  }
+
   export function captureAnchor() {
-    if (!containerEl || scrollAnchors.current()) return;
+    // A late image decode must not pull the reader back after manual input.
+    if (!containerEl || autoScrollPaused || manualScrollActive || stripDragging || scrollAnchors.current()) return;
     if (slotListFor !== containerEl) {
       slotList = containerEl.getElementsByClassName("strip-slot") as HTMLCollectionOf<HTMLElement>;
       slotListFor = containerEl;
@@ -338,6 +343,7 @@
 
   export function pauseAutoScroll() {
     autoScrollPaused = true;
+    cancelPendingAnchorRestore();
     if (autoScrollPauseTimer) clearTimeout(autoScrollPauseTimer);
     autoScrollPauseTimer = manualScrollActive
       ? null
