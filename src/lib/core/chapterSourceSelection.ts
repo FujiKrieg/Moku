@@ -13,6 +13,41 @@ export interface ChapterSourceRequest {
 }
 
 /**
+ * Resolve the source label for the chapter currently shown by the reader.
+ * Chapter.sourceId is the exact database MediaSource row ID. On older server
+ * responses without that field, use the source-scoped request only when it
+ * identifies one unambiguous row; never fall back to the active/preferred APK
+ * variant when multiple languages are attached.
+ */
+export function selectReaderMediaSource(
+  chapter: Pick<Chapter, "sourceId"> | null | undefined,
+  sources: readonly MediaSource[] | null | undefined,
+  requests: readonly ChapterSourceRequest[] = [],
+): MediaSource | null {
+  const rows = sources ?? [];
+  const chapterSourceId = chapter?.sourceId?.trim();
+  if (chapterSourceId) {
+    return rows.find((source) => source.id === chapterSourceId) ?? null;
+  }
+
+  if (requests.length === 1) {
+    const request = requests[0];
+    if (request.mediaSourceId) {
+      return rows.find((source) => source.id === request.mediaSourceId) ?? null;
+    }
+    const matching = rows.filter((source) =>
+      source.kind === "extension"
+      && source.externalId === request.externalId
+      && canonicalLang(source.extensionLang ?? "unknown") === canonicalLang(request.language)
+    );
+    return matching.length === 1 ? matching[0] : null;
+  }
+
+  if (requests.length > 1) return null;
+  return rows.length === 1 ? rows[0] : null;
+}
+
+/**
  * When a saved title has no usable extension route, keep persisted extension
  * chapters readable only when their owner is unambiguous: a single unavailable
  * active source, or one unavailable extension source total. Never choose a
