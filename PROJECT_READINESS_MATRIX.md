@@ -708,3 +708,21 @@ Perfil normal, Biblioteca, Popular e Pesquisa Global não foram alterados. Insta
 | Manual Windows acceptance | Pendente | Instalar somente novo Setup e validar Home, Global Search, header PT-BR/EN/ALL, Biblioteca por extensão, busca/salvo Manga Ball/XCOMIC, Long Strip e modos de página. |
 
 Nenhuma alteração ao DB real ou migration; perfil normal, dados Suwayomi e extensões de terceiros intocados. Moku normal e Tsunagu devem estar fechados durante teste do Moku Test.
+
+## Aceite pós-Test #29 / candidato Test #30 (29/12/2026)
+
+| Área | Resultado atual | Evidência / próximo gate |
+|---|---|---|
+| Home | Regressão corrigida em código | O efeito que causava effect_update_depth_exceeded foi removido ao restaurar Home/state/components ao baseline #28; testar no Setup #30. |
+| Pesquisa Global / Popular | Baseline #28 restaurado | Search, KeywordTab e paginação Popular retornados ao código conhecido; validar velocidade e primeiro resultado no novo Setup. Latência externa permanece variável. |
+| Biblioteca de extensões | Correção de UI aplicada | Agrupamento usa a MediaSource ativa exata e recusa fallback ambíguo; contagem por pacote deduplica uma obra. Testar Manga Ball/XCOMIC. |
+| Preview de obra | Correção de UI aplicada | Nome/idioma deriva da variante selecionada, com proteção contra resposta assíncrona obsoleta. |
+| Cabeçalho do leitor | Correção de UI aplicada | Resolve pelo Chapter.sourceId; fallback só para uma source request/linha inequívoca. Testes passam. |
+| Identidade histórica das obras | Em investigação | Migration 0034 pode ter atribuído preferred EN a rows antigas sem legacy_source_id; hipótese ainda sem confirmação por obra. Sem remapeamento ou DB write. |
+| Moku Desktop Validation | Success | SHA 7b294e961b4744422c355df67ea9d972c1ba4751, run 52605759096. |
+| Windows Rust Validation | Success | SHA 7b294e961b4744422c355df67ea9d972c1ba4751, run 52605758303. |
+| Tsunagu backend / sandbox CI | Success | SHA 537310c5180ed72d0b4b633edb087c19f8ba948d, PR-event run 52603302101. |
+| Integrated Windows Setup #30 | In progress | Workflow #189 / run 52605758404; backend Go, sandbox JAR, trimmed JRE e staged validation success; Tauri desktop build ainda em execução na última checagem. |
+| Manual Windows acceptance | Pendente | Só depois de validar e entregar Setup #30: Home, Global Search, Manga Ball/XCOMIC PT-BR/EN/ALL, preview/header, Long Strip e Single/Double. |
+
+O workflow integrado #188 / run 52603439271 não inclui a correção final do cabeçalho e está supersedido. Não distribuir esse artefato. Nenhum perfil/DB do usuário, dado Suwayomi, fonte third-party, main/upstream ou PR #1 foi alterado/mesclado. Moku Test deve rodar sem Moku normal/Tsunagu simultâneos.
