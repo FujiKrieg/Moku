@@ -570,3 +570,18 @@ Ver também docs/READER_RELIABILITY_CONTINUITY_2026-12-29.md (handoff detalhado)
 | Leitor / scroll / seleção de página | Bugs documentados e ainda abertos | Backlog posterior à fundação de extensões; só validar página real como parte da cadeia de fonte |
 
 **Diretriz ativa:** corrigir defeitos existentes de extensões, repositórios e fontes, sem acrescentar funcionalidades. A rapidez atual de Biblioteca, Popular Right Now e Pesquisa Global foi confirmada pelo usuário e não deve regredir. O scroll do leitor e da Biblioteca não são prioridade desta etapa. Ver Prompt 7 no documento de continuidade e a correção de precedência no CURRENT_HANDOFF.
+ 
+## Leitor — resultado do bloco de correções de 29/12/2026
+
+| Área | Estado | Evidência / limite |
+|---|---|---|
+| Long Strip — saltos por âncora concorrente | Corrigido no código; Moku CI verde | Coordenador mantém a primeira âncora até o RAF de restauração; testes determinísticos de concorrência/geometria passaram no Desktop Validation do Moku HEAD `43a6e9d7d8390b59fccf40424ce1f4c1a04ca9dc`. Falta teste manual no WebView/Windows. |
+| Single/Double — transição atrasada | Corrigido no código; Moku CI verde | Commit de transição verifica capítulo e página antes do commit; callbacks temporizados são invalidados por seek. Testes de epoch/guarda passaram no mesmo CI. |
+| Seleção de página 1/T | Contrato validado; mapping preservado | REST Tsunagu é 1-based; Moku usa `i + 1`. Testes cobrem 1/7/10 em Single, spreads em Double e índice local/achatado em Long Strip. Sem inversão de array ou alteração de offset. Ainda falta confirmação manual do sintoma original. |
+| G1/F1 — refresh de capítulos | Implementado; Moku CI verde | Refresh/retry usam `force` por fonte selecionada; erro de sync, fonte indisponível, resposta vazia ou mídia diferente é apresentado como falha. Capítulos locais permanecem visíveis. |
+| G2/F4 — retomada de variante | Implementado; Moku CI verde | Rota obtém o capítulo persistido pelo ID, confirma media ID e carrega inventário por MediaSource row ID exato. Sem preferência pela variante ativa. Teste real no Home/Recentes ainda pendente. |
+| G3/F3 — abertura pela Biblioteca | Proteção existente no HEAD; Moku CI verde | `routeForSavedLibrarySource` qualifica a fonte ativa/singular antes de consultar metadados; testes cobrem variante ativa, explícita e ambiguidade sem adivinhação. Testar obras reais/legadas manualmente. |
+| G4 — capítulos locais com extensão ausente | Implementado no caminho do leitor; Moku CI verde, backend Tsunagu pendente | Leitura por MediaSource persistida não exige extensão instalada. O teste de integração Tsunagu para detached source está no HEAD atual, aguardando CI exata. |
+| Artefato integrado / Windows | Pendente | Não foi produzido Setup desta rodada. Exige CI exata Tsunagu aprovada, workflow de Setup único e inspeção do manifesto/artefato; aceitação manual continua posterior. |
+
+Moku HEAD `43a6e9d7d8390b59fccf40424ce1f4c1a04ca9dc`: Desktop Validation `52526981284` e Windows Rust Validation `52526981172` success. Nenhuma alteração de Library, Popular, Pesquisa Global, database migration, ou dados do usuário.
