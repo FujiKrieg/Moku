@@ -1,5 +1,5 @@
 name: Windows Test Installer
-# Post-Test #29 repair candidate: restore Home and Global Search/Popular to the known-good Test #28 baseline; resolve preview labels and extension-library groups from exact persisted source variants; preserve validated Long Strip manual-seek/anchor guards and exact-source G1-G4. Build one isolated Windows x64 Setup only after exact-SHA CI on both forks.
+# Post-Test #29 repair: restore Home and Global Search/Popular to Test #28; resolve source-library groups and preview labels by exact MediaSource variant; make reader chrome follow the exact Chapter.sourceId (or one unambiguous legacy source request); preserve validated Long Strip guards and G1-G4. Build isolated Windows x64 Setup only after exact-SHA CI on both forks.
 
 on:
   # Build only when this installer workflow is deliberately changed on the
