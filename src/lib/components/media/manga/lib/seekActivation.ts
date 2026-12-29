@@ -82,6 +82,23 @@ export function resolveSeekSlotTarget(
 }
 
 
+/** Resolve a page-picker's physical page to the visible paged-reader position. */
+export function resolvePagedSeekTarget(
+  page: number,
+  style: string,
+  lastPage: number,
+  pageGroups: readonly (readonly number[])[],
+): number | null {
+  if (!Number.isInteger(page) || page < 1 || lastPage < 1) return null;
+  if (style === "double" && pageGroups.length) {
+    const group = pageGroups.find((pages) => pages.includes(page))
+      ?? pageGroups.findLast((pages) => pages[0] <= page);
+    return group?.[0] ?? null;
+  }
+  return Math.max(1, Math.min(lastPage, page));
+}
+
+
 /** Resolve a Long Strip page only inside the exact chapter currently under the read line. */
 export function resolveStripSeekIndex(
   page: number,
