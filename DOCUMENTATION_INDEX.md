@@ -58,7 +58,7 @@ Repositório: https://github.com/mYagoSec/Moku/tree/work/windows-desktop
 | [docs/audits/3 SUWAYOMI_MOKU_TSUNAGU_CORRELATION.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/audits/3%20SUWAYOMI_MOKU_TSUNAGU_CORRELATION.md) | Comparação técnica entre Suwayomi e os forks: equivalências, regressões, bloqueios de leitura, riscos, matriz de paridade, plano de testes e sequência de implementação recomendada. |
 | [DOCUMENTATION_INDEX.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/DOCUMENTATION_INDEX.md) | Este catálogo geral dos Markdown presentes nos dois repositórios e regra para mantê-lo atualizado. |
 
-**Total auditado no Moku após a inclusão dos três relatórios em `docs/audits`: 16 arquivos Markdown.**
+**Total auditado no Moku após a inclusão dos três relatórios em `docs/audits` e do handoff de leitura: 17 arquivos Markdown.**
 
 ---
 
@@ -110,3 +110,9 @@ Sempre que um Markdown for criado, renomeado ou removido em Moku ou Tsunagu:
 Este índice é canônico no repositório Moku. Os documentos do Tsunagu são referenciados aqui para que o usuário tenha um catálogo único dos dois projetos. Não criar uma segunda versão concorrente do índice sem decisão explícita.
 
 **Verificação registrada na criação:** árvore GitHub recursiva de work/windows-desktop em ambos os forks; nenhuma alteração funcional foi feita por esta documentação.
+
+
+## Atualização de continuidade — confiabilidade da leitura (29/12/2026)
+
+- [docs/READER_RELIABILITY_CONTINUITY_2026-12-29.md](docs/READER_RELIABILITY_CONTINUITY_2026-12-29.md): handoff detalhado da build Moku Test #28, feedback manual de 29/12, bugs de leitura, achados P0/P1 das auditorias, guardrails e critérios de aceite.
+- [docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md — Prompt 6](docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md): prompt de continuidade para corrigir regressões de leitura sem adicionar funcionalidades; exige leitura integral das três auditorias em `docs/audits/`.
