@@ -677,3 +677,7 @@ Depois de cada marco substancial:
 - registrar SHA, commit, CI, testes, evidência manual e pendências.
 
 **Comece pela fundação de extensões, repositórios e identidade das fontes. O leitor é uma etapa posterior, salvo quando for indispensável para provar que uma fonte exata está entregando seu conteúdo.**
+
+---
+
+> **Precedência atualizada (29/12/2026, solicitação explícita mais recente do usuário):** a frente ativa nesta retomada é o **Prompt 6 — confiabilidade do leitor e correção dos bloqueios G1–G4**. A orientação anterior que declarava o Prompt 7 como ativo foi supersedida para esta etapa; não começar a fundação de extensões antes de concluir e validar os critérios do leitor e G1–G4. O Prompt 7 fica preservado como backlog/fase futura. A execução do Prompt 6 deve seguir o handoff atual, incluindo os SHAs, correções, CI e gates manuais registrados ao final de CURRENT_HANDOFF.md.
