@@ -115,14 +115,19 @@ function selectedRequest(
     inferredLanguageVariant = !!match && (!match.sourceId || match.sourceId === "0");
   } else if (match?.sourceId && match.sourceId !== "0") {
     resolvedExtensionId = route.base + "@" + match.sourceId;
-  } else {
+  } else if (match) {
+    const matchingVariants = installedVariantsForSource(match, extensionId, installedVariants);
     const inferred = uniqueInstalledVariant(match, extensionId, language, installedVariants);
     if (inferred) {
       resolvedExtensionId = inferred;
       // The base ID may itself be the preferred language variant. It still needs
       // one refresh when this package registers multiple variants and the saved
       // source row has no variant identity.
-      inferredLanguageVariant = installedVariantsForSource(match, extensionId, installedVariants).length > 1;
+      inferredLanguageVariant = matchingVariants.length > 1;
+    } else {
+      // Retain the persisted MediaSource for local reading, but never use a
+      // base extension route when its exact language/runtime identity is unclear.
+      resolvedExtensionId = "";
     }
   }
   return {
@@ -144,7 +149,7 @@ function requestForSource(source: MediaSource, installedVariants: readonly Insta
     : uniqueInstalledVariant(source, source.extensionId, source.extensionLang ?? "unknown", installedVariants);
   const variant = source.sourceId && source.sourceId !== "0"
     ? source.extensionId + "@" + source.sourceId
-    : inferred ?? source.extensionId;
+    : inferred ?? "";
   return {
     mediaSourceId: source.id,
     extensionId: variant,

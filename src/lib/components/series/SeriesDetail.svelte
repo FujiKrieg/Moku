@@ -319,7 +319,7 @@
             )
         const legacySourceNeedsExactMetadata = !!selectedSource
           && (!selectedSource.sourceId || selectedSource.sourceId === "0")
-          && !!selectedRequest
+          && !!selectedRequest?.extensionId
           && selectedRequest.extensionId !== resolvedSavedSourceExtensionId
         if (legacySourceNeedsExactMetadata && selectedRequest) {
           // The base route may have returned the APK's preferred language before

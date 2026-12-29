@@ -80,27 +80,35 @@ test("a single installed variant does not force repeated inventory refresh", () 
  assert.equal(result[0].chaptersSyncedAt, legacy.chaptersSyncedAt);
 });
 
-test("a package-less legacy source never infers a repository variant", () => {
+test("a package-less legacy source never falls back to the base route", () => {
  const legacy = source({ extensionId: "42", sourceId: null, externalId: "naruto", extensionLang: "pt-br", packageName: "" });
  const installed = [{ id: "42@10", lang: "pt-br", packageName: "org.example.reader" }];
  const result = buildChapterSourceRequests([legacy], "42", "naruto", "pt-br", enabled, order, installed);
- assert.equal(result[0].extensionId, "42");
+ assert.equal(result[0].extensionId, "");
+ assert.equal(result[0].mediaSourceId, legacy.id);
  assert.equal(result[0].chaptersSyncedAt, legacy.chaptersSyncedAt);
 });
 
-test("ambiguous legacy language variants are not guessed", () => {
+test("ambiguous legacy language variants keep local identity and reject remote routing", () => {
  const legacy = source({ extensionId: "42", sourceId: null, externalId: "naruto", extensionLang: "pt-br" });
  const installed = [
+  { id: "42", lang: "en", packageName: "org.example.reader" },
   { id: "42@10", lang: "pt-br", packageName: "org.example.reader" },
   { id: "42@11", lang: "pt-br", packageName: "org.example.reader" },
  ];
- assert.equal(buildChapterSourceRequests([legacy], "42", "naruto", "pt-br", enabled, order, installed)[0].extensionId, "42");
+ const [request] = buildChapterSourceRequests([legacy], "42", "naruto", "pt-br", enabled, order, installed);
+ assert.equal(request.extensionId, "");
+ assert.equal(request.mediaSourceId, legacy.id);
+ assert.equal(request.language, "pt-br");
+ assert.equal(request.chaptersSyncedAt, legacy.chaptersSyncedAt);
 });
 
-test("legacy rows never infer a variant from another package", () => {
+test("legacy rows never infer a variant from another package or use the base route", () => {
  const legacy = source({ extensionId: "42", sourceId: null, externalId: "naruto", extensionLang: "pt-br" });
  const installed = [{ id: "42@10", lang: "pt-br", packageName: "org.other.reader" }];
- assert.equal(buildChapterSourceRequests([legacy], "42", "naruto", "pt-br", enabled, order, installed)[0].extensionId, "42");
+ const [request] = buildChapterSourceRequests([legacy], "42", "naruto", "pt-br", enabled, order, installed);
+ assert.equal(request.extensionId, "");
+ assert.equal(request.mediaSourceId, legacy.id);
 });
 
 
@@ -188,4 +196,20 @@ test("a stored chapter keeps its exact PT-BR source metadata while loading only 
   chaptersSyncedAt: "2026-12-27T10:00:00Z",
   available: false,
  });
+});
+
+test("ALL does not route an ambiguous legacy PT-BR source through a base EN extension", () => {
+ const legacyPt = source({ extensionId: "42", sourceId: null, externalId: "naruto", extensionLang: "pt-br" });
+ const exactAll = source({ extensionId: "42", sourceId: "30", externalId: "naruto", extensionLang: "all" });
+ const installed = [
+  { id: "42", lang: "en", packageName: "org.example.reader" },
+  { id: "42@10", lang: "pt-br", packageName: "org.example.reader" },
+  { id: "42@11", lang: "pt-br", packageName: "org.example.reader" },
+  { id: "42@30", lang: "all", packageName: "org.example.reader" },
+ ];
+ const requests = buildChapterSourceRequests([legacyPt, exactAll], "42@30", "naruto", "all", enabled, order, installed);
+ const pt = requests.find(request => request.language === "pt-br");
+ assert.ok(pt);
+ assert.equal(pt.extensionId, "");
+ assert.equal(pt.mediaSourceId, legacyPt.id);
 });

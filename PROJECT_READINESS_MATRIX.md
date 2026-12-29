@@ -606,3 +606,11 @@ Sem alteração de Library list fields/performance, Popular, Pesquisa Global, sc
 - **CI de documentação Tsunagu:** HEAD `deab19ddbe751fb73a870a9cbf0f66d8abfc0c93`, PR run `52530760818`, pendente no momento da atualização. Installer deve exigir success no HEAD exato antes de build.
 - **Setup integrado:** workflow Windows Test Installer acionado por comentário-only change no YAML; aguarda automaticamente os gates exatos de ambos os forks.
 - **Manual Windows:** ainda não executado. Confirmar reader Single/Double/Long Strip, scroll/seek, page N/T, retomada por Home/Recentes e fonte PT-BR/EN/ALL.
+ 
+## Variante legada sem identidade runtime inequívoca — 29/12/2026
+
+- Com `SourceID` persistido, leitura/refresh usam `extensionId@SourceID`.
+- Sem `SourceID`, a inferência aceita apenas um runtime variant único por package + idioma.
+- Quando a variante não é única/provável, o leitor mantém o inventário local pelo `mediaSourceId`, mas não usa a rota-base para sincronização remota. Refresh explícito reporta erro em vez de trocar idioma.
+- Regressões cobrem base EN com múltiplas variantes PT-BR, package ausente, package diferente e agregação ALL.
+- Este commit deve passar novamente por Moku Desktop/Rust e pelo Setup integrado; a execução anterior não valida esta correção nova.

@@ -1,5 +1,5 @@
 name: Windows Test Installer
-# Explicit integrated reader-reliability test build (29/12/2026): only after exact Moku/Tsunagu CI; this comment-only change deliberately triggers one gated Setup.
+# Explicit reader reliability Setup — includes fail-closed ambiguous legacy source routing (29/12/2026); require exact Moku/Tsunagu CI before one integrated build.
 
 on:
   # Build only when this installer workflow is deliberately changed on the

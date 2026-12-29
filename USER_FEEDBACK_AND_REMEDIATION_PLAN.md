@@ -3049,3 +3049,7 @@ Testes Moku incluem metadados ausentes e ambiguidade/múltiplos owners ativos. C
 Moku reader changes and source scoping passed Desktop Validation `52529394217` and Windows Rust Validation `52529394442` on code SHA `db6f02335d573ef58133f9f364532f8369cb9a88`. Tsunagu source-row chapter query and detached-source integration passed backend tests, sandbox, and cross-compile in PR CI `52528577612` on code SHA `432afa17a2615903c6d4fafc904d14ff0e47a5ee` (validated on its documentation descendant `363c94e04c94870520bb68a70d4d5fd1a1335f0d`).
 
 G3/F3 was corrected after finding the library list query deliberately omits per-source metadata: detail now loads the persisted media record by ID before source resolution, selects the exact saved source, and refuses missing/ambiguous ownership. Added regressions. The current Tsunagu continuity-only SHA `deab19ddbe751fb73a870a9cbf0f66d8abfc0c93` has exact PR CI run `52530760818` queued/pending. The integrated installer workflow waits for exact current Moku and Tsunagu SHAs; no Setup is accepted before those gates pass. Windows manual validation remains pending.
+ 
+## Fail-closed para variantes legadas ambíguas — 29/12/2026
+
+A inferência por package + idioma só aceita um runtime variant único. Sem identidade única, o caminho local mantém `mediaSourceId`, mas o runtime extension ID fica vazio para impedir refresh pela rota-base. A ação explícita reporta erro em vez de sincronizar uma variante padrão. Testes adicionais cobrem base EN com duas variantes PT-BR, package ausente/diferente e agregação ALL.
