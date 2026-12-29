@@ -1,10 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  POPULAR_SOURCE_CONCURRENCY,
+  POPULAR_SOURCE_BATCH_SIZE,
   createPopularPageStates,
   interleavePopularResults,
-  shufflePopularResultsBySource,
   interleavePopularPreviewResults,
   getPopularNextPage,
   hasPopularPagesRemaining,
@@ -134,52 +133,8 @@ test("stale popular completions cannot advance cursors or mutate pending snapsho
 });
 
 
-test("Popular keeps one bounded worker pool for the complete source pool", () => {
-  assert.equal(POPULAR_SOURCE_CONCURRENCY, 4);
-  assert.ok(POPULAR_SOURCE_CONCURRENCY > 0);
-  assert.ok(POPULAR_SOURCE_CONCURRENCY <= 8);
-});
-
-test("Popular interleaves sources that previously would have landed in separate batches", () => {
-  const firstSubset = [{ sourceId: "A", items: ["a1", "a2", "a3", "a4", "a5", "a6"] }];
-  const secondSubset = [{ sourceId: "B", items: ["b1", "b2", "b3", "b4", "b5", "b6"] }];
-  const thirdSubset = [{ sourceId: "C", items: ["c1", "c2", "c3", "c4", "c5", "c6"] }];
-
-  // Search now waits for this full pool before publishing, so even sources
-  // whose responses land after earlier worker groups are interleaved together.
-  assert.deepEqual(interleavePopularResults([...firstSubset, ...secondSubset, ...thirdSubset]), [
-    "a1", "b1", "c1", "a2", "b2", "c2", "a3", "b3", "c3",
-    "a4", "b4", "c4", "a5", "b5", "c5", "a6", "b6", "c6",
-  ]);
-});
-
-test("Popular shuffle spreads equal-sized source groups instead of creating streaks", () => {
-  const items = [
-    { id: "a1", source: "A" },
-    { id: "a2", source: "A" },
-    { id: "a3", source: "A" },
-    { id: "b1", source: "B" },
-    { id: "b2", source: "B" },
-    { id: "b3", source: "B" },
-    { id: "c1", source: "C" },
-    { id: "c2", source: "C" },
-    { id: "c3", source: "C" },
-  ];
-
-  const shuffled = shufflePopularResultsBySource(items, item => item.source, () => 0.5);
-  assert.deepEqual(shuffled.map(item => item.id).sort(), items.map(item => item.id).sort());
-  for (let index = 1; index < shuffled.length; index++) {
-    assert.notEqual(
-      shuffled[index - 1].source,
-      shuffled[index].source,
-      "equal-sized source groups should stay interleaved after shuffle",
-    );
-  }
-});
-
-test("Popular shuffle keeps a single-source sample complete", () => {
-  const items = ["one", "two", "three", "four"];
-  const shuffled = shufflePopularResultsBySource(items, () => "single", () => 0.5);
-  assert.deepEqual(shuffled.slice().sort(), items.slice().sort());
-  assert.equal(shuffled.length, items.length);
+test("Popular source batches stay small relative to the installed source pool", () => {
+  assert.equal(POPULAR_SOURCE_BATCH_SIZE, 8);
+  assert.ok(POPULAR_SOURCE_BATCH_SIZE > 4);
+  assert.ok(POPULAR_SOURCE_BATCH_SIZE <= 12);
 });
