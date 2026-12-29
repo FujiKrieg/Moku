@@ -3090,3 +3090,12 @@ Moku código SHA a9fde5889210b186279dd56a206ec36b8db5012d: Desktop 52540849156 e
 **Prova automatizada:** novos testes de invalidation/cancellation estão na suíte do Moku. Desktop Validation run 52564116209 e Windows Rust run 52564116368 passaram no SHA do workflow 8f9d3407ace52fa1f8876bb2cda80ae27b9eb4c1; código funcional f4a5acc087ea0e8721eb016cbd28afe82ec66124 passou runs 52563825565/52563823631. Tsunagu PR CI 52541686335 passou em cae1e0ca4f2d5d488892571e201fe3ca642ce997.
 
 **Ainda pendente:** aceite visual manual no Windows/WebView, incluindo Long Strip com decodes tardios, wheel/drag, dois seeks rápidos, troca de capítulo, resume com/sem offset; Single/Double e seleção first/middle/last; abrir/retomar por Home/Recentes com fonte PT-BR/EN/ALL e fonte detached. O Workflow integrado #187 (52564116409) ainda estava na compilação Tauri no último checkpoint; não tratar como Setup pronto.
+
+
+## Entrega do candidato integrado — Moku Test #29 (29/12/2026)
+
+O bloco de invalidação de restaurações/seeks Long Strip foi incluído num Setup Windows x64 único. Installer workflow run 52564116409 concluiu success; Moku Desktop/Rust exatos 52564116209/52564116368 e Tsunagu PR CI 52541686335 passaram. Moku código funcional f4a5acc087ea0e8721eb016cbd28afe82ec66124; workflow-only SHA 8f9d3407ace52fa1f8876bb2cda80ae27b9eb4c1; Tsunagu cae1e0ca4f2d5d488892571e201fe3ca642ce997.
+
+Artifact 18163692451. Setup `Moku-Test_0.16.0_x64-setup.exe` SHA-256 d03f788b83315de7f09bc66d95ebb993a640edb1db8141d183ce68c2ab019acc; ZIP SHA-256 997bc6b70be469de2d8f0d7c8c5116243a8f115d2149e89d21db094304ad362b. Manifest, sidecar e payload de exatamente três arquivos foram verificados. Build foi x86_64-pc-windows-msvc.
+
+**Não marcar bug aceito em runtime ainda:** o PC do usuário não instalou/rodou este candidato. Próximo gate manual agregado deve validar Long Strip após image decode e interação manual, seeks consecutivos, troca/resume, páginas first/middle/last, Single/Double/Long Strip e fonte exata PT-BR/EN/ALL/detached. Fechar Moku normal/Tsunagu antes de instalar Test; não coexistir builds. Preservar perfil normal e Suwayomi.
