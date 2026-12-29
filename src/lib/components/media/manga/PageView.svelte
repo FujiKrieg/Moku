@@ -8,6 +8,7 @@
   import type { PinchTracker }  from "#lib/components/media/manga/lib/pinchZoom.ts";
   import { clampInspectPan, createPageGestures, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
   import { READ_LINE_PCT, alignElementToReadLine, holdPosition } from "#lib/components/media/manga/lib/scrollHandler.ts";
+  import { isReaderTransitionCurrent } from "#lib/components/media/manga/lib/readerTransitionGuard.ts";
   import { pageMenuTrigger }    from "#lib/components/media/manga/lib/pageMenuTrigger.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
   import { tick, untrack }      from "svelte";
@@ -484,7 +485,7 @@
       };
       await tick();
       await runSpreadPeelAnim(corner, box.w, box.h, fold);
-      if (readerState.activeChapter?.id !== chapterId) return false;
+      if (!isReaderTransitionCurrent(chapterId, from, readerState.activeChapter?.id, readerState.pageNumber)) return false;
 
       currentGroupSrcs = toVis.map(pg => {
         if (toLay.left === pg) return toLeft;
@@ -592,7 +593,7 @@
       };
       await tick();
       await runSpreadPeelAnim(corner, box.w, box.h, fold);
-      if (readerState.activeChapter?.id !== chapterId) return false;
+      if (!isReaderTransitionCurrent(chapterId, from, readerState.activeChapter?.id, readerState.pageNumber)) return false;
 
       spreadFlip = null;
       onCrossBoundary(dir, toFile[0]);
@@ -641,7 +642,7 @@
       const corner = peelCorner(dir, rtl);
       peelGeom = peelGeometry(corner, 0, box.w, box.h);
       await runPeelAnim(corner, box.w, box.h);
-      if (readerState.activeChapter?.id !== chapterId) return false;
+      if (!isReaderTransitionCurrent(chapterId, from, readerState.activeChapter?.id, readerState.pageNumber)) return false;
 
       currentSrc = incoming;
       srcPage = to;
