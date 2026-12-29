@@ -258,6 +258,9 @@
       const savedSourceExtensionId = hasSource && mid
         ? routeForSavedLibrarySource(librarySnapshot?.sources, extensionId, sourceEntryId)
         : extensionId
+      if (hasSource && mid && !savedSourceExtensionId) {
+        throw new Error("The saved library source is missing or ambiguous. Refusing to resolve a preferred language variant.");
+      }
       // Render the title as soon as its stored metadata is ready. Remote chapter
       // synchronization continues independently and updates the list when it finishes.
       let m = await loadSeriesMetadata({
