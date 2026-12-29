@@ -49,6 +49,8 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
 
   let manga: Manga | null         = $state(null);
   let loadingDetail               = $state(false);
+  let previewSourceLabel: string | null = $state(null);
+  let previewSourceLabelResolved = $state(false);
   let togglingLib                 = $state(false);
   let libraryFolderPickerOpen     = $state(false);
   let descExpanded                = $state(false);
@@ -66,6 +68,11 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
   let coverPickerOpen          = $state(false);
 
   const displayManga    = $derived(manga ?? seriesState.previewManga);
+  const previewSourceDisplayLabel = $derived(
+    previewSourceLabelResolved
+      ? previewSourceLabel ?? displayManga?.source?.name ?? displayManga?.sourceName?.replace(/\\s*\\([^)]*\\)$/, "") ?? null
+      : null,
+  );
   const mangaId         = $derived(seriesState.previewManga?.id ?? null);
   const linkedIds       = $derived(mangaId ? linksOf(mangaId) : []);
   const hasCoverOverride = $derived(!!(mangaId && seriesState.prefsFor(mangaId).coverUrl));
@@ -117,6 +124,8 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
 
   function close() {
     openedFor = null;
+    previewSourceLabel = null;
+    previewSourceLabelResolved = false;
     seriesState.previewManga = null;
     manga = null; descExpanded = false;
     folderOpen = false; creatingFolder = false; newFolderName = ""; fetchError = null;
@@ -149,6 +158,10 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
     const extensionId = snapshot.extensionId?.trim();
     const externalId = snapshot.sourceEntryId?.trim();
     if (!extensionId || !externalId || snapshot.extensionRemovedAt) {
+      if (openedFor === focal.id) {
+        previewSourceLabel = snapshot.sourceName ?? snapshot.source?.displayName ?? null;
+        previewSourceLabelResolved = true;
+      }
       await seriesState.loadChapters(focal.id, false, "never", syncTimestamp ?? snapshot.chaptersSyncedAt);
       return;
     }
@@ -179,6 +192,32 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
       ? undefined
       : sourceRequests.find((request) => canonicalLang(request.language) === canonicalLang(selectedLanguage));
     const baseExtensionId = extensionId.split("@", 1)[0];
+    const selectedLangKey = canonicalLang(selectedLanguage);
+    const selectedSourceId = selectedSource?.sourceId?.trim();
+    const selectedSourceRouteId = selectedSourceId && selectedSourceId !== "0"
+      ? `${baseExtensionId}@${selectedSourceId}`
+      : extensionId;
+    const selectedInstalledExtension = installed.find((extension) =>
+      extension.id === selectedSourceRouteId && canonicalLang(extension.lang) === selectedLangKey
+    ) ?? (selectedRequest ? installed.find((extension) =>
+      extension.id === selectedRequest.extensionId && canonicalLang(extension.lang) === selectedLangKey
+    ) : undefined) ?? installed.find((extension) =>
+      extension.id === extensionId && canonicalLang(extension.lang) === selectedLangKey
+    );
+    const selectedSourceBaseName = selectedSource?.extensionName?.trim()
+      || selectedInstalledExtension?.name?.trim()
+      || snapshot.source?.name?.trim()
+      || null;
+    const selectedLanguageSuffix = selectedLangKey === "all"
+      ? " (ALL)"
+      : selectedLangKey && selectedLangKey !== "unknown"
+        ? ` (${selectedLanguage.toUpperCase()})`
+        : "";
+    if (openedFor === focal.id) {
+      previewSourceLabel = selectedInstalledExtension?.displayName
+        ?? (selectedSourceBaseName ? `${selectedSourceBaseName}${selectedLanguageSuffix}` : null);
+      previewSourceLabelResolved = true;
+    }
     const legacyRows = (sourceRows ?? []).filter((source) =>
       source.kind === "extension"
       && source.extensionId === baseExtensionId
@@ -227,6 +266,8 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
 
   async function loadDetail(focal: Manga) {
     openedFor = focal.id;
+    previewSourceLabel = null;
+    previewSourceLabelResolved = false;
     // Library rows already contain the preview fields. Reuse that in-memory
     // snapshot instead of issuing another full media hydration just to show it.
     const librarySnapshot = focal.inLibrary
@@ -252,7 +293,10 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
       if (hasLocalPreviewSnapshot) {
         measurementStatus = "cache_hit";
         void loadPreviewChapterInventory(focal, previewSnapshot, previewSnapshot.chaptersSyncedAt)
-          .catch((error) => console.warn("preview: source chapters unavailable", error));
+          .catch((error) => {
+            console.warn("preview: source chapters unavailable", error);
+            if (openedFor === focal.id) previewSourceLabelResolved = true;
+          });
         return;
       }
       const full = await loadSeriesMetadata(focal);
@@ -269,7 +313,10 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
       };
       manga = loadedManga;
       void loadPreviewChapterInventory(focal, loadedManga, chapterSyncTimestamp)
-        .catch((error) => console.warn("preview: source chapters unavailable", error));
+        .catch((error) => {
+          console.warn("preview: source chapters unavailable", error);
+          if (openedFor === focal.id) previewSourceLabelResolved = true;
+        });
     } catch (e) {
       if (openedFor !== focal.id) { measurementStatus = "cancelled"; return; }
       measurementStatus = "error";
@@ -529,12 +576,12 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
             {#if statusLabel}
               <span class="badge" class:badge-green={displayManga?.status === "ONGOING"}>{statusLabel}</span>
             {/if}
-            {#if displayManga?.sourceName || displayManga?.source}
+             {#if previewSourceDisplayLabel}
               <span class="badge badge-src">
                 {#if displayManga?.source?.iconUrl}
                   <ExtensionIcon src={displayManga.source.iconUrl} alt="" size={11} class="badge-src-icon" />
                 {/if}
-                {displayManga?.sourceName ?? displayManga?.source?.displayName}
+                {previewSourceDisplayLabel}
               </span>
             {/if}
             {#if inLibrary}
@@ -639,7 +686,7 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
                 </div>
                 <div class="meta-row">
                   <span class="meta-key">{t("shared.preview.source")}</span>
-                  <span class="meta-val">{displayManga?.sourceName ?? displayManga?.source?.displayName ?? t("shared.preview.unknownSource")}</span>
+                  <span class="meta-val">{previewSourceDisplayLabel ?? t("shared.preview.unknownSource")}</span>
                 </div>
                 <div class="meta-row">
                   <span class="meta-key">{t("shared.preview.link")}</span>
