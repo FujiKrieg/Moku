@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isReaderTransitionCurrent } from "#lib/components/media/manga/lib/readerTransitionGuard.ts";
+import { isReaderTransitionCurrent, ReaderTransitionEpoch } from "#lib/components/media/manga/lib/readerTransitionGuard.ts";
 
 test("a transition may commit while its original chapter and page remain active", () => {
   assert.equal(isReaderTransitionCurrent("chapter-a", 7, "chapter-a", 7), true);
@@ -16,4 +16,22 @@ test("a delayed transition cannot commit after navigation changes chapters", () 
 
 test("a missing originating chapter never authorizes a transition commit", () => {
   assert.equal(isReaderTransitionCurrent(null, 1, null, 1), false);
+});
+
+test("an explicit seek invalidates a pending delayed reader transition", () => {
+  const epoch = new ReaderTransitionEpoch();
+  const pending = epoch.begin();
+  assert.equal(epoch.isCurrent(pending), true);
+
+  epoch.invalidate();
+  assert.equal(epoch.isCurrent(pending), false);
+});
+
+test("a newer reader transition owns completion after an older one is superseded", () => {
+  const epoch = new ReaderTransitionEpoch();
+  const oldTransition = epoch.begin();
+  const currentTransition = epoch.begin();
+
+  assert.equal(epoch.isCurrent(oldTransition), false);
+  assert.equal(epoch.isCurrent(currentTransition), true);
 });
