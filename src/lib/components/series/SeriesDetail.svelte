@@ -261,12 +261,13 @@
       if (hasSource && mid && !savedSourceExtensionId) {
         throw new Error("The saved library source is missing or ambiguous. Refusing to resolve a preferred language variant.");
       }
+      const resolvedSavedSourceExtensionId = savedSourceExtensionId ?? extensionId;
       // Render the title as soon as its stored metadata is ready. Remote chapter
       // synchronization continues independently and updates the list when it finishes.
       let m = await loadSeriesMetadata({
         id,
         inLibrary,
-        extensionId: hasSource ? savedSourceExtensionId : undefined,
+        extensionId: hasSource ? resolvedSavedSourceExtensionId : undefined,
         sourceEntryId,
       }, force)
       if (ctrl.signal.aborted) return null
@@ -281,7 +282,7 @@
           try { installed = await loadInstalledExtensions() } catch { /* Source metadata is a fallback when the extension catalog is unavailable. */ }
           if (ctrl.signal.aborted) return null
         }
-        const routeExtension = installed.find((extension) => extension.id === savedSourceExtensionId)
+        const routeExtension = installed.find((extension) => extension.id === resolvedSavedSourceExtensionId)
         const routeLanguage = routeExtension?.lang ?? "unknown"
         const enabledExtensionLanguages = settingsState.settings.enabledExtensionLangs ?? ["all", "en", "pt-br"]
         const extensionLanguageOrder = settingsState.settings.extensionLanguageOrder ?? ["pt-br", "en", "all"]
@@ -290,7 +291,7 @@
         // switch a saved EN/ALL entry to PT-BR (or mutate its legacy SourceID).
         let selectedSource = selectMediaSourceVariant(
           m.sources,
-          savedSourceExtensionId,
+          resolvedSavedSourceExtensionId,
           sourceEntryId,
           routeLanguage,
           !!mid,
@@ -304,7 +305,7 @@
         const selectedLanguage = resolveSelectedSourceLanguage(selectedSource ?? undefined, routeLanguage)
         selectedSourceRequests = buildChapterSourceRequests(
           m.sources,
-          savedSourceExtensionId,
+          resolvedSavedSourceExtensionId,
           sourceEntryId,
           selectedLanguage,
           enabledExtensionLanguages,
@@ -319,7 +320,7 @@
         const legacySourceNeedsExactMetadata = !!selectedSource
           && (!selectedSource.sourceId || selectedSource.sourceId === "0")
           && !!selectedRequest
-          && selectedRequest.extensionId !== savedSourceExtensionId
+          && selectedRequest.extensionId !== resolvedSavedSourceExtensionId
         if (legacySourceNeedsExactMetadata && selectedRequest) {
           // The base route may have returned the APK's preferred language before
           // the missing legacy SourceID could be inferred. Refresh once through
