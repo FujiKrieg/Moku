@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { canCommitSeek, consumePointerGeneratedClick, consumeSeekRootClick, resolveSeekReleaseSlot, resolveSeekSlotTarget, resolveStripSeekIndex, SeekActivationGuard } from "#lib/components/media/manga/lib/seekActivation.ts";
+import { canCommitSeek, consumePointerGeneratedClick, consumeSeekRootClick, resolvePagedSeekTarget, resolveSeekReleaseSlot, resolveSeekSlotTarget, resolveStripSeekIndex, SeekActivationGuard } from "#lib/components/media/manga/lib/seekActivation.ts";
 
 test("the native click after pointer-up is consumed instead of seeking twice", () => {
   const guard = new SeekActivationGuard();
@@ -215,4 +215,23 @@ test("Long Strip maps the first, intermediate, and final local page without chan
   assert.equal(resolveStripSeekIndex(1, "chapter-b", chunks), 10);
   assert.equal(resolveStripSeekIndex(7, "chapter-b", chunks), 16);
   assert.equal(resolveStripSeekIndex(10, "chapter-b", chunks), 19);
+});
+
+test("page picker preserves 1-based Single targets at first, intermediate, and final pages", () => {
+  assert.equal(resolvePagedSeekTarget(1, "single", 10, []), 1);
+  assert.equal(resolvePagedSeekTarget(7, "single", 10, []), 7);
+  assert.equal(resolvePagedSeekTarget(10, "single", 10, []), 10);
+});
+
+test("page picker resolves a Double target to the spread that contains that physical page", () => {
+  const groups = [[1], [2, 3], [4, 5], [6, 7], [8, 9], [10]];
+  assert.equal(resolvePagedSeekTarget(1, "double", 10, groups), 1);
+  assert.equal(resolvePagedSeekTarget(7, "double", 10, groups), 6);
+  assert.equal(resolvePagedSeekTarget(10, "double", 10, groups), 10);
+});
+
+test("page picker refuses invalid or unrepresented Double targets instead of guessing", () => {
+  assert.equal(resolvePagedSeekTarget(0, "single", 10, []), null);
+  assert.equal(resolvePagedSeekTarget(7, "double", 10, []), null);
+  assert.equal(resolvePagedSeekTarget(11, "double", 10, [[1], [2, 3]]), 2);
 });
