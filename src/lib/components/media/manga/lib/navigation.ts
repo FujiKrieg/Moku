@@ -43,6 +43,7 @@ function cancelTimedTurnForSeek() {
   transitionEpoch.invalidate();
   timedTurnActive = false;
   readerState.turning = false;
+  readerState.boundaryFading = false;
 }
 
 function shownPageUrls(): string[] {
