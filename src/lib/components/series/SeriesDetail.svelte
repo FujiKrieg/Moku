@@ -256,6 +256,7 @@
       }
       // An empty library can be fully loaded. Only defer source sync while the load is in progress.
       const inLibrary = libraryState.loading ? undefined : isInLibrary({ id, inLibrary: false })
+      let selectedSourceRequests: ChapterSourceRequest[] | undefined
       // A library list row deliberately omits per-source metadata to keep
       // Library fast. Load the saved media record by ID first, so its persisted
       // sources can identify the exact owner before any extension resolver runs.
@@ -306,7 +307,7 @@
         manga = m
         seriesState.activeManga = m
         const selectedLanguage = resolveSelectedSourceLanguage(selectedSource ?? undefined, routeLanguage)
-        activeChapterSourceRequests = buildChapterSourceRequests(
+        selectedSourceRequests = buildChapterSourceRequests(
           m.sources,
           resolvedSavedSourceExtensionId,
           sourceEntryId,
@@ -315,9 +316,10 @@
           extensionLanguageOrder,
           installed,
         )
+        activeChapterSourceRequests = selectedSourceRequests
         const selectedRequest = selectedLanguage === "all"
           ? undefined
-          : activeChapterSourceRequests.find((request) =>
+          : selectedSourceRequests.find((request) =>
               canonicalLang(request.language) === canonicalLang(selectedLanguage)
             )
         const legacySourceNeedsExactMetadata = !!selectedSource
@@ -376,9 +378,9 @@
         false,
         hasSource ? "if-empty" : (hasActiveSource ? "if-empty" : "never"),
         undefined,
-        activeChapterSourceRequests,
+        selectedSourceRequests ?? [],
       )
-      void pullTracker(id, chapterLoad, activeChapterSourceRequests)
+      void pullTracker(id, chapterLoad, selectedSourceRequests)
       return m
     } catch (e: any) {
       if (e?.name === 'AbortError') return null
