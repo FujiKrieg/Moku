@@ -5,6 +5,7 @@
   import { seriesState, resolveMediaId, loadSeriesMetadata }  from "#lib/state/series.svelte.ts";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import { chapterSourceRequestForStoredChapter } from "#lib/core/chapterSourceSelection.ts";
+  import { applySelectedSourcePresentation } from "#lib/core/sourceVariantSelection.ts";
   import MediaViewer     from "#lib/components/media/MediaViewer.svelte";
   import { t }           from "#lib/i18n/index.svelte.ts";
 
@@ -38,7 +39,7 @@
           return;
         }
 
-        const manga = await loadSeriesMetadata({ id: realId });
+        let manga = await loadSeriesMetadata({ id: realId });
         if (cancelled) return;
 
         // Resolve this chapter independently of the active source. Home, Recent,
@@ -49,7 +50,9 @@
           throw new Error(`Chapter ${cId} was not found for media ${realId}`);
         }
 
-        const sourceRequest = chapterSourceRequestForStoredChapter(storedChapter);
+        const sourceMetadata = manga.sources?.find(source => source.id === storedChapter.sourceId);
+        if (sourceMetadata) manga = applySelectedSourcePresentation(manga, sourceMetadata);
+        const sourceRequest = chapterSourceRequestForStoredChapter(storedChapter, manga.sources ?? []);
         if (!sourceRequest) {
           throw new Error("This Tsunagu server does not expose the chapter's exact stored source identity. Refusing to open another source variant.");
         }
