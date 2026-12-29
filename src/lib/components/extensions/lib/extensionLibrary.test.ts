@@ -72,3 +72,77 @@ test("missing extension IDs retain an explicit, non-guessed origin identity", ()
   assert.match(groups[0].sourceId, /^__removed__:/);
   assert.equal(groups[0].manga[0].source?.id, groups[0].sourceId);
 });
+
+
+test("available library groups use the exact active MediaSource variant, not the generic extension row", async () => {
+  const { libraryByExtension } = await import("./extensionLibrary.ts");
+  const pt = source({
+    id: "source-pt",
+    sourceId: "35546023386335815",
+    extensionLang: "pt-BR",
+    active: true,
+    available: true,
+    extensionRemovedAt: null,
+  });
+  const en = source({
+    id: "source-en",
+    sourceId: "1448906013733277368",
+    extensionLang: "en",
+    active: false,
+    available: true,
+    extensionRemovedAt: null,
+  });
+  const saved = {
+    ...manga("berserk", [pt, en]),
+    source: { id: "103", displayName: "Manga Ball (EN)" },
+  };
+
+  const groups = libraryByExtension([saved], (id) => id === "103" ? "103" : undefined, "103");
+
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].sourceId, "103@35546023386335815");
+  assert.equal(groups[0].displayName, "Manga Ball (PT-BR)");
+  assert.equal(groups[0].manga[0].source?.id, "103@35546023386335815");
+});
+
+test("ambiguous attached variants do not fall back to the preferred English row", async () => {
+  const { libraryByExtension } = await import("./extensionLibrary.ts");
+  const pt = source({
+    id: "source-pt",
+    sourceId: "35546023386335815",
+    extensionLang: "pt-BR",
+    active: false,
+    available: true,
+    extensionRemovedAt: null,
+  });
+  const en = source({
+    id: "source-en",
+    sourceId: "1448906013733277368",
+    extensionLang: "en",
+    active: false,
+    available: true,
+    extensionRemovedAt: null,
+  });
+  const saved = {
+    ...manga("berserk", [pt, en]),
+    source: { id: "103", displayName: "Manga Ball (EN)" },
+  };
+
+  const groups = libraryByExtension([saved], (id) => id === "103" ? "103" : undefined, "103");
+
+  assert.deepEqual(groups, []);
+});
+
+test("library counts use all attached source rows but count each work once per extension", () => {
+  const { libraryCountByPkg } = require("./extensionLibrary.ts");
+  const pt = source({ id: "source-pt", extensionId: "103", sourceId: "35546023386335815" });
+  const en = source({ id: "source-en", extensionId: "103", sourceId: "1448906013733277368" });
+  const other = source({ id: "source-other", extensionId: "197", sourceId: "1660243858797526203" });
+
+  const counts = libraryCountByPkg(
+    [manga("a", [pt, en, other]), manga("b", [source({ extensionId: "197" })])],
+    (id) => id,
+  );
+
+  assert.deepEqual(counts, { "103": 1, "197": 2 });
+});
