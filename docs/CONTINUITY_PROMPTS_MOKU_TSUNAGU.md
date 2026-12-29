@@ -373,3 +373,102 @@ Não alterar código durante esta fase de compreensão. Distinguir estado atual 
 # Regra de manutenção deste documento
 
 Este arquivo é o catálogo canônico dos prompts de continuidade e do plano futuro. Atualize-o sempre que o usuário aprovar uma mudança de estratégia, surgir um requisito estrutural novo ou os prompts precisarem evoluir. Não fixe neste documento o número atual de uma issue, SHA, build, data de CI ou tarefa temporária; esses dados pertencem ao CURRENT_HANDOFF.md e aos registros técnicos apropriados.
+
+
+---
+
+# Prompt 6 — Continuidade: corrigir regressões de leitura (29/12/2026)
+
+## Texto do prompt
+
+Você está continuando o trabalho nos forks Moku + Tsunagu. A tarefa autorizada agora é **corrigir defeitos existentes de leitura e os bloqueios de leitura apontados nas auditorias**, sem adicionar recursos novos.
+
+### 1. Leia todo o contexto antes de alterar código
+
+Comece por \`DOCUMENTATION_INDEX.md\`. Leia os dois READMEs, os dois CURRENT_HANDOFFs, as duas cópias de PROJECT_CONTEXT, os dois USER_FEEDBACK_AND_REMEDIATION_PLAN, as duas PROJECT_READINESS_MATRIX, o diagnóstico Moku Test de 21/12, a ADR-0001 de cada repositório e \`docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md\`.
+
+**É obrigatório ler integralmente os três relatórios do Cloud/Claude, não apenas procurar palavras ou ler seus resumos:**
+1. \`docs/audits/1 SUWAYOMI_FULL_ARCHITECTURE_AUDIT.md\`
+2. \`docs/audits/2 MOKU_TSUNAGU_FULL_ARCHITECTURE_AUDIT.md\`
+3. \`docs/audits/3 SUWAYOMI_MOKU_TSUNAGU_CORRELATION.md\`
+
+Leia também \`docs/READER_RELIABILITY_CONTINUITY_2026-12-29.md\`. Consulte os outros Markdown localizados pelo índice quando necessários. Documentos históricos são contexto, não prova do estado atual.
+
+### 2. Baseline correta
+
+O usuário escolheu como referência de comportamento o **Moku Test #28, 0.16.0 Windows x64**, atualmente reinstalado e testado com o backup que ele já possuía:
+- Moku source commit: \`cf6d60f6fa3a2587f6b617ecace6433f65138837\`
+- Tsunagu pin: \`2b49df858754d14a38e9929ca5cd04e9eaa09d40\`
+- Installer workflow run: \`50870716123\`
+- Build/workflow SHA: \`810df29f0a189afd58abb07eafbc1870f164a641\`
+
+As auditorias de 28/12 analisaram snapshots posteriores: Moku \`88aca502827c69aa66b9cee63e10be5029d90616\` e Tsunagu \`f802c12980a154e85db7d29f50b3def7905be10f\`. Faça diff entre os dois momentos antes de escolher o commit de desenvolvimento. Preserve correções úteis posteriores ao #28; não faça checkout cego do código antigo nem descarte o comportamento rápido que o usuário está vendo. Não confunda o SHA documental mais recente do Moku (\`acbaccdbe08883748be8b028eacbdd51d242ee09\`) com uma nova build funcional.
+
+### 3. Feedback manual atual
+
+Após reinstalar o #28 e importar o backup:
+- Biblioteca: rápida.
+- Popular Right Now: rápido.
+- Pesquisa Global: rápida.
+- Capas: podem levar um pouco mais na primeira carga enquanto extensões atualizam; depois aparecem.
+- Ficha/lista de capítulos: alguma demora, mas não é o bloqueio principal.
+- Leitor: durante a leitura a posição/conteúdo às vezes salta para cima/baixo de forma inesperada.
+- Leitor: escolher uma página, por exemplo 7 de 10, às vezes abre outra página; isso ocorre menos que o salto geral.
+- Scroll da Biblioteca ainda tem problema, mas fica adiado por decisão explícita do usuário.
+
+Reproduza e corrija primeiro os problemas do leitor. Não confunda os dois sintomas, nem suponha causa antes de rastrear estado, eventos e respostas assíncronas.
+
+### 4. Bugs de auditoria a corrigir
+
+Prioridade P0:
+- G1/F1: refresh de capítulos na ficha não aciona sync remoto no fluxo com source selecionada e pode informar sucesso falso.
+- G2/F4: retomar capítulo de variante não ativa pode falhar em Home/Recentes; preservar identidade da source/capítulo e progresso exatos.
+- G3/F3: abrir obra da Biblioteca pode resolver a variante preferida (frequentemente EN) em vez da source vinculada à obra; nunca usar fallback global PT-BR → EN.
+- G4: a ficha deve mostrar capítulos já persistidos mesmo quando a extensão/variante está ausente; separar ações locais de operações remotas.
+
+Depois, planejar e executar com gates:
+- F2/G6: corrigir trigger legado que pode religar obra apenas por packageName, sem repository identity.
+- G5: preservar página de retomada e histórico em backup conforme contrato de cada formato, sem quebrar compatibilidade v1–v3.
+- ADR-0001: completar identidade composta somente após gates de backup, integridade, rollback e testes sintéticos.
+- Sync V2 continua desabilitado até implementação bidirecional e negociação completas.
+
+A sequência não autoriza migration insegura nem ativação parcial de Sync V2. As auditorias são especificação e evidência técnica; confirme cada achado no código atual antes de agir.
+
+### 5. Regras invioláveis
+
+- Trabalhar apenas em \`mYagoSec/Moku\` e \`mYagoSec/Tsunagu\`, branches \`work/windows-desktop\` ou branches isoladas derivadas delas. Nunca \`main\` ou upstream.
+- Não mesclar Tsunagu PR #1 sem autorização.
+- Não tocar nos dados do Suwayomi nem alterar extensões de terceiros.
+- Não pedir uploads de logs, JSONs ou backups ao usuário como pré-condição.
+- Não apagar testes, cache de leitura, lazy loading, proteção contra respostas obsoletas ou controle de concorrência.
+- Não adicionar recursos, painéis, preferências ou polimento. Só corrigir o que existe e foi reportado/auditado.
+- Não otimizar Biblioteca, Popular ou Pesquisa Global nesta rodada: preservar a rapidez que o usuário acabou de confirmar.
+- Não iniciar scans/polling/prefetch pesado que dispute CPU, RAM, disco ou SQLite com a leitura.
+- Manter source ID, repository identity, idioma PT-BR/EN/ALL e proveniência exatos. Nunca adivinhar ou trocar fonte.
+- Não declarar concluído com base apenas em CI; o usuário precisa validar o Setup integrado no Windows.
+
+### 6. Plano de execução
+
+Primeiro reconcilie versões e leia as implementações do leitor no Moku e as rotas de capítulo/página/cache no Tsunagu. Descubra como índice de página, número exibido, sourceOrder, IDs de capítulo, scroll anchor, seleção de página, prefetch e cancelamento se conectam.
+
+Crie testes determinísticos para:
+- seleção exata de página N/T, incluindo página 1, páginas intermediárias e a última;
+- scroll repetido para cima/baixo sem saltos;
+- imagens que terminam de carregar fora de ordem;
+- navegação rápida e respostas antigas/canceladas;
+- Single, Double e Long Strip;
+- avançar/voltar de capítulo e retomar com a mesma source.
+
+Corrija apenas causas comprovadas. Depois trate G1–G4 com testes específicos, valide a cadeia source → capítulo → página real e mantenha os demais itens P1 documentados. Rode as suítes focadas e CI exata nos SHAs finais. Agrupe as correções em um único candidato integrado para teste no Windows.
+
+### 7. Documentação obrigatória
+
+Após cada marco real:
+- atualizar CURRENT_HANDOFF.md nos dois repositórios com o mesmo conteúdo;
+- manter PROJECT_CONTEXT.md byte a byte idêntico nos dois repositórios;
+- atualizar PROJECT_READINESS_MATRIX.md com estados comprovados (não confundir código, CI e validação manual);
+- atualizar USER_FEEDBACK_AND_REMEDIATION_PLAN.md quando um item do plano mudar;
+- atualizar DOCUMENTATION_INDEX.md sempre que criar, mover, renomear ou remover qualquer Markdown;
+- registrar SHAs, testes, CI, limitações e o que ainda depende do teste manual.
+
+Não interrompa com atualizações de rotina ou pequenos resultados intermediários. Comunique bloqueios/decisões importantes e marcos substanciais. Comece lendo, verificando e diagnosticando; depois avance autonomamente com correções incrementais e documentadas.
