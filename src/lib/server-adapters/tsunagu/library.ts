@@ -427,6 +427,45 @@ export const library = {
 		}
 	},
 
+	/**
+	 * Resolve a persisted chapter without opening the title's active-source chapter list.
+	 * SourceID identifies the owning MediaSource row on current Tsunagu servers.
+	 */
+	async chapter(chapterId: string): Promise<Chapter | null> {
+		const server = baseUrl()
+		const includeSourceId = chapterSourceIdSupport.get(server) !== false
+		const query = (withSourceId: boolean) => `query Chapter($id: ID!) {
+			chapter(id: $id) {
+				id ${withSourceId ? "sourceId" : ""} mediaId externalId title number scanlator sourceOrder uploadedAt completed downloaded pageCount pdfSource
+				readingProgress { id mediaId chapterId progress completed positionSeconds durationSeconds updatedAt }
+			}
+		}`
+		try {
+			const data = await gql<{ chapter: Chapter | null }>(query(includeSourceId), { id: chapterId }, server)
+			if (includeSourceId) chapterSourceIdSupport.set(server, true)
+			return data.chapter
+		} catch (error) {
+			if (!includeSourceId || !isValidationError(error)) throw error
+			chapterSourceIdSupport.set(server, false)
+			const data = await gql<{ chapter: Chapter | null }>(query(false), { id: chapterId }, server)
+			return data.chapter
+		}
+	},
+
+	/**
+	 * Read a source's persisted chapter inventory by its exact database row ID.
+	 * Does not resolve the installed extension or trigger a remote request.
+	 */
+	async chaptersForSource(mediaId: string, mediaSourceId: string): Promise<Chapter[]> {
+		if (!/^\\d+$/.test(mediaSourceId) || Number(mediaSourceId) <= 0) {
+			throw new Error("Invalid persisted media source ID")
+		}
+		return this.chapters(mediaId, {
+			extensionId: `media-source-id:${mediaSourceId}`,
+			externalId: "",
+		})
+	},
+
 	async syncChapters(libraryEntryId: string): Promise<Chapter[]> {
 		const server = baseUrl()
 		const includeSourceId = chapterSourceIdSupport.get(server) !== false
