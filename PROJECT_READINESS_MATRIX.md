@@ -657,3 +657,22 @@ Não alterar Biblioteca, Popular Right Now ou Pesquisa Global nesta rodada. Sem 
 | Setup / Windows manual | Pendente | Próximo gate é o Setup integrado único e depois aceite visual no perfil Moku Test. |
 
 Sem alteração de Library, Popular, Pesquisa Global, schema/migration ou dados do usuário.
+
+
+## Reader reliability — Long Strip stale restoration fix (29/12/2026)
+
+| Item | Estado | Evidência / limite |
+|---|---|---|
+| Long Strip — anchor after user takeover | Corrigido no código; CI verde | Wheel/drag/pointer/teclado invalida âncora e RAF pendentes; captura de reflow é suprimida durante controle manual. |
+| Long Strip — stale seek/hold | Corrigido no código; CI verde | Epoch do viewer invalida alinhamento aguardando DOM tick; epoch do PageView impede hold de seek antigo após novo seek. |
+| Long Strip — stale chapter resume | Corrigido no código; CI verde | Timer de restauração é cancelado em troca de capítulo/unmount/interação; hold de offset só quando existe offset não-zero salvo. |
+| Regressoes determinísticas | Passaram | Testes novos em scrollHandler.test.ts e readerTransitionGuard.test.ts; Desktop Validation inclui toda a suíte unitária. |
+| Page N/T | Contrato preservado | REST Tsunagu continua 1-based; Moku pede i+1 e indexa pageUrls[pageNumber-1]. Testes first/middle/last 1/7/10 já existentes permanecem. Sem array inversion/offset change. |
+| Single / Double | Preservados | Guards contra transição assíncrona obsoleta permanecem; nenhum ajuste de agrupamento ou ordenação neste bloco. |
+| G1/F1, G2/F4, G3/F3, G4 | Implementados nos SHAs atuais; CI verde | Refresh source-scoped, retomada por chapter ID e MediaSource row ID, Library source-exact/fail-closed e leitura persistida offline; aceite real em Windows ainda pendente. |
+| Moku Desktop | Success | Run 52564116209 no workflow-only SHA 8f9d3407ace52fa1f8876bb2cda80ae27b9eb4c1; código funcional f4a5acc087ea0e8721eb016cbd28afe82ec66124 também passou run 52563825565. |
+| Windows Rust | Success | Run 52564116368 no SHA 8f9d3407...; 13 testes passaram, 0 falhas. Código funcional run 52563823631 também success. |
+| Tsunagu | Success | HEAD cae1e0ca4f2d5d488892571e201fe3ca642ce997, PR CI run 52541686335 success. |
+| Setup / validação manual | Pendente | Windows Test Installer #187 (52564116409) em build Tauri no último checkpoint; ainda sem manifesto/payload publicado. Após Setup, validar WebView Windows e fontes PT-BR/EN/ALL reais. |
+
+Biblioteca, scroll da Biblioteca, Popular Right Now e Pesquisa Global foram mantidos fora do diff. Sem schema/migration/banco real/dados Suwayomi/extensões de terceiros; PR #1 não foi mesclada; Sync V2 continua desabilitado.
