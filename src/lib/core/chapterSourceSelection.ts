@@ -4,8 +4,8 @@ import { canonicalLang } from "#lib/core/lang.ts";
 export interface ChapterSourceRequest {
   /** Exact Tsunagu MediaSource row. Null only for legacy server responses without source metadata. */
   mediaSourceId: string | null;
-  /** Null when the persisted source is detached from its extension repository. */
-  extensionId: string | null;
+  /** Empty only for a local read addressed by its persisted MediaSource row ID. */
+  extensionId: string;
   externalId: string;
   language: string;
   chaptersSyncedAt: string | null;
@@ -24,7 +24,7 @@ export function chapterSourceRequestForStoredChapter(
   const source = sources.find((candidate) => candidate.id === mediaSourceId);
   return {
     mediaSourceId,
-    extensionId: null,
+    extensionId: "",
     externalId: source?.externalId ?? "",
     language: canonicalLang(source?.extensionLang ?? "unknown"),
     chaptersSyncedAt: source?.chaptersSyncedAt ?? null,
