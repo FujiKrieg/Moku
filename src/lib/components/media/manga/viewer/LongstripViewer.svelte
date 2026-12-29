@@ -9,7 +9,7 @@
   import { getStripLoadWindow, stripPageLoadPriority } from "#lib/components/media/manga/lib/stripLoadWindow.ts";
   import { resolveWithRetry, PAGE_RETRY_DELAYS } from "#lib/components/media/manga/lib/pageRetry.ts";
   import { ReaderTransitionEpoch } from "#lib/components/media/manga/lib/readerTransitionGuard.ts";
-  import { medianPortraitAspect, shouldNormalizePortraitAspect } from "#lib/components/media/manga/lib/pageNormalization.ts";
+  import { decodedImageAspectRatio, medianPortraitAspect, shouldNormalizePortraitAspect } from "#lib/components/media/manga/lib/pageNormalization.ts";
 
   export interface StripPage {
     chapterId:   string;
@@ -79,6 +79,7 @@
     // A newly appended chapter must receive the same look-ahead priority as the first one.
     const priority = stripPageLoadPriority(idx, centerIdx);
     const current = () => loaded === _loaded && _loaded.get(idx) === page.url;
+    let decodedAspect: number | null = null;
     const resolveAndDecode = async (url: string, requestPriority?: number): Promise<string> => {
       const src = await resolveUrl(url, requestPriority);
       try {
@@ -94,8 +95,10 @@
             image.onerror = () => reject(new Error("Page image could not be decoded"));
           });
         }
+        decodedAspect = decodedImageAspectRatio(image.naturalWidth, image.naturalHeight);
         return src;
       } catch (error) {
+        decodedAspect = null;
         clearResolvedUrl(url);
         revokeBlobUrl(url);
         throw error;
@@ -105,7 +108,14 @@
       .then(src => {
         if (!src) return;
         if (current()) {
+          // Decode already knows the real dimensions. Reserve that ratio before
+          // replacing the placeholder so a late <img> load cannot resize the
+          // slot after the reader's anchor restoration has finished.
           captureAnchor();
+          if (decodedAspect !== null) {
+            aspectMap.set(idx, decodedAspect);
+            slotAt(idx)?.style.setProperty("--aspect", String(decodedAspect));
+          }
           resolved[idx] = src;
           void tick().then(() => restoreAnchor());
         } else scheduleRevoke(page.url);
