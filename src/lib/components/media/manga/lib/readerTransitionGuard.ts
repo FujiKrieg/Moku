@@ -30,3 +30,9 @@ export class ReaderTransitionEpoch {
     return token === this.value;
   }
 }
+
+/** Reset visual flags when a delayed turn is cancelled by a manual seek. */
+export function cancelReaderTurnState(state: { turning: boolean; boundaryFading: boolean }): void {
+  state.turning = false;
+  state.boundaryFading = false;
+}
