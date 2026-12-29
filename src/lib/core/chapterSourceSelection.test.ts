@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { MediaSource } from "#lib/server-adapters/types.ts";
-import { buildChapterSourceRequests, chapterSourceRequestForStoredChapter, hasAvailableRemoteChapterSource, resolveSelectedSourceLanguage, selectPersistedSourceForLocalReading } from "#lib/core/chapterSourceSelection.ts";
+import { buildChapterSourceRequests, chapterSourceRequestForStoredChapter, hasAvailableRemoteChapterSource, resolveSelectedSourceLanguage, selectPersistedSourceForLocalReading, selectReaderMediaSource } from "#lib/core/chapterSourceSelection.ts";
 
 function source(overrides: Partial<MediaSource> & Pick<MediaSource, "extensionId" | "sourceId" | "externalId" | "extensionLang">): MediaSource {
  return { id: `${overrides.extensionId}-${overrides.sourceId ?? "default"}`, kind: "extension", extensionName: "Reader", extensionIconUrl: null, packageName: "org.example.reader", title: "Naruto", coverUrl: null, active: false, priority: 0, chapterCount: 0, available: true, extensionRemovedAt: null, chaptersSyncedAt: "2026-12-25T00:00:00Z", addedAt: "2026-12-25T00:00:00Z", ...overrides };
@@ -343,4 +343,36 @@ test("a source whose extension was removed remains eligible for local chapter re
   extensionRemovedAt: "2026-12-28T00:00:00Z",
  });
  assert.equal(selectPersistedSourceForLocalReading([removed])?.id, "113");
+});
+
+
+test("reader header uses the exact chapter MediaSource even when another variant is active", () => {
+ const pt = source({ id: "pt-row", sourceId: "35546023386335815", externalId: "berserk", extensionLang: "pt-br", active: false });
+ const en = source({ id: "en-row", sourceId: "1448906013733277368", externalId: "berserk", extensionLang: "en", active: true });
+ assert.equal(selectReaderMediaSource({ sourceId: "pt-row" }, [en, pt], [])?.id, "pt-row");
+});
+
+test("legacy chapter without sourceId uses its one source-scoped PT-BR request", () => {
+ const pt = source({ id: "pt-row", sourceId: "35546023386335815", externalId: "berserk", extensionLang: "pt-br", active: false });
+ const en = source({ id: "en-row", sourceId: "1448906013733277368", externalId: "berserk", extensionLang: "en", active: true });
+ const request = {
+  mediaSourceId: "pt-row",
+  extensionId: "103@35546023386335815",
+  externalId: "berserk",
+  language: "pt-br",
+  chaptersSyncedAt: null,
+  available: true,
+ };
+ assert.equal(selectReaderMediaSource({ sourceId: null }, [en, pt], [request])?.id, "pt-row");
+});
+
+test("reader does not guess the active language when source identity is ambiguous", () => {
+ const pt = source({ id: "pt-row", sourceId: "35546023386335815", externalId: "berserk", extensionLang: "pt-br", active: false });
+ const en = source({ id: "en-row", sourceId: "1448906013733277368", externalId: "berserk", extensionLang: "en", active: true });
+ const requests = [
+  { mediaSourceId: "pt-row", extensionId: "103@35546023386335815", externalId: "berserk", language: "pt-br", chaptersSyncedAt: null, available: true },
+  { mediaSourceId: "en-row", extensionId: "103@1448906013733277368", externalId: "berserk", language: "en", chaptersSyncedAt: null, available: true },
+ ];
+ assert.equal(selectReaderMediaSource({ sourceId: null }, [en, pt], requests), null);
+ assert.equal(selectReaderMediaSource({ sourceId: null }, [en, pt], []), null);
 });
