@@ -18,7 +18,7 @@
   import { saveScroll, getScroll }     from '#lib/state/app.svelte.ts'
   import { seriesState, seriesHref, loadSeriesMetadata, resolveMediaId } from '#lib/state/series.svelte.ts'
   import { installedExtensionsState, loadInstalledExtensions } from '#lib/state/installedExtensions.svelte.ts'
-  import { buildChapterSourceRequests, chapterSourceRequestForStoredChapter, resolveSelectedSourceLanguage, selectPersistedSourceForLocalReading, type ChapterSourceRequest } from '#lib/core/chapterSourceSelection.ts'
+  import { buildChapterSourceRequests, chapterSourceRequestForStoredChapter, hasAvailableRemoteChapterSource, resolveSelectedSourceLanguage, selectPersistedSourceForLocalReading, type ChapterSourceRequest } from '#lib/core/chapterSourceSelection.ts'
   import { canonicalLang } from '#lib/core/lang.ts'
   import { applySelectedSourcePresentation, routeForSavedLibrarySource, selectMediaSourceVariant } from '#lib/core/sourceVariantSelection.ts'
   import { readerState } from '#lib/state/mangaReader.svelte.ts'
@@ -586,12 +586,16 @@
 
   async function retryChapterLoad() {
     if (!mediaId || loadingChapters) return
+    const sourceRequests = activeChapterSourceRequests
+    const hasRemoteSource = sourceRequests.length
+      ? hasAvailableRemoteChapterSource(sourceRequests)
+      : !!manga?.extensionId && !manga.extensionRemovedAt
     await seriesState.loadChapters(
       mediaId,
       true,
-      'force',
+      hasRemoteSource ? 'force' : 'never',
       undefined,
-      activeChapterSourceRequests.length ? activeChapterSourceRequests : undefined,
+      sourceRequests.length ? sourceRequests : undefined,
     )
   }
 
