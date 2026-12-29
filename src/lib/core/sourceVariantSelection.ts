@@ -74,7 +74,7 @@ export function routeForSavedLibrarySource(
     : extensionId;
 }
 
-type SourcePresentationMetadata = Pick<MediaSource, "title" | "description" | "status" | "author" | "artist">;
+type SourcePresentationMetadata = Pick<MediaSource, "title"> & Partial<Record<"description" | "status" | "author" | "artist", string | null>>;
 
 function nonBlank(value: string | null | undefined): string | null {
   return typeof value === "string" && value.trim().length > 0 ? value : null;

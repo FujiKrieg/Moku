@@ -76,6 +76,7 @@ export interface ExtensionLibraryEntry {
 	unreadCount: number
 	downloadCount: number
 	source: { id: string; displayName: string } | null
+	sources?: MediaSource[]
 }
 
 export interface TitleName {
@@ -134,7 +135,7 @@ export interface Chapter {
 	id: string
 	mediaId: string | null
 	externalId: string
-	sourceId: string
+	sourceId?: string | null
 	title: string | null
 	number: number | null
 	scanlator: string | null
