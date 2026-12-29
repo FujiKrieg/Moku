@@ -3114,3 +3114,21 @@ O usuário confirmou que a navegação direta nas fontes retorna conteúdo PT-BR
 **Observação crítica de dados:** backend lista Manga Ball \`.all\` com EN preferencial \`1448906013733277368\` e PT-BR \`35546023386335815\`; XCOMIC \`.all\` com EN preferencial \`1951931397842101209\`, ALL \`7503768123990313103\` e PT-BR \`1660243858797526203\`. Namespace do APK e source language são conceitos diferentes. A migration 0034 pode ter preenchido \`legacy_source_id\` ausente com ID preferencial EN para mídia antiga; isso poderia ter fixado identidade incorreta em registros importados. Ainda é hipótese sem inspeção das rows concretas. **Não** pedir re-salvamento em massa, não remapear automaticamente, não editar banco nem adicionar migration corretiva até obter proveniência/identidade por obra.
 
 Moku HEAD \`b152a89332ad63249bd1e595606fadedb5649982\`; Moku Desktop run \`52602129452\` (#1335) e Windows Rust run \`52602129483\` (#249) success. Svelte/TS, i18n, testes unitários, build estático e Rust passaram. Novo Setup integrado ainda não produzido; teste WebView/Windows é obrigatório depois da distribuição. Manter Moku normal e Tsunagu fechados ao testar.
+
+## Aceite pós-Test #29 / candidato Test #30 (29/12/2026)
+
+| Área | Resultado atual | Evidência / próximo gate |
+|---|---|---|
+| Home | Regressão corrigida em código | O efeito que causava effect_update_depth_exceeded foi removido ao restaurar Home/state/components ao baseline #28; testar no Setup #30. |
+| Pesquisa Global / Popular | Baseline #28 restaurado | Search, KeywordTab e paginação Popular retornados ao código conhecido; validar velocidade e primeiro resultado no novo Setup. Latência externa permanece variável. |
+| Biblioteca de extensões | Correção de UI aplicada | Agrupamento usa a MediaSource ativa exata e recusa fallback ambíguo; contagem por pacote deduplica uma obra. Testar Manga Ball/XCOMIC. |
+| Preview de obra | Correção de UI aplicada | Nome/idioma deriva da variante selecionada, com proteção contra resposta assíncrona obsoleta. |
+| Cabeçalho do leitor | Correção de UI aplicada | Resolve pelo Chapter.sourceId; fallback só para uma source request/linha inequívoca. Testes passam. |
+| Identidade histórica das obras | Em investigação | Migration 0034 pode ter atribuído preferred EN a rows antigas sem legacy_source_id; hipótese ainda sem confirmação por obra. Sem remapeamento ou DB write. |
+| Moku Desktop Validation | Success | SHA 7b294e961b4744422c355df67ea9d972c1ba4751, run 52605759096. |
+| Windows Rust Validation | Success | SHA 7b294e961b4744422c355df67ea9d972c1ba4751, run 52605758303. |
+| Tsunagu backend / sandbox CI | Success | SHA 537310c5180ed72d0b4b633edb087c19f8ba948d, PR-event run 52603302101. |
+| Integrated Windows Setup #30 | In progress | Workflow #189 / run 52605758404; backend Go, sandbox JAR, trimmed JRE e staged validation success; Tauri desktop build ainda em execução na última checagem. |
+| Manual Windows acceptance | Pendente | Só depois de validar e entregar Setup #30: Home, Global Search, Manga Ball/XCOMIC PT-BR/EN/ALL, preview/header, Long Strip e Single/Double. |
+
+O workflow integrado #188 / run 52603439271 não inclui a correção final do cabeçalho e está supersedido. Não distribuir esse artefato. Nenhum perfil/DB do usuário, dado Suwayomi, fonte third-party, main/upstream ou PR #1 foi alterado/mesclado. Moku Test deve rodar sem Moku normal/Tsunagu simultâneos.
