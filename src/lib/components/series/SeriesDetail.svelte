@@ -567,7 +567,7 @@
     refreshing = true
     try {
       // loadChapters already owns the sync + stored-chapter fallback; avoid syncing twice.
-      await seriesState.loadChapters(
+      const refreshed = await seriesState.loadChapters(
         id,
         true,
         'force',
@@ -576,6 +576,7 @@
       )
       const syncError = seriesState.chapterError(id)
       if (syncError) throw new Error(syncError)
+      if (!refreshed) throw new Error('Chapter refresh was cancelled before completion')
       addToast({ kind: 'success', title: t('series.detail.chaptersRefreshed'), body: t('series.detail.chaptersAvailable', { count: seriesState.chaptersFor(id).length }) })
     } catch (e) {
       addToast({ kind: 'error', title: t('series.detail.refreshFailed'), body: errorMessage(e) })
