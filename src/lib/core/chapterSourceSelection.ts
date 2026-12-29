@@ -15,17 +15,19 @@ export interface ChapterSourceRequest {
 /** Resolve a chapter to the exact persisted source row that owns it. */
 export function chapterSourceRequestForStoredChapter(
   chapter: Pick<Chapter, "sourceId">,
+  sources: readonly MediaSource[] = [],
 ): ChapterSourceRequest | null {
   // Chapter.sourceId is the exact Tsunagu MediaSource row ID, not the legacy
   // extension/Mihon source ID. It is sufficient for local, source-scoped reads.
   const mediaSourceId = chapter.sourceId?.trim();
   if (!mediaSourceId || !/^\d+$/.test(mediaSourceId) || Number(mediaSourceId) <= 0) return null;
+  const source = sources.find((candidate) => candidate.id === mediaSourceId);
   return {
     mediaSourceId,
     extensionId: null,
-    externalId: "",
-    language: "unknown",
-    chaptersSyncedAt: null,
+    externalId: source?.externalId ?? "",
+    language: canonicalLang(source?.extensionLang ?? "unknown"),
+    chaptersSyncedAt: source?.chaptersSyncedAt ?? null,
     available: false,
   };
 }
