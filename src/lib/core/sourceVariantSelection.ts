@@ -36,6 +36,34 @@ export function selectMediaSourceVariant(
 }
 
 
+
+/**
+ * Resolves a library route to the exact source variant already attached to that
+ * media row. Explicit @sourceId routes are immutable. A legacy base route is
+ * qualified only by the active source or by one unambiguous source row.
+ * Global language preferences and the extension's preferred language never
+ * replace a saved library source.
+ */
+export function routeForSavedLibrarySource(
+  sources: readonly MediaSource[] | null | undefined,
+  extensionId: string,
+  externalId: string,
+): string {
+  if (extensionId.includes("@")) return extensionId;
+
+  const matching = (sources ?? []).filter((source) =>
+    source.kind === "extension"
+    && source.extensionId === extensionId
+    && source.externalId === externalId
+  );
+  const selected = matching.find((source) => source.active)
+    ?? (matching.length === 1 ? matching[0] : null);
+  const sourceId = selected?.sourceId?.trim();
+  return sourceId && sourceId !== "0"
+    ? extensionId + "@" + sourceId
+    : extensionId;
+}
+
 type SourcePresentationMetadata = Pick<MediaSource, "title" | "description" | "status" | "author" | "artist">;
 
 function nonBlank(value: string | null | undefined): string | null {
