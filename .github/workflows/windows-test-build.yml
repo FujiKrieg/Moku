@@ -4,7 +4,7 @@ on:
   # A mudança do próprio workflow dispara uma build de validação.
   # Alterações comuns de código continuam exigindo execução manual.
   push:
-    branches: [work/windows-desktop]
+    branches: [work/windows-desktop, recovery/approved-28-port-extensions-reader-20261229]
     paths:
       - '.github/workflows/windows-test-build.yml'
   workflow_dispatch:
@@ -30,16 +30,14 @@ jobs:
       - name: Checkout Moku fork
         uses: actions/checkout@v4
         with:
-          ref: work/windows-desktop
+          ref: ${{ github.ref_name }}
 
       - name: Checkout Tsunagu fork
         uses: actions/checkout@v4
         with:
           repository: mYagoSec/Tsunagu
-          # Pin backend and sandbox to the latest CI-validated fork revision, including
-          # chapter-order normalization, batched SQLite compaction, cover provenance,
-          # lazy About resolution, accurate chapter-record totals, and visible migration candidate counts.
-          ref: 57f6e05042b8346fa93722be6f236acc7b9caf80
+          # Build against the Tsunagu recovery branch pinned to the user-approved #28 base.
+          ref: recovery/approved-28-port-extensions-reader-20261229
           path: tsunagu-src
 
       - name: Install Go
