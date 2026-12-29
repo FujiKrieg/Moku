@@ -253,10 +253,15 @@ class SeriesStore {
       if (sourceRequests?.length) {
         const sourceResults = await Promise.all(sourceRequests.map(async (source, sourceIndex) => {
           let syncError: unknown = null
-          if (source.available && source.extensionId && shouldSyncRemoteSource(syncMode, source.chaptersSyncedAt)) {
+          if (syncMode === 'force' && (!source.available || !source.extensionId)) {
+            syncError = new Error(`Source ${source.externalId} is unavailable for remote chapter refresh`)
+          } else if (source.available && source.extensionId && shouldSyncRemoteSource(syncMode, source.chaptersSyncedAt)) {
             try {
               const resolved = await tsunagu.resolveMediaEntry(source.extensionId, source.externalId, true)
-              if (resolved && resolved.id !== mediaId) {
+              if (!resolved) {
+                throw new Error(`Source ${source.extensionId} returned no media during chapter refresh`)
+              }
+              if (resolved.id !== mediaId) {
                 throw new Error(`Source ${source.extensionId} resolved to a different title`)
               }
             } catch (error) {
