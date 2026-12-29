@@ -625,7 +625,24 @@
     if (readerState.turning) return false;
     if (zoom > 1) return false;
     if (!pageReady) return false;
-    if (style === "double") return (await playSpreadFlip(dir)) || playBoundaryFlip(dir);
+    if (style === "double") {
+      const chapterId = readerState.activeChapter?.id;
+      const fromPage = readerState.pageNumber;
+      const spreadFlipped = await playSpreadFlip(dir);
+      if (spreadFlipped) return true;
+
+      // A spread flip can return false because the user navigated while its
+      // page images were resolving. Do not start a boundary flip on the new
+      // chapter just because its page number happens to match the old one.
+      if (style !== "double" || !isReaderTransitionCurrent(
+        chapterId,
+        fromPage,
+        readerState.activeChapter?.id,
+        readerState.pageNumber,
+      )) return false;
+
+      return playBoundaryFlip(dir);
+    }
     if (style !== "single") return false;
     if (!currentSrc) return false;
 
