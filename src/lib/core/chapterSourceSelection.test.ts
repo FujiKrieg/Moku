@@ -335,3 +335,12 @@ test("unavailable extension variants do not cause a retry to report a false remo
  assert.ok(request);
  assert.equal(hasAvailableRemoteChapterSource([request]), false);
 });
+
+test("a source whose extension was removed remains eligible for local chapter reads", () => {
+ const removed = source({
+  id: "113", extensionId: "42", sourceId: "10", externalId: "naruto-pt",
+  extensionLang: "pt-br", available: true, active: true,
+  extensionRemovedAt: "2026-12-28T00:00:00Z",
+ });
+ assert.equal(selectPersistedSourceForLocalReading([removed])?.id, "113");
+});
