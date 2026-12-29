@@ -19,7 +19,7 @@ export function chapterSourceRequestForStoredChapter(
   // Chapter.sourceId is the exact Tsunagu MediaSource row ID, not the legacy
   // extension/Mihon source ID. It is sufficient for local, source-scoped reads.
   const mediaSourceId = chapter.sourceId?.trim();
-  if (!mediaSourceId || !/^\\d+$/.test(mediaSourceId) || Number(mediaSourceId) <= 0) return null;
+  if (!mediaSourceId || !/^\d+$/.test(mediaSourceId) || Number(mediaSourceId) <= 0) return null;
   return {
     mediaSourceId,
     extensionId: null,
