@@ -41,18 +41,20 @@ A regra está agora registrada como obrigatória no `PROJECT_CONTEXT.md` compart
 
 - A branch Moku é derivada do commit aprovado #28 e mantém os componentes visuais centrais de Home da #28; Home não foi redesenhada. Somente a lógica de retomada por variante foi adaptada. Ainda é necessária validação visual no Windows, inclusive para confirmar que a Home abre e que o ActivityHeatmap continua com o comportamento esperado.
 - A branch Tsunagu é derivada do pin de backend do #28 e contém apenas a rota de capítulos por source row nesta rodada.
-- PRs de validação em rascunho: Moku #1 e Tsunagu #6. Não fazer merge. Nenhum CI/check run foi reportado pelo GitHub na última consulta; não declarar build ou testes como aprovados.
-- Esta recuperação ainda não é um instalador Moku Test. Não instalar em perfil de usuário até o CI/build e a revisão visual no Windows passarem.
+- PRs de validação em rascunho: [Moku #1](https://github.com/mYagoSec/Moku/pull/1) e [Tsunagu #6](https://github.com/mYagoSec/Tsunagu/pull/6). Não fazer merge. Nenhum merge foi executado.
+- Nenhum banco real, backup ou dados de usuário foi usado no build. O instalador gerado é isolado e deve ser validado em perfil Moku Test antes de qualquer decisão sobre adoção.
 
 ## Proteções
 
 Nenhum banco real, backup, dados do usuário ou dados originais do Suwayomi foi alterado. Nenhum commit foi feito em `main` ou upstream. Não houve reset destrutivo, force-push ou merge das branches de trabalho.
 
-**Próxima sequência:** concluir revisão estática de compatibilidade, obter validação automatizada dos dois SHAs de recuperação, corrigir regressões encontradas, então gerar um Setup Windows isolado e validar Home, extensões e leitor no perfil Moku Test.
-
-
 ## CI e build Windows — atualização de 29/12/2026
 
-Moku Desktop Validation run 52630542729 passed on code commit 5218f5f4c1a2ee5be62b93e161f261e296df46af: Svelte/TypeScript, i18n, 463 unit tests (0 failures), production frontend build. A subsequent workflow-only commit 331545697e30990f29310bd37bfc50e771b101b3 configures the Windows Test Installer workflow to build both recovery branches; Moku Desktop Validation run 52630873111 was in progress at the last check. Windows Test Installer run 52630873403 checked out both recovery branches, compiled the Tsunagu Go backend successfully, and was still building the sandbox JAR; no installer artifact has yet been verified.
+- Moku Desktop Validation run [52630542729](https://github.com/mYagoSec/Moku/actions/runs/52630542729) passou no commit funcional `5218f5f4c1a2ee5be62b93e161f261e296df46af`: diagnósticos Svelte/TypeScript, checagem de traduções, 463 testes unitários (0 falhas) e build de produção do frontend.
+- Uma segunda execução, [52630873111](https://github.com/mYagoSec/Moku/actions/runs/52630873111), também concluiu com sucesso no commit de configuração do workflow `331545697e30990f29310bd37bfc50e771b101b3), incluindo diagnósticos, traduções, testes unitários e build de produção.
+- O workflow [Windows Test Installer 52630873403](https://github.com/mYagoSec/Moku/actions/runs/52630873403) concluiu com sucesso. Ele fez checkout das duas branches recovery, compilou o backend Go do Tsunagu, gerou o sandbox JAR, verificou o runtime, compilou o aplicativo desktop Windows e publicou o artefato.
+- Artefato publicado: `Moku-Test-Windows-x64-331545697e30990f29310bd37bfc50e771b101b3`; tamanho 124.673.470 bytes; SHA-256 `5e43f5527f4d27ea52fbc06496cced8bf7da80627148c2dfb224bc0248358b3a`. O artefato expira em 12/01/2027 às 23:03:46 UTC.
+- O build usou a branch `recovery/approved-28-port-extensions-reader-20261229` dos dois repositórios. O commit de configuração do workflow é `331545697e30990f29310bd37bfc50e771b101b3`.
+- A Home continua derivada visualmente da #28, mas os testes automatizados não substituem inspeção manual no Windows. Ainda é necessário instalar e testar o Setup em perfil separado Moku Test, verificar Home/ActivityHeatmap, gerenciamento de extensões, fontes indisponíveis e fluxos de leitura/retomada.
 
-A Home continua derivada visualmente da #28, mas ainda requer inspeção manual no Windows. Não declarar aceite visual apenas por testes automatizados.
+**Próxima etapa:** validar manualmente o Setup Windows em perfil Moku Test isolado. Até essa validação, o build está aprovado tecnicamente pelo CI, mas a aceitação visual e funcional no Windows ainda está pendente.
