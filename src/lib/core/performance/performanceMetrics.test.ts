@@ -436,10 +436,11 @@ test("records numeric reader interaction diagnostics without chapter IDs or name
 
   const report = JSON.parse(buildPerformanceMetricsReport(getPerformanceMetricsSnapshot()));
   assert.equal(report.readerInteractions.length, 2);
-  assert.equal(report.readerInteractions[0].kind, "seek");
-  assert.equal(report.readerInteractions[0].targetPage, 13);
-  assert.equal(report.readerInteractions[1].kind, "chapter_selection");
-  assert.equal(report.readerInteractions[1].visibleIndex, 20);
-  assert.equal("chapterId" in report.readerInteractions[0], false);
-  assert.equal("chapterName" in report.readerInteractions[1], false);
+  // Snapshots are newest-first, matching the request/sample diagnostics.
+  assert.equal(report.readerInteractions[0].kind, "chapter_selection");
+  assert.equal(report.readerInteractions[0].visibleIndex, 20);
+  assert.equal(report.readerInteractions[1].kind, "seek");
+  assert.equal(report.readerInteractions[1].targetPage, 13);
+  assert.equal("chapterName" in report.readerInteractions[0], false);
+  assert.equal("chapterId" in report.readerInteractions[1], false);
 });
