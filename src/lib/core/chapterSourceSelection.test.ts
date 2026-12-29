@@ -263,3 +263,35 @@ test("local chapter reading refuses multiple active detached sources and ignores
  assert.equal(selectPersistedSourceForLocalReading([detachedPt, detachedEn]), null);
  assert.equal(selectPersistedSourceForLocalReading([attached, local]), null);
 });
+
+test("local chapter reading selects an unavailable attached source only when it is the active owner", () => {
+ const unavailablePt = source({
+  id: "105", extensionId: "42", sourceId: "10", externalId: "naruto-pt",
+  extensionLang: "pt-br", available: false, active: true,
+ });
+ const availableEn = source({
+  id: "106", extensionId: "42", sourceId: "20", externalId: "naruto-en",
+  extensionLang: "en", available: true, active: false,
+ });
+ assert.equal(selectPersistedSourceForLocalReading([unavailablePt, availableEn])?.id, "105");
+});
+
+test("local chapter reading selects one unavailable attached source when no row is active", () => {
+ const unavailablePt = source({
+  id: "107", extensionId: "42", sourceId: "10", externalId: "naruto-pt",
+  extensionLang: "pt-br", available: false, active: false,
+ });
+ assert.equal(selectPersistedSourceForLocalReading([unavailablePt])?.id, "107");
+});
+
+test("local chapter reading does not guess between one unavailable and one available attached source without an active owner", () => {
+ const unavailablePt = source({
+  id: "108", extensionId: "42", sourceId: "10", externalId: "naruto-pt",
+  extensionLang: "pt-br", available: false, active: false,
+ });
+ const availableEn = source({
+  id: "109", extensionId: "42", sourceId: "20", externalId: "naruto-en",
+  extensionLang: "en", available: true, active: false,
+ });
+ assert.equal(selectPersistedSourceForLocalReading([unavailablePt, availableEn]), null);
+});
