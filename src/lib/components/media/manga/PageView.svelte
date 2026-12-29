@@ -136,7 +136,7 @@
     stripRestoreTimer = null;
     stopHold?.();
     stopHold = null;
-    stripRef?.cancelPendingAnchorRestore();
+    stripRef?.cancelPendingStripSeek();
   }
 
   $effect(() => () => cancelStripRestore());

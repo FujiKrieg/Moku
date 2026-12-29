@@ -59,3 +59,13 @@ test("replacing a Long Strip chapter invalidates its delayed resume restoration"
 
   assert.equal(epoch.isCurrent(pendingRestore), false);
 });
+
+test("manual Long Strip input invalidates a seek still waiting for its DOM tick", () => {
+  const epoch = new ReaderTransitionEpoch();
+  const pendingSeek = epoch.begin();
+
+  // Wheel/drag takeover cancels the pending alignment before it can run.
+  epoch.invalidate();
+
+  assert.equal(epoch.isCurrent(pendingSeek), false);
+});

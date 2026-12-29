@@ -296,6 +296,12 @@
     scrollAnchors.clear();
   }
 
+  /** Invalidate an alignment that is still waiting for the next DOM tick. */
+  export function cancelPendingStripSeek() {
+    stripSeekEpoch.invalidate();
+    cancelPendingAnchorRestore();
+  }
+
   export function captureAnchor() {
     // A late image decode must not pull the reader back after manual input.
     if (!containerEl || autoScrollPaused || manualScrollActive || stripDragging || scrollAnchors.current()) return;
@@ -343,7 +349,7 @@
 
   export function pauseAutoScroll() {
     autoScrollPaused = true;
-    cancelPendingAnchorRestore();
+    cancelPendingStripSeek();
     if (autoScrollPauseTimer) clearTimeout(autoScrollPauseTimer);
     autoScrollPauseTimer = manualScrollActive
       ? null
