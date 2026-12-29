@@ -377,6 +377,8 @@ Este arquivo é o catálogo canônico dos prompts de continuidade e do plano fut
 
 ---
 
+> **Nota de precedência (29/12/2026):** o Prompt 6 abaixo é uma frente futura e está suspenso até concluir a fundação de extensões. O prompt ativo de continuidade é o **Prompt 7 — fundação de extensões, identidade e fontes**. Não começar pelo scroll ou pelos bugs de seleção de página do leitor.
+
 # Prompt 6 — Continuidade: corrigir regressões de leitura (29/12/2026)
 
 ## Texto do prompt
@@ -472,3 +474,206 @@ Após cada marco real:
 - registrar SHAs, testes, CI, limitações e o que ainda depende do teste manual.
 
 Não interrompa com atualizações de rotina ou pequenos resultados intermediários. Comunique bloqueios/decisões importantes e marcos substanciais. Comece lendo, verificando e diagnosticando; depois avance autonomamente com correções incrementais e documentadas.
+
+
+---
+
+# Prompt 7 — Continuidade ativa: fundação de extensões, identidade e fontes (29/12/2026)
+
+**Este é o prompt ativo de continuidade.** Ele substitui qualquer ordem anterior que coloque scroll do leitor ou navegação de páginas antes da fundação de extensões. O Prompt 6 fica preservado como uma frente futura de confiabilidade do leitor, para ser retomada depois da etapa de extensões e fontes.
+
+## Texto do prompt
+
+Você está continuando o desenvolvimento dos forks próprios **Moku + Tsunagu**. A tarefa atual é corrigir a fundação do sistema de extensões, repositórios, identidade das fontes e variantes de idioma. Não adicionar funcionalidades novas, não começar pelo leitor e não fazer melhorias periféricas.
+
+### 1. Contexto e documentação obrigatória
+
+Comece por DOCUMENTATION_INDEX.md, no Moku. Leia a documentação dos dois repositórios.
+
+**Moku**
+- README.md
+- CURRENT_HANDOFF.md
+- PROJECT_CONTEXT.md
+- USER_FEEDBACK_AND_REMEDIATION_PLAN.md
+- PROJECT_READINESS_MATRIX.md
+- MOKU_TEST_DIAGNOSTICS_2026-12-21.md
+- docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md
+- docs/adr/0001-repository-scoped-extension-identity.md
+- docs/READER_RELIABILITY_CONTINUITY_2026-12-29.md apenas para preservar os bugs do leitor como backlog posterior.
+
+**Tsunagu**
+- README.md
+- CURRENT_HANDOFF.md
+- PROJECT_CONTEXT.md
+- USER_FEEDBACK_AND_REMEDIATION_PLAN.md
+- PROJECT_READINESS_MATRIX.md
+- docs/adr/0001-repository-scoped-extension-identity.md.
+
+**Leia integralmente os três relatórios do Cloud/Claude:**
+1. docs/audits/1 SUWAYOMI_FULL_ARCHITECTURE_AUDIT.md
+2. docs/audits/2 MOKU_TSUNAGU_FULL_ARCHITECTURE_AUDIT.md
+3. docs/audits/3 SUWAYOMI_MOKU_TSUNAGU_CORRELATION.md
+
+Não use apenas os resumos. Examine também os arquivos, símbolos, testes, limitações, diagramas e recomendações citados. Os relatórios são snapshots de 28/12/2026: confronte cada problema com o código atual antes de corrigir.
+
+Leia as duas cópias de PROJECT_CONTEXT.md e CURRENT_HANDOFF.md. PROJECT_CONTEXT.md e CURRENT_HANDOFF.md devem continuar byte a byte idênticos entre Moku e Tsunagu quando atualizados. Consulte os demais Markdown pelo índice central.
+
+### 2. Repositórios, branches e baseline
+
+Repositórios:
+- mYagoSec/Moku
+- mYagoSec/Tsunagu
+
+Trabalhar em work/windows-desktop ou em branch isolada derivada dela. Nunca trabalhar em main ou upstream. Tsunagu PR #1 continua draft/open; não mesclar sem autorização. Não resetar, force-push ou reescrever histórico.
+
+O usuário escolheu como baseline comportamental o **Moku Test #28 — 0.16.0 Windows x64**:
+- Moku funcional: cf6d60f6fa3a2587f6b617ecace6433f65138837
+- Tsunagu pin: 2b49df858754d14a38e9929ca5cd04e9eaa09d40
+- Installer workflow run: 50870716123
+- Build SHA: 810df29f0a189afd58abb07eafbc1870f164a641
+
+As auditorias analisaram código posterior:
+- Moku 88aca502827c69aa66b9cee63e10be5029d90616
+- Tsunagu f802c12980a154e85db7d29f50b3def7905be10f
+
+A branch de trabalho atual contém o snapshot funcional das auditorias mais atualizações documentais. Compare os SHAs e preserve correções posteriores que forem corretas; não faça checkout cego do #28 e não confunda build de teste com HEAD do GitHub.
+
+### 3. Prioridade central: extensões e repositórios
+
+Primeiro garantir o ciclo completo dos repositórios e extensões:
+
+1. Adicionar repositório com URL validada e identidade canônica estável.
+2. Sincronizar catálogo de forma consistente e apresentar falhas reais sem declarar sucesso falso.
+3. Manter entradas do catálogo e extensões instaladas sem misturar donos quando dois repositórios publicam o mesmo package.
+4. Listar, filtrar e identificar extensões por repositório e package.
+5. Instalar, carregar e validar o artefato no sandbox antes de declarar a extensão funcional/instalada.
+6. Atualizar sem perder a versão que ainda funciona; somente substituir/remover o artefato anterior depois que o novo for validado.
+7. Desinstalar ou arquivar repositório sem transferir silenciosamente extensão, source ou obra para outro proprietário.
+8. Remover e re-adicionar o mesmo repositório deve recuperar a identidade canônica original.
+9. Compatibilidade com sideload deve permanecer explícita e separada da coexistência de repositórios remotos.
+
+Confira especialmente:
+- AddRepository já busca e aplica o índice no backend; confirme se a UI faz uma segunda sincronização redundante logo depois.
+- applyRepoIndexForSnapshot não pode ignorar colisão de package como se a sincronização tivesse sido concluída normalmente.
+- Erros de índice e de instalação devem ser visíveis, tipados e recuperáveis; não apagar catálogo válido por uma falha de rede.
+- O estado installed só pode significar que o runtime foi realmente carregado e validado, não apenas que o download terminou.
+
+### 4. Identidade composta — bloquear colisões reais
+
+A identidade de uma extensão remota deve incluir:
+
+repository_key + package_name
+
+A identidade de uma variante/source deve incluir:
+
+repository_key + package_name + source_id
+
+O runtime precisa de identidade local persistente própria, distinta do package_name, display name e ID numérico de fonte. Preserve a identidade exata em todas as camadas:
+
+- catálogo e UI Moku;
+- tabelas e consultas SQLite;
+- GraphQL/REST;
+- install/update/uninstall;
+- runtime ID, arquivos/APKs/JARs, locks e classloaders;
+- variantes de idioma;
+- cookies, User-Agent e preferências de fonte;
+- media_sources, capítulos e entrega de páginas;
+- backup/restore;
+- Moku Sync.
+
+O estado atual ainda tem UNIQUE(package_name) global em extensions e ON CONFLICT(package_name) nas queries. extension_source_variants ainda tem chave global (package_name, source_id). A UI não pode fingir que duas cópias coexistem enquanto o banco as impede.
+
+APIs antigas por package_name só podem continuar como compatibilidade quando existir exatamente uma correspondência. Se houver ambiguidade, retornar erro explícito; jamais escolher a primeira linha.
+
+Não associar obras, fontes, variantes ou registros antigos por display name, título, package name isolado ou Source ID isolado. Proveniência desconhecida permanece NULL/desconhecida. Nunca fazer auto-relink ou merge sem evidência suficiente.
+
+### 5. Defeitos de proveniência e triggers
+
+A auditoria confirmou que a trigger title_sources_relink, criada pela migration 0026, reassocia media_sources somente por package_name, mesmo depois de triggers mais novos e restritos terem sido adicionados. Isso pode religar fonte órfã ao proprietário errado.
+
+Uma correção inicial foi registrada em Tsunagu:
+- commit 6c37170137ff4badb597a5098ffc2f117d329e0f;
+- nova migration 0046_drop_legacy_package_only_title_relink.sql;
+- teste backend/internal/db/legacy_title_relink_migration_test.go.
+
+Confirme o CI exato desse commit antes de marcá-lo validado. Depois audite os demais triggers e queries para garantir que insert/update/delete/relink usam a origem exata. Não remova os triggers novos que preservam relações verificáveis.
+
+### 6. Idiomas e seleção exata da fonte
+
+A semântica aprovada pelo usuário é:
+
+- **PT-BR:** consultar e entregar a variante PT-BR escolhida; não misturar EN.
+- **EN:** consultar e entregar a variante inglesa escolhida; não misturar PT-BR.
+- **ALL:** é um escopo real da source, que pode reunir as variantes elegíveis que já estão associadas à obra e habilitadas; não é fallback genérico nem autorização para escolher uma fonte aleatória.
+- Fonte sem idioma confiável permanece desconhecida; não inventar o idioma pelo título, nome do capítulo ou label visual.
+- A ordem configurável de idiomas pode priorizar a apresentação/ordem de consulta, mas não pode trocar silenciosamente a identidade da fonte que o usuário selecionou.
+
+Preserve extension row ID + source_id nas rotas/ações, como extensionId@SourceID, até o runtime e a query exata. Nunca usar a variante preferida global como substituta de uma source explícita.
+
+Audite o default inglês do ExtensionLoader e PersistExtensionVariants como compatibilidade legada: não o altere isoladamente antes de provar que todos os callers preservam a variante exata. O objetivo é que o default legado deixe de ser usado como fallback silencioso em rotas novas.
+
+Casos obrigatórios de regressão, sem hardcode:
+- Manga Ball PT-BR (nome exato “Manga Ball”).
+- Xcomic PT-BR.
+
+O teste precisa provar título/sinopse da variante correta, capítulos reais, rota sourceId correta e imagens/páginas efetivamente entregues em português. O label PT-BR na UI não prova que a página veio da source PT-BR. As extensões são consideradas funcionais no Suwayomi; investigar a integração Moku/Tsunagu, não alterar os APKs/JARs de terceiros.
+
+### 7. Preferências, cookies e runtime
+
+A auditoria encontrou riscos de isolamento:
+- preferências do sandbox usam namespace source_<sourceId> global;
+- cookie store e User-Agent são persistidos num cookies.json compartilhado.
+
+Com coexistência real, duas extensões/repos podem usar o mesmo Source ID/domínio e interferir entre si. Projetar e testar namespace por identidade persistente do runtime/source, com migração conservadora das preferências/cookies legados. Preservar sessões existentes quando o proprietário for comprovável; não duplicar nem atribuir cookies a uma extensão por heurística.
+
+O código atual usa runtime ID nas estruturas do ExtensionRegistry, mas o campo runtime_id só é válido como contrato persistente quando a migration correspondente existir e estiver aplicada em instalações novas e antigas. Não presumir isso pelo modelo Go ou por testes sintéticos.
+
+### 8. Migration e Sync — gates obrigatórios
+
+Não remover UNIQUE(package_name) nem habilitar coexistência em produção até:
+1. Atualizar o protótipo de rebuild SQLite para partir do schema real atual (migrations 0001–0046), não do schema 0040.
+2. Implementar/revisar as chaves compostas das tabelas extensions, extension_source_variants e media_sources.
+3. Preservar todos os IDs locais e relações; backfill somente com owner verificável.
+4. Testar rollback, row counts, PRAGMA foreign_key_check, índices, triggers, dados legados NULL e startup repetido.
+5. Provar install/update/uninstall, runtime/JVM, cache, arquivos, preferências, cookies, busca, source, capítulo, backup, re-add e operação independente com dois repositórios que repetem package, Source ID e external ID.
+6. Preservar V1 do Moku Sync sem perda; V2 continua sem capability anunciada até todas as projeções, readers/writers e negociação bidirecional estarem completas.
+
+Nunca testar migration no banco real do usuário. Use bancos SQLite sintéticos e cópias descartáveis. Não fazer Setup de um protótipo parcial.
+
+### 9. Backup e obras sem extensão
+
+As obras e seus metadados/progresso/organização precisam continuar preservados mesmo quando extensão/repositório estiver ausente. A source remota pode ficar indisponível, mas isso não apaga a ficha nem os dados locais que já existem.
+
+Preserve package, repository URL/key/name, Source ID e proveniência quando comprovados. Origem desconhecida permanece sem link e exige ação explícita. Teste .mokubackup v1–v3, .tachibk e snapshots SQLite conforme o contrato de cada formato. Não prometa que .tachibk preserva campos que não suporta.
+
+### 10. O que fica fora da prioridade imediata
+
+- Não começar pelo bug de scroll que salta no leitor nem pela seleção de página incorreta; manter os dois bugs registrados no backlog.
+- Não priorizar scroll/performance da Biblioteca nesta etapa.
+- Não mexer em Home, ambiência, novos painéis ou paridade periférica.
+- Não otimizar Popular Right Now ou Pesquisa Global: o usuário confirmou que os dois estão rápidos na build atualmente testada.
+- Não introduzir polling, prefetch pesado, jobs em background ou scans que disputem CPU, memória, disco externo ou SQLite com a navegação.
+- Não adicionar funcionalidades novas; corrigir e completar os contratos já aprovados.
+
+### 11. Método de execução e entrega
+
+- Primeiro conferir HEADs, CI, alterações desde a build #28 e estado real de cada achado da auditoria.
+- Fazer matriz de identidade e fluxo ponta a ponta: repository → extension row → runtime → source variant → media source → chapter → page.
+- Identificar o primeiro contrato quebrado em cada fluxo antes de editar.
+- Trabalhar em blocos coesos; testes de regressão acompanham cada correção.
+- Executar testes Go/Kotlin/Rust/TypeScript e CI nos SHAs exatos.
+- Preservar a rapidez atual de Library, Popular e Global Search.
+- Pedir ao usuário apenas validações manuais que dependam do PC/fontes reais. Não pedir upload de arquivos/logs como pré-condição.
+- Não declarar concluído com CI verde apenas; a validação final precisa chegar a conteúdo real das fontes no Windows.
+
+### 12. Documentação obrigatória
+
+Depois de cada marco substancial:
+- atualizar CURRENT_HANDOFF.md nos dois repositórios com conteúdo idêntico;
+- manter PROJECT_CONTEXT.md byte a byte idêntico;
+- atualizar PROJECT_READINESS_MATRIX.md;
+- atualizar o plano de feedback quando um item mudar;
+- atualizar DOCUMENTATION_INDEX.md quando qualquer Markdown for criado, movido, renomeado ou removido;
+- registrar SHA, commit, CI, testes, evidência manual e pendências.
+
+**Comece pela fundação de extensões, repositórios e identidade das fontes. O leitor é uma etapa posterior, salvo quando for indispensável para provar que uma fonte exata está entregando seu conteúdo.**
