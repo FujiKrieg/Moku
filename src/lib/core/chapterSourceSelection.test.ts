@@ -172,7 +172,7 @@ test("a chapter without an exact stored source identity is not reassigned", () =
 test("a stored chapter keeps its exact PT-BR source metadata while loading only persisted chapters", () => {
  const ptSource = source({
   id: "103",
-  extensionId: "",
+  extensionId: null,
   sourceId: "10",
   externalId: "naruto-pt",
   extensionLang: "pt-br",
