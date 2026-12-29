@@ -1,21 +1,17 @@
 <script lang="ts">
-  import { Play, ArrowRight, ArrowLeft, BookOpen, Clock, ListBullets, PushPin, X as XIcon, Gear } from 'phosphor-svelte'
+  import { Play, ArrowRight, ArrowLeft, BookOpen, Clock, ListBullets, PushPin, X as XIcon } from 'phosphor-svelte'
   import { goto } from '$app/navigation'
   import { t, currentLocale } from '#lib/i18n/index.svelte.ts'
   import { timeAgo } from '#lib/core/util.ts'
   import { renderMarkdown, externalLinks } from '#lib/core/markdown.ts'
   import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
-  import CoverAmbience from '#lib/components/shared/manga/CoverAmbience.svelte'
-  import { serverImageUrl } from '#lib/core/net/serverFetch.ts'
-  import { coverBustToken } from '#lib/core/cover/coverBust.svelte.ts'
-  import { withCoverBust } from '#lib/core/cover/coverBustUrl.ts'
   import type { Manga } from '#lib/types/index.ts'
   import type { Chapter } from '#lib/types/index.ts'
   import type { ReadSession } from '#lib/types/history.ts'
   import type { ResumeTarget } from '#lib/core/chapterList.ts'
 
   interface HeroSlot {
-    kind: 'continue' | 'pinned' | 'featured' | 'empty'
+    kind: 'continue' | 'pinned' | 'empty'
     entry?: ReadSession
     manga?: Manga
     slotIndex: number
@@ -27,11 +23,6 @@
     heroThumb,
     heroTitle,
     heroManga,
-    heroDescription,
-    ambienceEnabled,
-    rotationIntervalSeconds,
-    rotationPaused,
-    rotationCycle,
     heroEntry,
     heroResume,
     heroMangaId,
@@ -45,24 +36,15 @@
     oncyclenext,
     oncycleprev,
     ongotoslot,
-    onopensettings,
-    onpin,
+    onopenpicker,
     onunpin,
-    canpin,
     onviewall,
-    onmouseenter,
-    onmouseleave,
   }: {
     resolvedSlots:       HeroSlot[]
     activeIdx:           number
     heroThumb:           string
     heroTitle:           string
     heroManga:           Manga | null | undefined
-    heroDescription: string | null
-    ambienceEnabled: boolean
-    rotationIntervalSeconds: number
-    rotationPaused: boolean
-    rotationCycle: number
     heroEntry:           ReadSession | null
     heroResume:          ResumeTarget | null
     heroMangaId:         string | null
@@ -76,19 +58,13 @@
     oncyclenext:         () => void
     oncycleprev:         () => void
     ongotoslot:          (i: number) => void
-    onopensettings:      () => void
-    onpin:               () => void
-    onunpin:             () => void
-    canpin:              boolean
+    onopenpicker:        (i: 1 | 2 | 3) => void
+    onunpin:             (i: 1 | 2 | 3) => void
     onviewall:           () => void
-    onmouseenter:        () => void
-    onmouseleave:        () => void
   } = $props()
 
   const activeSlot  = $derived(resolvedSlots[activeIdx])
-  const heroBackdropUrl = $derived(heroThumb
-    ? withCoverBust(serverImageUrl(heroThumb), heroMangaId, coverBustToken(heroMangaId))
-    : '')
+  const TOTAL_SLOTS = 4
 
   function fmtChapterDate(v: string | number | null | undefined): string {
     if (v == null || v === '') return ''
@@ -102,37 +78,18 @@
   let descClipped = $state(false)
 
   function trackClip(node: HTMLElement) {
-    let measureFrame: number | null = null
-    const measure = () => {
-      measureFrame = null
-      if (!node.isConnected) return
-      const clipped = node.scrollHeight > node.clientHeight
-      if (descClipped !== clipped) descClipped = clipped
-    }
-    const scheduleMeasure = () => {
-      if (measureFrame !== null) return
-      measureFrame = requestAnimationFrame(measure)
-    }
-    const ro = new ResizeObserver(scheduleMeasure)
+    const ro = new ResizeObserver(() => { descClipped = node.scrollHeight > node.clientHeight })
     ro.observe(node)
-    scheduleMeasure()
-    return {
-      destroy: () => {
-        ro.disconnect()
-        if (measureFrame !== null) cancelAnimationFrame(measureFrame)
-      },
-    }
+    return { destroy: () => ro.disconnect() }
   }
 </script>
 
-<div class="hero-stage" role="group" aria-label={t('home.settings.title')}
-  onmouseenter={onmouseenter} onmouseleave={onmouseleave}
-  onfocusin={onmouseenter} onfocusout={onmouseleave}>
-  {#key heroBackdropUrl}
-    {#if ambienceEnabled && heroBackdropUrl}
-      <CoverAmbience src={heroBackdropUrl} mediaId={heroMangaId} />
+<div class="hero-stage">
+  {#key heroThumb}
+    {#if heroThumb}
+      <div class="hero-backdrop" style="background-image:url({heroThumb})"></div>
     {:else}
-      <div class="hero-backdrop hero-bd-empty" class:hero-ambience-off={!ambienceEnabled}></div>
+      <div class="hero-backdrop hero-bd-empty"></div>
     {/if}
   {/key}
   <div class="hero-scrim"></div>
@@ -144,8 +101,8 @@
     aria-label={heroTitle ? t('home.hero.viewTitle', { title: heroTitle }) : t('home.hero.noneSelected')}
   >
     {#if heroThumb}
-      <Thumbnail src={heroThumb} id={heroMangaId ?? undefined} alt={heroTitle} class="hero-cover" contentType={heroManga?.contentType} />
-      {#if heroEntry}
+      <Thumbnail src={heroThumb} alt={heroTitle} class="hero-cover" contentType={heroManga?.contentType} />
+      {#if activeSlot?.kind === 'continue'}
         <div class="cover-resume-hint"><BookOpen size={20} weight="light" /></div>
       {/if}
     {:else}
@@ -161,15 +118,17 @@
           ? t('home.hero.emptyFirstSlot')
           : t('home.hero.emptyOtherSlot')}
       </p>
-
+      {#if activeSlot.slotIndex !== 0}
+        <button class="hero-cta" onclick={() => onopenpicker(activeSlot.slotIndex as 1 | 2 | 3)}>
+          <PushPin size={11} weight="fill" /> {t('home.hero.pinManga')}
+        </button>
+      {/if}
     {:else}
       <div class="hero-tags">
         {#if activeSlot?.kind === 'continue'}
           <span class="hero-tag hero-tag-reading"><Play size={8} weight="fill" /> {heroManga?.contentType === 'ANIME' ? t('home.hero.watching') : t('home.hero.reading')}</span>
-        {:else if activeSlot?.kind === 'pinned'}
-          <span class="hero-tag hero-tag-pinned"><PushPin size={8} weight="fill" /> {t('home.hero.pinned')}</span>
         {:else}
-          <span class="hero-tag hero-tag-featured">{t('home.hero.featured')}</span>
+          <span class="hero-tag hero-tag-pinned"><PushPin size={8} weight="fill" /> {t('home.hero.pinned')}</span>
         {/if}
         {#if heroUnread > 0}
           <span class="hero-tag hero-tag-new">{t('home.hero.unread', { count: heroUnread })}</span>
@@ -194,12 +153,12 @@
         </p>
       {/if}
 
-      {#if heroDescription}
-        <div class="hero-desc md" class:clipped={descClipped} use:externalLinks use:trackClip>{@html renderMarkdown(heroDescription ?? '')}</div>
+      {#if heroManga?.description}
+        <div class="hero-desc md" class:clipped={descClipped} use:externalLinks use:trackClip>{@html renderMarkdown(heroManga.description)}</div>
       {/if}
 
       <div class="hero-actions">
-        {#if heroEntry}
+        {#if activeSlot?.kind === 'continue'}
           <button class="hero-cta" onclick={onresume} disabled={resuming}>
             <Play size={11} weight="fill" />{resuming ? t('common.loading') : t('home.hero.resume')}
           </button>
@@ -208,15 +167,16 @@
             <BookOpen size={11} weight="light" /> {t('home.hero.viewManga')}
           </button>
         {/if}
-        {#if activeSlot?.kind === 'pinned'}
-          <button class="hero-cta-ghost" onclick={onunpin}>
-            <XIcon size={10} weight="bold" /> {t('home.hero.unpin')}
-          </button>
-        {:else if heroManga?.inLibrary}
-          <button class="hero-cta-ghost" onclick={onpin}
-            title={canpin ? t('home.hero.pin') : t('home.settings.pinLimitReached')}>
-            <PushPin size={10} weight="light" /> {t('home.hero.pin')}
-          </button>
+        {#if activeSlot?.slotIndex !== 0}
+          {#if activeSlot?.kind === 'pinned'}
+            <button class="hero-cta-ghost" onclick={() => onunpin(activeSlot.slotIndex as 1 | 2 | 3)}>
+              <XIcon size={10} weight="bold" /> {t('home.hero.unpin')}
+            </button>
+          {:else}
+            <button class="hero-cta-ghost" onclick={() => onopenpicker(activeSlot!.slotIndex as 1 | 2 | 3)}>
+              <PushPin size={10} weight="light" /> {t('home.hero.pin')}
+            </button>
+          {/if}
         {/if}
       </div>
     {/if}
@@ -239,19 +199,7 @@
       <button class="hero-nav-btn" onclick={oncyclenext} aria-label={t('common.next')}>
         <ArrowRight size={12} weight="bold" />
       </button>
-      {#if rotationIntervalSeconds > 0 && resolvedSlots.length > 1}
-        <div class="hero-rotation-track" aria-hidden="true">
-          {#key rotationCycle}
-            <span class="hero-rotation-fill" class:paused={rotationPaused}
-              style={`--hero-rotation-duration:${rotationIntervalSeconds}s`}></span>
-          {/key}
-        </div>
-      {/if}
-      <span class="hero-counter">{resolvedSlots.length ? activeIdx + 1 : 0}/{resolvedSlots.length}</span>
-      <button class="hero-settings-btn" type="button" onclick={onopensettings}
-        aria-label={t('home.settings.title')} title={t('home.settings.title')}>
-        <Gear size={13} weight="regular" />
-      </button>
+      <span class="hero-counter">{activeIdx + 1}/{TOTAL_SLOTS}</span>
     </div>
   </div>
 
@@ -330,7 +278,6 @@
     animation: backdropIn 0.5s ease both;
   }
   .hero-bd-empty { background: var(--bg-void); filter: none; }
-  .hero-bd-empty.hero-ambience-off { display: none; }
 
   .hero-scrim {
     position: absolute;
@@ -389,7 +336,6 @@
   }
   .hero-tag-reading { background: var(--accent-muted); color: var(--accent-fg); border-color: var(--accent-dim); }
   .hero-tag-pinned  { background: rgba(168,132,232,0.18); color: #c4a8f0; border-color: rgba(168,132,232,0.28); }
-  .hero-tag-featured { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.55); border-color: rgba(255,255,255,0.12); }
   .hero-tag-new     { background: rgba(74,222,128,0.15); color: #86efac; border-color: rgba(74,222,128,0.25); }
   .hero-tag-genre   { cursor: pointer; transition: background 0.15s, color 0.15s; }
   .hero-tag-genre:hover { background: rgba(255,255,255,0.18); color: rgba(255,255,255,0.9); }
@@ -465,31 +411,10 @@
   .hero-dot.active { background: #fff; width: calc(14px / var(--home-zoom-compensation, 1)); border-radius: 3px; }
   .hero-dot.pinned { background: rgba(168,132,232,0.5); }
   .hero-dot.pinned.active { background: #c4a8f0; }
-  .hero-rotation-track {
-    flex: 1 1 42px; min-width: 24px; max-width: 58px; height: 2px;
-    border-radius: 99px; overflow: hidden; background: rgba(255,255,255,0.16);
-  }
-  .hero-rotation-fill {
-    display: block; width: 0; height: 100%; border-radius: inherit;
-    background: rgba(255,255,255,0.72);
-    animation: hero-rotation-progress var(--hero-rotation-duration) linear forwards;
-  }
-  .hero-rotation-fill.paused { animation-play-state: paused; }
-  @keyframes hero-rotation-progress { to { width: 100%; } }
-
   .hero-counter {
     font-family: var(--font-ui); font-size: 10px;
     color: rgba(255,255,255,0.28); letter-spacing: var(--tracking-wide); margin-left: auto;
   }
-  .hero-settings-btn {
-    display: flex; align-items: center; justify-content: center;
-    width: calc(24px / var(--home-zoom-compensation, 1));
-    height: calc(24px / var(--home-zoom-compensation, 1));
-    padding: 0; border-radius: var(--radius-sm);
-    color: rgba(255,255,255,0.42); background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.08); cursor: pointer; flex-shrink: 0;
-  }
-  .hero-settings-btn:hover { color: #fff; background: rgba(255,255,255,0.14); }
 
   .hero-chapters {
     position: relative; z-index: 2;
