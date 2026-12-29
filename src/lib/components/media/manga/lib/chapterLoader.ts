@@ -93,7 +93,8 @@ export async function loadChapter(
   cancelQueuedFetches();
   cancelMeasureQueue("spread");
   {
-    clearResolvedUrlCache();
+    // Revoke only this chapter and discarded prefetches. Older resolved pages
+    // remain reusable inside the bounded LRU instead of being flushed globally.
     for (const url of readerState.pageUrls) revokeBlobUrl(url);
     for (const p of [prevPrefetch, nextPrefetch]) {
       if (p && p.chapterId !== id) {
