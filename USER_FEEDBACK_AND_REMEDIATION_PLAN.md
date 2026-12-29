@@ -3021,3 +3021,20 @@ Esses sinais não devem ser misturados temporalmente com o Performance JSON de 2
 - Ainda sem aceite manual: Home/READY; logs e arquivos efetivos da pré-carga de capas; Biblioteca fria/quente e scroll no perfil real; capítulos e páginas efetivamente PT-BR de Manga Ball e X Comic.
 - Instalar somente no perfil Moku Test isolado. Não substituir Moku normal nem tocar no Suwayomi original. O Setup não foi executado neste ambiente.
 - Posicionamento de capítulo, seek e Chapter Picker permanecem encerrados; não reabrir sem solicitação ou regressão comprovada.
+ 
+## Atualização — correções do leitor e P0 de capítulos (29/12/2026)
+
+### Implementado no branch de trabalho
+- Long Strip: coalescer âncoras concorrentes até o próximo animation frame; manter a primeira âncora; limpar RAF/estado na troca de capítulo/unmount. Preservar lazy load, cache, ordem e concorrência existentes.
+- Single/Double: recusar commits de animação quando capítulo/página ativa já mudou; invalidar callbacks de turn/fade atrasados quando há seek explícito.
+- Page seek: preservar contrato 1-based e testar primeira/intermediária/final páginas em Single, Double e Long Strip. Nenhuma inversão de array/offset especulativo.
+- G1/F1: refresh explícito chama sync remoto na fonte selecionada; falhas reais são exibidas, sem descartar capítulos locais.
+- G2/F4 e G4: retomada por capítulo persistido consulta sua linha MediaSource exata; inventário local continua acessível quando extensão está detached. Não escolher variante ativa/default nem inferir idioma.
+
+### Evidência e estado
+- Moku HEAD `43a6e9d7d8390b59fccf40424ce1f4c1a04ca9dc`; Desktop Validation `52526981284` e Windows Rust Validation `52526981172` passaram.
+- G3/F3 já possui rota de Biblioteca qualificada por sourceId/ativo e testes para variante ativa, explícita e ambiguidade; falta validação manual com obras reais.
+- Tsunagu HEAD correspondente `432afa17a2615903c6d4fafc904d14ff0e47a5ee` adiciona consulta por row ID e teste de integração detached; PR CI `52527182932` ainda pendente sem jobs. O push duplicado foi cancelado por concorrência.
+- Page number API confirmada 1-based; não alterar ordem nem offset.
+- Aceite manual do Windows não executado nesta rodada. Nenhum Setup integrado produzido; não declarar scroll/seek resolvidos em runtime somente com CI.
+- Biblioteca, Popular Right Now e Pesquisa Global permanecem intocados.
