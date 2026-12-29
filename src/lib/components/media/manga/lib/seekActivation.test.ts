@@ -233,5 +233,5 @@ test("page picker resolves a Double target to the spread that contains that phys
 test("page picker refuses invalid or unrepresented Double targets instead of guessing", () => {
   assert.equal(resolvePagedSeekTarget(0, "single", 10, []), null);
   assert.equal(resolvePagedSeekTarget(7, "double", 10, []), null);
-  assert.equal(resolvePagedSeekTarget(11, "double", 10, [[1], [2, 3]]), 2);
+  assert.equal(resolvePagedSeekTarget(11, "double", 10, [[1], [2, 3], [4, 5], [6, 7], [8, 9], [10]]), 10);
 });
