@@ -132,6 +132,19 @@
   }
 
   async function resumeActive() {
+    if (heroMangaId) {
+      const saved = seriesState.resumeFor(heroMangaId)
+      const resumeChapterIsInSelectedInventory = heroChaptersFor === heroMangaId
+        && !!saved
+        && heroAllChapters.some(chapter => chapter.id === saved.chapterId)
+      // A Home preview can be populated from the currently active variant while
+      // the saved resume point belongs to another source. Open its persisted
+      // chapter ID directly; the media route resolves that exact source row.
+      if (saved && !resumeChapterIsInSelectedInventory) {
+        goto(`/media/${encodeURIComponent(heroMangaId)}/${encodeURIComponent(saved.chapterId)}`)
+        return
+      }
+    }
     if (heroResume) { openChapter(heroResume.chapter); return }
     if (heroEntry) {
       goto(`/media/${encodeURIComponent(heroEntry.mangaId)}/${encodeURIComponent(heroEntry.endChapterId)}`)
