@@ -70,7 +70,7 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
   const displayManga    = $derived(manga ?? seriesState.previewManga);
   const previewSourceDisplayLabel = $derived(
     previewSourceLabelResolved
-      ? previewSourceLabel ?? displayManga?.source?.name ?? displayManga?.sourceName?.replace(/\\s*\\([^)]*\\)$/, "") ?? null
+      ? previewSourceLabel ?? displayManga?.source?.name ?? displayManga?.sourceName?.replace(/\s*\([^)]*\)$/, "") ?? null
       : null,
   );
   const mangaId         = $derived(seriesState.previewManga?.id ?? null);
