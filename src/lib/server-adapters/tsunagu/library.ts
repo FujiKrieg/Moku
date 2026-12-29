@@ -457,7 +457,7 @@ export const library = {
 	 * Does not resolve the installed extension or trigger a remote request.
 	 */
 	async chaptersForSource(mediaId: string, mediaSourceId: string): Promise<Chapter[]> {
-		if (!/^\\d+$/.test(mediaSourceId) || Number(mediaSourceId) <= 0) {
+		if (!/^\d+$/.test(mediaSourceId) || Number(mediaSourceId) <= 0) {
 			throw new Error("Invalid persisted media source ID")
 		}
 		return this.chapters(mediaId, {
