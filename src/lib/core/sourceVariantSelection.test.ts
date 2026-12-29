@@ -44,7 +44,7 @@ test("library routes keep a sole saved source when no active flag exists", () =>
 
 test("ambiguous saved sources without an active owner do not guess a language", () => {
   const ambiguous = [source("1", "en"), source("2", "pt-br")];
-  assert.equal(routeForSavedLibrarySource(ambiguous, "97", "berserk"), "97");
+  assert.equal(routeForSavedLibrarySource(ambiguous, "97", "berserk"), null);
 });
 
 test("explicit source routes are not rewritten by library source selection", () => {
@@ -101,4 +101,14 @@ test("missing source presentation fields keep the title-level fallback", () => {
   const result = applySelectedSourcePresentation(media, sparseSource);
 
   assert.deepEqual(result, media);
+});
+
+test("a library base route refuses to resolve when source metadata is missing", () => {
+  assert.equal(routeForSavedLibrarySource(undefined, "97", "berserk"), null);
+  assert.equal(routeForSavedLibrarySource([], "97", "berserk"), null);
+});
+
+test("a library route refuses multiple active owners instead of choosing the first", () => {
+  const ambiguous = [source("1", "en", true), source("2", "pt-br", true)];
+  assert.equal(routeForSavedLibrarySource(ambiguous, "97", "berserk"), null);
 });
