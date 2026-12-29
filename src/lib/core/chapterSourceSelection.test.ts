@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { MediaSource } from "#lib/server-adapters/types.ts";
-import { buildChapterSourceRequests, chapterSourceRequestForStoredChapter, resolveSelectedSourceLanguage } from "#lib/core/chapterSourceSelection.ts";
+import { buildChapterSourceRequests, chapterSourceRequestForStoredChapter, resolveSelectedSourceLanguage, selectPersistedSourceForLocalReading } from "#lib/core/chapterSourceSelection.ts";
 
 function source(overrides: Partial<MediaSource> & Pick<MediaSource, "extensionId" | "sourceId" | "externalId" | "extensionLang">): MediaSource {
  return { id: `${overrides.extensionId}-${overrides.sourceId ?? "default"}`, kind: "extension", extensionName: "Reader", extensionIconUrl: null, packageName: "org.example.reader", title: "Naruto", coverUrl: null, active: false, priority: 0, chapterCount: 0, available: true, extensionRemovedAt: null, chaptersSyncedAt: "2026-12-25T00:00:00Z", addedAt: "2026-12-25T00:00:00Z", ...overrides };
@@ -212,4 +212,54 @@ test("ALL does not route an ambiguous legacy PT-BR source through a base EN exte
  assert.ok(pt);
  assert.equal(pt.extensionId, "");
  assert.equal(pt.mediaSourceId, legacyPt.id);
+});
+
+test("local chapter reading selects the one active detached source among persisted variants", () => {
+ const detachedPt = source({
+  id: "101", extensionId: null, sourceId: "10", externalId: "naruto-pt",
+  extensionLang: "pt-br", available: false, active: true,
+ });
+ const detachedEn = source({
+  id: "102", extensionId: null, sourceId: "20", externalId: "naruto-en",
+  extensionLang: "en", available: false, active: false,
+ });
+ assert.equal(selectPersistedSourceForLocalReading([detachedPt, detachedEn])?.id, "101");
+});
+
+test("local chapter reading selects a sole detached source when no source is marked active", () => {
+ const detached = source({
+  id: "103", extensionId: null, sourceId: "10", externalId: "naruto-pt",
+  extensionLang: "pt-br", available: false, active: false,
+ });
+ assert.equal(selectPersistedSourceForLocalReading([detached])?.id, "103");
+});
+
+test("local chapter reading refuses multiple detached sources without one active owner", () => {
+ const detachedPt = source({
+  id: "101", extensionId: null, sourceId: "10", externalId: "naruto-pt",
+  extensionLang: "pt-br", available: false, active: false,
+ });
+ const detachedEn = source({
+  id: "102", extensionId: null, sourceId: "20", externalId: "naruto-en",
+  extensionLang: "en", available: false, active: false,
+ });
+ assert.equal(selectPersistedSourceForLocalReading([detachedPt, detachedEn]), null);
+});
+
+test("local chapter reading refuses multiple active detached sources and ignores attached/local sources", () => {
+ const detachedPt = source({
+  id: "101", extensionId: null, sourceId: "10", externalId: "naruto-pt",
+  extensionLang: "pt-br", available: false, active: true,
+ });
+ const detachedEn = source({
+  id: "102", extensionId: null, sourceId: "20", externalId: "naruto-en",
+  extensionLang: "en", available: false, active: true,
+ });
+ const attached = source({
+  id: "103", extensionId: "42", sourceId: "30", externalId: "naruto-attached",
+  extensionLang: "all", available: true, active: false,
+ });
+ const local = { ...attached, id: "104", kind: "local" as const, extensionId: null };
+ assert.equal(selectPersistedSourceForLocalReading([detachedPt, detachedEn]), null);
+ assert.equal(selectPersistedSourceForLocalReading([attached, local]), null);
 });
