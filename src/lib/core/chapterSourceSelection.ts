@@ -15,21 +15,20 @@ export interface ChapterSourceRequest {
 /** Resolve a chapter to the exact persisted source row that owns it. */
 export function chapterSourceRequestForStoredChapter(
   chapter: Pick<Chapter, "sourceId">,
-  sources: readonly MediaSource[],
 ): ChapterSourceRequest | null {
-  if (!chapter.sourceId) return null;
-  const source = sources.find((candidate) => candidate.id === chapter.sourceId);
-  if (!source) return null;
+  // Chapter.sourceId is the exact Tsunagu MediaSource row ID, not the legacy
+  // extension/Mihon source ID. It is sufficient for local, source-scoped reads.
+  const mediaSourceId = chapter.sourceId?.trim();
+  if (!mediaSourceId || !/^\\d+$/.test(mediaSourceId) || Number(mediaSourceId) <= 0) return null;
   return {
-    mediaSourceId: source.id,
-    extensionId: source.extensionId ?? null,
-    externalId: source.externalId,
-    language: canonicalLang(source.extensionLang ?? "unknown"),
-    chaptersSyncedAt: source.chaptersSyncedAt ?? null,
-    available: source.available,
+    mediaSourceId,
+    extensionId: null,
+    externalId: "",
+    language: "unknown",
+    chaptersSyncedAt: null,
+    available: false,
   };
 }
-
 export type InstalledLanguageVariant = Pick<Extension, "id" | "lang" | "packageName">;
 
 function routeParts(extensionId: string): { base: string; variant: string | null } {
