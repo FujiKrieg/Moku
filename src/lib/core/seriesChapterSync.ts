@@ -19,3 +19,11 @@ export function shouldSyncRemoteChapterInventory(
   if (chaptersSyncedAt !== undefined) return chaptersSyncedAt === null
   return storedChapterCount <= 0
 }
+
+/** Source-scoped chapter loads must honor explicit refreshes as well as first sync. */
+export function shouldSyncRemoteSource(
+  mode: ChapterSyncMode,
+  chaptersSyncedAt?: string | null,
+): boolean {
+  return mode === "force" || (mode === "if-empty" && chaptersSyncedAt === null);
+}
