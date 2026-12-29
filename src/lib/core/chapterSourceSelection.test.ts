@@ -155,7 +155,7 @@ test("a persisted chapter keeps its exact database source identity without exten
  const request = chapterSourceRequestForStoredChapter({ sourceId: "103" });
  assert.deepEqual(request, {
   mediaSourceId: "103",
-  extensionId: null,
+  extensionId: "",
   externalId: "",
   language: "unknown",
   chaptersSyncedAt: null,
@@ -172,7 +172,7 @@ test("a chapter without an exact stored source identity is not reassigned", () =
 test("a stored chapter keeps its exact PT-BR source metadata while loading only persisted chapters", () => {
  const ptSource = source({
   id: "103",
-  extensionId: null,
+  extensionId: "",
   sourceId: "10",
   externalId: "naruto-pt",
   extensionLang: "pt-br",
@@ -182,7 +182,7 @@ test("a stored chapter keeps its exact PT-BR source metadata while loading only 
  const request = chapterSourceRequestForStoredChapter({ sourceId: "103" }, [ptSource]);
  assert.deepEqual(request, {
   mediaSourceId: "103",
-  extensionId: null,
+  extensionId: "",
   externalId: "naruto-pt",
   language: "pt-br",
   chaptersSyncedAt: "2026-12-27T10:00:00Z",
