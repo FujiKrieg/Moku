@@ -1067,7 +1067,11 @@
   }
 
   :global(.img) { display: block; user-select: none; -webkit-user-drag: none; image-rendering: auto; }
-  .viewer.strip :global(.img) { zoom: var(--reader-zoom, 1); }
+  .viewer.strip :global(.img) {
+    zoom: var(--reader-zoom, 1);
+    /* Keep the decoded ratio as a fallback before the replaced image paints. */
+    aspect-ratio: auto var(--aspect, 0.667);
+  }
   .viewer.strip :global(.fit-width) { width: var(--effective-width, 100%); }
   :global(.img.optimize-contrast) { image-rendering: -webkit-optimize-contrast; }
   :global(.fit-width)    { max-width: var(--effective-width, 100%); width: 100%; height: auto; }
