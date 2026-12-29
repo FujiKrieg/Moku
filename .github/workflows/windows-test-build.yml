@@ -1,5 +1,5 @@
 name: Windows Test Installer
-# Final reader candidate: manual-input invalidation of stale Long Strip anchors/seeks, cancellable resume holds, stale Single/Double transition guards, source-exact refresh/resume/Library routing, offline MediaSource chapter reads and retries, and boundary-fade cancellation. Build one integrated Setup only after exact CI on both forks.
+# Post-Test #29 repair candidate: restore Home and Global Search/Popular to the known-good Test #28 baseline; resolve preview labels and extension-library groups from exact persisted source variants; preserve validated Long Strip manual-seek/anchor guards and exact-source G1-G4. Build one isolated Windows x64 Setup only after exact-SHA CI on both forks.
 
 on:
   # Build only when this installer workflow is deliberately changed on the
