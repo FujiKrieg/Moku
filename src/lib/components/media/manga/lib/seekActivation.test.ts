@@ -230,8 +230,8 @@ test("page picker resolves a Double target to the spread that contains that phys
   assert.equal(resolvePagedSeekTarget(10, "double", 10, groups), 10);
 });
 
-test("page picker refuses invalid or unrepresented Double targets instead of guessing", () => {
+test("page picker rejects invalid pages and keeps Single-equivalent mapping when Double groups are unavailable", () => {
   assert.equal(resolvePagedSeekTarget(0, "single", 10, []), null);
-  assert.equal(resolvePagedSeekTarget(7, "double", 10, []), null);
+  assert.equal(resolvePagedSeekTarget(7, "double", 10, []), 7);
   assert.equal(resolvePagedSeekTarget(11, "double", 10, [[1], [2, 3], [4, 5], [6, 7], [8, 9], [10]]), 10);
 });
