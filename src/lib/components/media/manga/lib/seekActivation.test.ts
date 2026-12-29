@@ -193,3 +193,26 @@ test("keyboard activation inside the progress controls does not consume a pointe
   assert.equal(consumeSeekRootClick(guard, true, 0), false);
   assert.equal(consumeSeekRootClick(guard, true, 1), true);
 });
+
+test("Single mode maps first, intermediate, and final progress slots to the same physical page", () => {
+  assert.equal(resolveSeekSlotTarget("single", 1, []), 1);
+  assert.equal(resolveSeekSlotTarget("single", 7, []), 7);
+  assert.equal(resolveSeekSlotTarget("single", 10, []), 10);
+});
+
+test("Double mode maps visible spread slots to the first physical page in each spread", () => {
+  const groups = [[1], [2, 3], [4, 5], [6, 7], [8, 9], [10]];
+  assert.equal(resolveSeekSlotTarget("double", 1, groups), 1);
+  assert.equal(resolveSeekSlotTarget("double", 4, groups), 6);
+  assert.equal(resolveSeekSlotTarget("double", 6, groups), 10);
+});
+
+test("Long Strip maps the first, intermediate, and final local page without changing chapter order", () => {
+  const chunks = [
+    { chapterId: "chapter-a", urls: Array.from({ length: 10 }, (_, i) => `a${i + 1}`) },
+    { chapterId: "chapter-b", urls: Array.from({ length: 10 }, (_, i) => `b${i + 1}`) },
+  ];
+  assert.equal(resolveStripSeekIndex(1, "chapter-b", chunks), 10);
+  assert.equal(resolveStripSeekIndex(7, "chapter-b", chunks), 16);
+  assert.equal(resolveStripSeekIndex(10, "chapter-b", chunks), 19);
+});
