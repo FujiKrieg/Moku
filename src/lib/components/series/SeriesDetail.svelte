@@ -20,7 +20,7 @@
   import { installedExtensionsState, loadInstalledExtensions } from '#lib/state/installedExtensions.svelte.ts'
   import { buildChapterSourceRequests, resolveSelectedSourceLanguage, type ChapterSourceRequest } from '#lib/core/chapterSourceSelection.ts'
   import { canonicalLang } from '#lib/core/lang.ts'
-  import { applySelectedSourcePresentation, selectMediaSourceVariant } from '#lib/core/sourceVariantSelection.ts'
+  import { applySelectedSourcePresentation, routeForSavedLibrarySource, selectMediaSourceVariant } from '#lib/core/sourceVariantSelection.ts'
   import { readerState } from '#lib/state/mangaReader.svelte.ts'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import { libraryState, loadLibrary, isInLibrary, foldersOf, setInLibrary, setInFolder, createFolder, adoptLegacyKeys } from '#lib/state/library.svelte.ts'
@@ -252,9 +252,20 @@
       }
       // An empty library can be fully loaded. Only defer source sync while the load is in progress.
       const inLibrary = libraryState.loading ? undefined : isInLibrary({ id, inLibrary: false })
+      // A library media row already records the exact active source. Qualify a
+      // legacy base route with that SourceID before resolving metadata, so the
+      // backend never probes the extension's preferred (often English) variant.
+      const savedSourceExtensionId = hasSource && mid
+        ? routeForSavedLibrarySource(librarySnapshot?.sources, extensionId, sourceEntryId)
+        : extensionId
       // Render the title as soon as its stored metadata is ready. Remote chapter
       // synchronization continues independently and updates the list when it finishes.
-      let m = await loadSeriesMetadata({ id, inLibrary, extensionId: hasSource ? extensionId : undefined, sourceEntryId }, force)
+      let m = await loadSeriesMetadata({
+        id,
+        inLibrary,
+        extensionId: hasSource ? savedSourceExtensionId : undefined,
+        sourceEntryId,
+      }, force)
       if (ctrl.signal.aborted) return null
       manga = m
       seriesState.activeManga = m
@@ -267,8 +278,8 @@
           try { installed = await loadInstalledExtensions() } catch { /* Source metadata is a fallback when the extension catalog is unavailable. */ }
           if (ctrl.signal.aborted) return null
         }
-        const [baseExtensionId] = extensionId.split("@", 2)
-        const routeExtension = installed.find((extension) => extension.id === extensionId)
+        const [baseExtensionId] = savedSourceExtensionId.split("@", 2)
+        const routeExtension = installed.find((extension) => extension.id === savedSourceExtensionId)
         const routeLanguage = routeExtension?.lang ?? "unknown"
         const enabledExtensionLanguages = settingsState.settings.enabledExtensionLangs ?? ["all", "en", "pt-br"]
         const extensionLanguageOrder = settingsState.settings.extensionLanguageOrder ?? ["pt-br", "en", "all"]
@@ -277,7 +288,7 @@
         // switch a saved EN/ALL entry to PT-BR (or mutate its legacy SourceID).
         let selectedSource = selectMediaSourceVariant(
           m.sources,
-          extensionId,
+          savedSourceExtensionId,
           sourceEntryId,
           routeLanguage,
           !!mid,
@@ -291,7 +302,7 @@
         const selectedLanguage = resolveSelectedSourceLanguage(selectedSource ?? undefined, routeLanguage)
         selectedSourceRequests = buildChapterSourceRequests(
           m.sources,
-          extensionId,
+          savedSourceExtensionId,
           sourceEntryId,
           selectedLanguage,
           enabledExtensionLanguages,
@@ -306,7 +317,7 @@
         const legacySourceNeedsExactMetadata = !!selectedSource
           && (!selectedSource.sourceId || selectedSource.sourceId === "0")
           && !!selectedRequest
-          && selectedRequest.extensionId !== extensionId
+          && selectedRequest.extensionId !== savedSourceExtensionId
         if (legacySourceNeedsExactMetadata && selectedRequest) {
           // The base route may have returned the APK's preferred language before
           // the missing legacy SourceID could be inferred. Refresh once through
