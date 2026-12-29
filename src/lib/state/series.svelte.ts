@@ -183,6 +183,11 @@ class SeriesStore {
     if (chapters) this.#touchChapterCache(mediaId)
     return chapters ?? []
   }
+
+  /** Exact source-scoped inventory context used to populate the reader chapter list. */
+  chapterSourceRequestsFor(mediaId: string): readonly ChapterSourceRequest[] {
+    return this.#sourceRequests.get(mediaId) ?? []
+  }
   isLoadingChapters(mediaId: string)      { return this.#loading.has(mediaId) }
   chapterError(mediaId: string)           { return this.#errors.get(mediaId) ?? null }
 
