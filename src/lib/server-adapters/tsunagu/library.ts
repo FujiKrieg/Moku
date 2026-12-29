@@ -368,11 +368,25 @@ export const library = {
 		const data = await gql<{ chapters: Chapter[] }>(
 			`query Chapters($mediaId: ID!) {
 					chapters(mediaId: $mediaId) {
-						id mediaId externalId title number scanlator sourceOrder uploadedAt completed downloaded pageCount pdfSource
+						id mediaId sourceId externalId title number scanlator sourceOrder uploadedAt completed downloaded pageCount pdfSource
 						readingProgress { id mediaId chapterId progress completed positionSeconds durationSeconds updatedAt }
 					}
 				}`,
 			{ mediaId },
+			baseUrl()
+		)
+		return data.chapters
+	},
+
+	async chaptersForSource(mediaId: string, mediaSourceId: string): Promise<Chapter[]> {
+		const data = await gql<{ chapters: Chapter[] }>(
+			`query ChaptersByStoredSource($mediaId: ID!, $extensionId: ID!, $externalId: String!) {
+					chapters(mediaId: $mediaId, extensionId: $extensionId, externalId: $externalId) {
+						id mediaId sourceId externalId title number scanlator sourceOrder uploadedAt completed downloaded pageCount pdfSource
+						readingProgress { id mediaId chapterId progress completed positionSeconds durationSeconds updatedAt }
+					}
+				}`,
+			{ mediaId, extensionId: `media-source-id:${mediaSourceId}`, externalId: "" },
 			baseUrl()
 		)
 		return data.chapters

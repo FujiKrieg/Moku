@@ -134,6 +134,7 @@ export interface Chapter {
 	id: string
 	mediaId: string | null
 	externalId: string
+	sourceId: string
 	title: string | null
 	number: number | null
 	scanlator: string | null
