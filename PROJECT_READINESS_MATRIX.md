@@ -626,3 +626,21 @@ Sem alteração de Library list fields/performance, Popular, Pesquisa Global, sc
 | Tsunagu CI | Success | Run `52533606128` no SHA `3508e317a0bb138e153e1a67bf6a2d22c0254472`: backend, Gradle sandbox e cross-compile. |
 | Setup integrado | Pendente | Documentação foi atualizada depois dos SHAs de código; o workflow precisa fixar as pontas atuais e aguardar CI exata nelas. |
 | Aceite manual | Pendente | Ainda requer teste Windows em leitor e ficha com fontes reais. |
+
+## Leitor e P0 G1–G4 — status após correções (29/12/2026)
+
+| Item | Estado | Evidência / limite |
+|---|---|---|
+| Long Strip — âncora concorrente | Implementado, CI verde | Coordenador conserva primeira âncora até o RAF; testes geométricos/unitários no Desktop Validation 52538693660. |
+| Long Strip — seek ultrapassado | Implementado, CI verde | Epoch/token descarta alinhamento atrasado após tick; invalidado em troca de capítulo/unmount; teste no mesmo Desktop Validation. |
+| Single/Double — transição obsoleta | Implementado, CI verde | Guardas chapter/page e invalidação de callbacks temporizados; testes no Desktop Validation. |
+| Seleção N/T | Contrato verificado, testes verdes | API 1-based e Moku pageUrls[page - 1]; teste first/middle/last e spreads; nenhuma reordenação/offset alterado. Aceite manual pendente. |
+| G1/F1 — refresh | Implementado, CI verde | Refresh/retry force com requests da source exata; falha remota/sem retorno/mídia errada reportada sem perder capítulos locais. |
+| G2/F4 — retomar variante | Implementado, CI verde | Busca capítulo persistido por ID, valida mediaId, carrega inventário por MediaSource row ID. Aceite Home/Recentes pendente. |
+| G3/F3 — abrir Biblioteca | Implementado, CI verde | Busca media detail com sources antes de resolver rota; ambiguous/missing source fail-closed, sem preferência global. Aceite manual pendente. |
+| G4 — source indisponível | Implementado, CI verde | Seleciona somente uma source extension-backed indisponível ativa ou uma única indisponível total; lê chapters por row ID, sem fallback de idioma. Ambiguidade falha fechada. |
+| CI funcional Moku | Success | Desktop 52538693660 e Windows Rust 52538693642, ambos no código SHA a01075b4c7e9306f1ae9ad402e4b0b920ae2da49. |
+| CI funcional Tsunagu | Success | PR CI 52535662728, SHA c8430c6d71618e7be49523044e8847a049344797. |
+| Setup / aceite Windows | Pendente | Próximo passo: build único com SHAs documentais exatos; depois instalar/testar em perfil Moku Test. |
+
+Não alterar Biblioteca, Popular Right Now ou Pesquisa Global nesta rodada. Sem migrations, dados reais, backup ou merge.

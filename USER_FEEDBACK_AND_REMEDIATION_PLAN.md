@@ -3059,3 +3059,15 @@ A inferência por package + idioma só aceita um runtime variant único. Sem ide
 Os handlers de atualização e retry agora repassam a lista exata de fontes selecionadas na ficha, sem voltar ao inventário genérico/ativo. O contexto é mantido no componente e a operação de abertura usa sua própria cópia para isolar requests concorrentes.
 
 Validação automatizada: Moku Desktop run `52534993995` e Windows Rust run `52534994000`, ambos success no código SHA `63c0eb06ee0b9584e9c1d1b914116a6fa8817c1d`; Tsunagu PR CI run `52533606128` success no SHA `3508e317a0bb138e153e1a67bf6a2d22c0254472`. Setup integrado e aceite manual no Windows continuam pendentes.
+
+## Fechamento do bloco de leitor e G1–G4 — 29/12/2026
+
+- Long Strip: âncora coalescida para imagens concorrentes; seek usa token de cancelamento e não aplica alinhamento depois de ser superado por uma seleção mais recente.
+- Single/Double: viradas verificam chapter/page de origem antes de commit; callbacks temporizados são invalidados por seek.
+- Page-number contract 1-based confirmado; teste first/middle/last e spread. Nenhum offset/array foi mexido.
+- G1/F1: refresh/retry enviam requests da source selecionada; atualiza remoto na variante exata, valida falhas e preserva o snapshot local.
+- G2/F4: retomar capítulo obtém capítulo pelo ID persistido e lista pela MediaSource exata.
+- G3/F3: abrir item da Biblioteca carrega source metadata pelo media ID primeiro; falha fechada em caso de ausência/ambiguidade.
+- G4: fonte extension-backed indisponível pode manter capítulos locais acessíveis por MediaSource row ID quando owner for inequívoco; testes cobrem detached, attached unavailable, ativa/única e ambígua.
+- Moku código SHA a01075b4c7e9306f1ae9ad402e4b0b920ae2da49: Desktop 52538693660 e Windows Rust 52538693642 success. Tsunagu código SHA c8430c6d71618e7be49523044e8847a049344797: PR CI 52535662728 success.
+- Setup integrado ainda não foi entregue nesta etapa; aceite manual no Windows continua pendente. Biblioteca/Popular/Pesquisa Global não tocados; sem migrations, dados Suwayomi, extensão terceiro ou merge PR #1.
