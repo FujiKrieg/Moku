@@ -168,3 +168,24 @@ test("a chapter without an exact stored source identity is not reassigned", () =
  assert.equal(chapterSourceRequestForStoredChapter({ sourceId: "0" }), null);
  assert.equal(chapterSourceRequestForStoredChapter({ sourceId: "97@2" }), null);
 });
+
+test("a stored chapter keeps its exact PT-BR source metadata while loading only persisted chapters", () => {
+ const ptSource = source({
+  id: "103",
+  extensionId: null,
+  sourceId: "10",
+  externalId: "naruto-pt",
+  extensionLang: "pt-br",
+  available: false,
+  chaptersSyncedAt: "2026-12-27T10:00:00Z",
+ });
+ const request = chapterSourceRequestForStoredChapter({ sourceId: "103" }, [ptSource]);
+ assert.deepEqual(request, {
+  mediaSourceId: "103",
+  extensionId: null,
+  externalId: "naruto-pt",
+  language: "pt-br",
+  chaptersSyncedAt: "2026-12-27T10:00:00Z",
+  available: false,
+ });
+});
