@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ArrowLeft, MagnifyingGlass, GearSix, Swap, Funnel, Check, CircleNotch, UploadSimple, PencilSimple, Trash, Plus } from "phosphor-svelte";
+  import { goto } from "$app/navigation";
   import { pressOnKey } from "#lib/core/ui/pressable.ts";
   import Thumbnail           from "#lib/components/shared/manga/Thumbnail.svelte";
   import { resolvedCover }   from "#lib/core/cover/coverResolver.ts";
@@ -9,9 +10,10 @@
   import { isLocalServer }   from "#lib/core/filesystem.ts";
   import { addToast }        from "#lib/state/notifications.svelte.ts";
   import { settingsState }   from "#lib/state/settings.svelte.ts";
+  import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.ts";
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
 
-  import { libraryByExtension, type LibraryManga, type SourceNode, type SourceLibrary } from "#lib/components/extensions/lib/extensionLibrary.ts";
+  import { libraryByExtension, libraryByUnavailableSource, type LibraryManga, type SourceNode, type SourceLibrary } from "#lib/components/extensions/lib/extensionLibrary.ts";
   import { loadExtensionLibrarySnapshot, invalidateExtensionLibrarySnapshot } from "#lib/components/extensions/lib/extensionLibrarySnapshot.ts";
   import { isSourceMigrationDraftFor, isSourceMigrationJobResumeFor, sourceMigrationResumeGroupMediaIds, type SourceMigrationDraft, type SourceMigrationJobResume } from "#lib/components/extensions/lib/sourceMigrationDraft.ts";
   import { baseUrl } from "#lib/server-adapters/tsunagu/gql.ts";
@@ -21,7 +23,7 @@
   type SourceEntry = { id: string; displayName: string };
 
   interface Props {
-    pkgName:       string;
+    extensionId:   string;
     extensionName: string;
     iconUrl:       string;
     cropCovers:    boolean;
@@ -32,9 +34,14 @@
     onSettings:    () => void;
   }
 
-  let { pkgName, extensionName, iconUrl, cropCovers, statsAlways, anims, sources, onBack, onSettings }: Props = $props();
+  let { extensionId, extensionName, iconUrl, cropCovers, statsAlways, anims, sources, onBack, onSettings }: Props = $props();
 
-  const isLocal = $derived(pkgName === '__local__');
+  const isLocal = $derived(extensionId === '__local__');
+  const isRemoved = $derived(extensionId === '__removed__');
+
+  function extensionRowID(id: string): string {
+    return id.split("@", 1)[0];
+  }
 
   let groups:  SourceLibrary[] = $state([]);
   let sourceNodes: SourceNode[] = $state([]);
@@ -212,7 +219,7 @@
       if (isLocal) {
         const entries = await loadExtensionLibrarySnapshot();
         localItems = entries
-          .filter((e) => !e.source)
+          .filter((e) => !e.source && !(e.sources ?? []).some((source) => source.kind === "extension"))
           .map((e) => ({
             id:            e.id,
             title:         e.title,
@@ -227,7 +234,7 @@
       } else {
         const [entries, exts] = await Promise.all([
           loadExtensionLibrarySnapshot(),
-          tsunagu.installedExtensions(),
+          loadInstalledExtensions(),
         ]);
         const libraryManga: LibraryManga[] = entries.map((e) => ({
           id:            e.id,
@@ -237,11 +244,40 @@
           downloadCount: e.downloadCount,
           contentType:   e.contentType,
           source:        e.source ? { id: e.source.id, displayName: e.source.displayName } : null,
+          sources:       e.sources ?? [],
         }));
-        sourceNodes = exts.filter((e) => e.installed).map((e) => ({ id: e.id, displayName: e.displayName, iconUrl: e.iconUrl }));
-        const packageBySourceId = new Map(exts.map((extension) => [extension.id, extension.packageName]));
-        groups = libraryByExtension(libraryManga, (sourceId) => packageBySourceId.get(sourceId), pkgName);
+        const extensionByRowID = new Map<string, (typeof exts)[number]>();
+        for (const extension of exts) {
+          const rowID = extensionRowID(extension.id);
+          const current = extensionByRowID.get(rowID);
+          if (!current || extension.id === rowID) extensionByRowID.set(rowID, extension);
+        }
+        sourceNodes = [...extensionByRowID.entries()]
+          .filter(([, extension]) => extension.installed)
+          .map(([id, extension]) => ({ id, displayName: extension.displayName, iconUrl: extension.iconUrl }));
+        const selectedExtension = extensionByRowID.get(extensionId) ?? (() => {
+          // Older saved migration sessions stored packageName. Resolve only if unique;
+          // an ambiguous legacy name must never open another repository's library.
+          const matches = exts.filter((extension) => extension.packageName === extensionId);
+          return matches.length === 1 ? matches[0] : undefined;
+        })();
+        groups = isRemoved
+          ? libraryByUnavailableSource(libraryManga)
+          : selectedExtension
+            ? libraryByExtension(
+                libraryManga,
+                (sourceID) => extensionByRowID.has(extensionRowID(sourceID)) ? extensionRowID(sourceID) : undefined,
+                extensionRowID(selectedExtension.id),
+              )
+            : [];
       }
+    } catch (error: unknown) {
+      console.error("[moku] extension library load:", error);
+      addToast({
+        kind: "error",
+        title: t("extensions.toast.error"),
+        body: error instanceof Error ? error.message : String(error),
+      });
     } finally {
       loading = false;
     }
@@ -325,6 +361,58 @@
       blockedByOtherSnapshot,
     };
   }
+
+  async function openGlobalMigrationSearch(draft: SourceMigrationDraft) {
+    const target = migrateTarget;
+    if (!target || !draft.selectedTargetIds.length) return;
+    const manga = target.manga.map(item => ({
+      id: item.id,
+      title: item.title,
+      thumbnailUrl: item.thumbnailUrl ?? "",
+      contentType: item.contentType ?? target.contentType,
+    }));
+    const savedById = new Map(draft.entries.map(entry => [entry.mediaId, entry]));
+    const index = manga.findIndex(item => {
+      const entry = savedById.get(item.id);
+      return !!entry && !entry.excluded && !entry.selectedExternalId;
+    });
+    const currentIndex = index < 0 ? manga.length : index;
+    const session = {
+      stage: currentIndex >= manga.length ? "return" as const : "search" as const,
+      sourceId: target.sourceId,
+      sourceName: target.sourceName,
+      sourceIconUrl: target.iconUrl,
+      packageName: extensionId,
+      contentType: target.contentType,
+      manga,
+      currentIndex,
+      draft,
+    };
+    seriesState.batchMigrationSearchSession = session;
+    if (session.stage === "return") {
+      await goto("/extensions", { replaceState: true, reset: false });
+      return;
+    }
+    await goto(`/browse?tab=keyword&q=${encodeURIComponent(manga[currentIndex].title)}`, { reset: false });
+  }
+
+  let autoOpeningBatchMigration = false;
+  $effect(() => {
+    const session = seriesState.batchMigrationSearchSession;
+    if (!session || session.stage !== "return" || session.packageName !== extensionId ||
+      loading || migrateTarget || autoOpeningBatchMigration) return;
+    const group = groups.find(item => item.sourceId === session.sourceId);
+    if (!group) return;
+    autoOpeningBatchMigration = true;
+    void openMigrate(group).then(() => {
+      if (seriesState.batchMigrationSearchSession === session) {
+        seriesState.batchMigrationSearchSession = null;
+      }
+    }).catch(error => {
+      autoOpeningBatchMigration = false;
+      console.error("Could not reopen source migration review", error);
+    });
+  });
 
   $effect(() => {
     if (!filterOpen) return;
@@ -613,6 +701,7 @@
     initialJobResume={migrateTarget.blockedByOtherSnapshot ? null : (sourceMigrationResumeGroupMediaIds(migrateJobResume, migrateTarget.sourceId, migrateTarget.manga.map(item => item.id)) ? migrateJobResume : null)}
     blockedByOtherSnapshot={migrateTarget.blockedByOtherSnapshot}
     onPersistState={(draft, jobResume) => persistMigrationStateForTarget(migrateTarget!.sourceId, migrateTarget!.manga.map(item => item.id), draft, jobResume)}
+    onOpenGlobalSearch={openGlobalMigrationSearch}
     onClose={(draft, jobResume) => { void persistMigrationStateForTarget(migrateTarget!.sourceId, migrateTarget!.manga.map(item => item.id), draft, jobResume); migrateTarget = null; }}
     onDone={() => { migrateTarget = null; load(); }}
   />

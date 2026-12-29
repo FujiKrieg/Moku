@@ -1,5 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
+  import { page } from "$app/state";
+  import { goto } from "$app/navigation";
   import { CircleNotch, X, Check, HardDrives, FileArrowUp } from "phosphor-svelte";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import { platformService } from "#lib/platform-service/index.ts";
@@ -10,17 +12,19 @@
   import { matchesFilter, groupExtensions, validateUrl, type Filter, type Panel } from "#lib/components/extensions/lib/extensionHelpers.ts";
   import { libraryCountByPkg, type LibraryManga } from "#lib/components/extensions/lib/extensionLibrary.ts";
   import { loadExtensionLibrarySnapshot } from "#lib/components/extensions/lib/extensionLibrarySnapshot.ts";
+  import { shouldAutoSyncRepositories } from "#lib/components/extensions/lib/repositorySyncPolicy.ts";
   import { canonicalLang, LANG_ALL } from "#lib/core/lang.ts";
   import { normalizeGlobalSourceLanguageSettings, orderSourcesByGlobalLanguage } from "#lib/components/browse/lib/sourceParticipation.ts";
   import { sourceErrorInfo } from "#lib/core/sourceErrors.ts";
   import type { ExtensionHealthRecord } from "#lib/types/settings.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
+  import { seriesState } from "#lib/state/series.svelte.ts";
   import ExtensionFilters       from "#lib/components/extensions/ExtensionFilters.svelte";
   import ExtensionCard          from "#lib/components/extensions/ExtensionCard.svelte";
   import ExtensionSettingsPanel from "#lib/components/extensions/panels/ExtensionSettingsPanel.svelte";
   import ExtensionLibrary       from "#lib/components/extensions/ExtensionLibrary.svelte";
   import ExtensionHealthPanel from "#lib/components/extensions/panels/ExtensionHealthPanel.svelte";
-  import { pruneExtensionHealthRecords, summarizeExtensionHealth } from "#lib/components/extensions/lib/extensionHealth.ts";
+  import { filterHealthEligibleExtensions, isHealthCheckLanguage, pruneExtensionHealthRecords, summarizeExtensionHealth } from "#lib/components/extensions/lib/extensionHealth.ts";
   import { startPerformanceSpan } from "#lib/core/performance/performanceMetrics.ts";
     import { assessExtensionPreferences, type ExtensionSetupAssessment } from "#lib/components/extensions/lib/extensionCredentialHints.ts";
 
@@ -77,12 +81,37 @@
 
   type SourceEntry  = { id: string; displayName: string };
   type SettingsTarget = { extensionName: string; iconUrl: string; sources: SourceEntry[] };
-  type LibraryTarget  = { pkgName: string; extensionName: string; iconUrl: string };
+  type LibraryTarget  = { extensionId: string; extensionName: string; iconUrl: string };
 
   let settingsTarget = $state<SettingsTarget | null>(null);
-  let libraryTarget  = $state<LibraryTarget | null>(null);
-  let sourcesByPkg   = $state<Record<string, SourceEntry[]>>({});
-  let libCountByPkg  = $state<Record<string, number>>({});
+  const requestedLibraryId = $derived(page.url.searchParams.get("library"));
+  const libraryTarget = $derived.by((): LibraryTarget | null => {
+    const id = requestedLibraryId;
+    if (!id) return null;
+    if (id === "__local__") return { extensionId: id, extensionName: t("extensions.local.name"), iconUrl: "" };
+    if (id === "__removed__") return { extensionId: id, extensionName: t("extensions.library.removedSources"), iconUrl: "" };
+
+    const candidates = installedExts.filter((extension) => extensionRowID(extension.id) === id);
+    const selected = candidates.find((extension) => extension.id === id) ?? candidates[0];
+    if (selected) {
+      return { extensionId: id, extensionName: selected.displayName, iconUrl: selected.iconUrl ?? "" };
+    }
+
+    // Batch migration can return through a unique legacy packageName rather than
+    // the repository-scoped extension row ID. Preserve that route only if unique.
+    const packageMatches = installedExts.filter((extension) => extension.packageName === id);
+    if (packageMatches.length === 1) {
+      return { extensionId: id, extensionName: packageMatches[0].displayName, iconUrl: packageMatches[0].iconUrl ?? "" };
+    }
+    const session = seriesState.batchMigrationSearchSession;
+    if (session?.packageName === id) {
+      return { extensionId: id, extensionName: session.sourceName || id, iconUrl: session.sourceIconUrl || "" };
+    }
+    return null;
+  });
+  let sourcesByExtension = $state<Record<string, SourceEntry[]>>({});
+  let libraryCountByExtension = $state<Record<string, number>>({});
+  let removedLibraryCount = $state(0);
   let preferenceAssessments = $state<Record<string, ExtensionSetupAssessment>>({});
 
   function onPreferencesLoaded(extensionId: string, preferences: SourcePreference[]) {
@@ -92,11 +121,29 @@
     };
   }
 
-  function invalidatePreferenceAssessments(packageName: string, changedId?: string) {
+  function extensionRowID(extensionID: string): string {
+    return extensionID.split("@", 1)[0];
+  }
+
+  function openLibrary(target: LibraryTarget) {
+    const url = new URL(page.url.href);
+    url.searchParams.set("library", target.extensionId);
+    void goto(url, { replaceState: true, reset: false });
+  }
+
+  function closeLibrary() {
+    const url = new URL(page.url.href);
+    if (!url.searchParams.has("library")) return;
+    url.searchParams.delete("library");
+    void goto(url, { replaceState: true, reset: false });
+  }
+
+  function invalidatePreferenceAssessments(extensionID: string, changedId?: string) {
+    const rowID = extensionRowID(extensionID);
     const affectedIds = new Set([
-      ...installedExts.filter((extension) => extension.packageName === packageName).map((extension) => extension.id),
-      ...browse.filter((extension) => extension.packageName === packageName).map((extension) => extension.id),
-      ...(sourcesByPkg[packageName] ?? []).map((source) => source.id),
+      ...installedExts.filter((extension) => extensionRowID(extension.id) === rowID).map((extension) => extension.id),
+      ...browse.filter((extension) => extensionRowID(extension.id) === rowID).map((extension) => extension.id),
+      ...(sourcesByExtension[rowID] ?? []).map((source) => source.id),
       ...(changedId ? [changedId] : []),
     ]);
     if (affectedIds.size === 0) return;
@@ -106,12 +153,13 @@
   }
   let checkingHealthIds = $state(new Set<string>());
   const healthRecords = $derived(settingsState.settings.extensionHealth ?? {});
-  const healthSummary = $derived(summarizeExtensionHealth(installedExts.filter((e) => e.contentType !== "ANIME"), healthRecords));
+  const healthExtensions = $derived(filterHealthEligibleExtensions(installedExts));
+  const healthSummary = $derived(summarizeExtensionHealth(healthExtensions, healthRecords));
   let healthOpen = $state(false);
   let healthScanRunning = $state(false);
   let healthScanStopRequested = $state(false);
   let healthScanProgress = $state({ completed: 0, total: 0 });
-  let pendingUninstall: { pkgName: string; extensionName: string; iconUrl: string; count: number } | null = $state(null);
+  let pendingUninstall: { extensionId: string; extensionName: string; iconUrl: string; count: number } | null = $state(null);
 
   $effect(() => { filter; extensions; if (anims) requestAnimationFrame(() => requestAnimationFrame(updateIndicator)); });
 
@@ -167,9 +215,9 @@
       browseExhausted = items.length === 0 || browseOffset >= total;
       // Catalogue discovery is independent from global search participation.
       const enabledItems = items.filter((e) => e.contentType !== "ANIME");
-      const seen = new Set(browse.map((e) => `${e.packageName}::${canonicalLang(e.lang)}`));
+      const seen = new Set(browse.map((e) => `${e.repositoryId}::${e.packageName}::${canonicalLang(e.lang)}`));
       browse = [...browse, ...enabledItems.filter((e) => {
-        const key = `${e.packageName}::${canonicalLang(e.lang)}`;
+        const key = `${e.repositoryId}::${e.packageName}::${canonicalLang(e.lang)}`;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
@@ -205,15 +253,15 @@
   }
 
   function rebuildSources() {
-    const byPkg: Record<string, SourceEntry[]> = {};
+    const byExtension: Record<string, SourceEntry[]> = {};
     const visible = orderSourcesByGlobalLanguage(
       installedExts,
       sourceLanguageSettings.extensionLanguageOrder,
     );
     for (const e of visible) {
-      (byPkg[e.packageName] ??= []).push({ id: e.id, displayName: e.displayName });
+      (byExtension[extensionRowID(e.id)] ??= []).push({ id: e.id, displayName: e.displayName });
     }
-    sourcesByPkg = byPkg;
+    sourcesByExtension = byExtension;
   }
 
   async function load(forceInstalled = false) {
@@ -226,7 +274,7 @@
     }).catch((e) => {
       finishLibraryCounts("error");
       console.error(e);
-      libCountByPkg = {};
+      libraryCountByExtension = {};
       return null;
     });
     try { await loadInstalled(forceInstalled); } catch (e) { console.error(e); }
@@ -234,7 +282,7 @@
 
     void libraryEntriesPromise.then((libraryEntries) => {
       if (!libraryEntries) return;
-      const packageBySourceId = new Map(installedExts.map((extension) => [extension.id, extension.packageName]));
+      const extensionIdBySourceId = new Map(installedExts.map((extension) => [extensionRowID(extension.id), extensionRowID(extension.id)]));
       const mapped: LibraryManga[] = libraryEntries.map((entry) => ({
         id:            entry.id,
         title:         entry.title,
@@ -242,11 +290,15 @@
         unreadCount:   entry.unreadCount,
         downloadCount: entry.downloadCount,
         source:        entry.source ? { id: entry.source.id, displayName: entry.source.displayName } : null,
+        sources:       entry.sources ?? [],
       }));
-      libCountByPkg = libraryCountByPkg(mapped, (sourceId) => packageBySourceId.get(sourceId));
+      removedLibraryCount = new Set(mapped
+        .filter((entry) => (entry.sources ?? []).some((source) => source.kind === "extension" && !source.available))
+        .map((entry) => entry.id)).size;
+      libraryCountByExtension = libraryCountByPkg(mapped, (sourceId) => extensionIdBySourceId.get(extensionRowID(sourceId)));
     }).catch((e) => {
       console.error(e);
-      libCountByPkg = {};
+      libraryCountByExtension = {};
     });
   }
 
@@ -260,9 +312,7 @@
     if (refreshing) return;
     refreshing = true;
     try {
-      await tsunagu.syncRepositories();
-      await load(true);
-      if (serverTab) await resetBrowse();
+      await syncRepositoriesAndRefresh();
       const updates = installedExts.filter((e) => e.needsUpdate).length;
       addToast(updates
         ? { kind: "info", title: t("extensions.toast.refreshed"), body: t("extensions.toast.updatesAvailable", { count: updates }) }
@@ -274,6 +324,43 @@
   }
 
   let repoObjs = $state<{ id: string; indexUrl: string }[]>([]);
+  let repositoryRefreshInFlight: Promise<void> | null = null;
+
+  // The same refresh path backs automatic stale-index checks and the explicit button.
+  // A single in-flight operation prevents the two entry points from syncing twice.
+  async function syncRepositoriesAndRefresh(): Promise<void> {
+    if (repositoryRefreshInFlight) return repositoryRefreshInFlight;
+    const operation = (async () => {
+      let syncError: unknown = null;
+      try {
+        await tsunagu.syncRepositories();
+      } catch (error) {
+        // A partial backend sync can still have refreshed some repositories.
+        // Refresh the visible catalog before surfacing the actual sync failure.
+        syncError = error;
+      }
+      await load(true);
+      if (serverTab) await resetBrowse();
+      if (syncError) throw syncError;
+    })();
+    repositoryRefreshInFlight = operation;
+    try {
+      await operation;
+    } finally {
+      if (repositoryRefreshInFlight === operation) repositoryRefreshInFlight = null;
+    }
+  }
+
+  async function maybeAutoSyncStaleRepositories(): Promise<void> {
+    try {
+      const current = await tsunagu.repositories();
+      if (!shouldAutoSyncRepositories(current)) return;
+      await syncRepositoriesAndRefresh();
+    } catch (error) {
+      // Repository freshness must never block the Extension screen from rendering.
+      console.error(error);
+    }
+  }
 
   async function loadRepos() {
     reposLoading = true;
@@ -292,11 +379,12 @@
     repoError = null; newRepoUrl = "";
     savingRepos = true;
     try {
-      const repo = await tsunagu.addRepository(url);
+      // AddRepository already fetches and applies the initial index in Tsunagu.
+      // A second SyncRepository here would download the same index again.
+      await tsunagu.addRepository(url);
       await loadRepos();
       addToast({ kind: "success", title: t("extensions.toast.repoAdded"), body: url });
       try {
-        await tsunagu.syncRepository(repo.id);
         await load(true);
         panel = null;
         filter = "available";
@@ -304,6 +392,10 @@
         await resetBrowse();
       } catch (e) { console.error(e); }
     } catch (e: any) {
+      // AddRepository may persist the repository before reporting a catalog
+      // collision. Refresh local state so the saved repository remains visible.
+      await loadRepos();
+      await load(true);
       repoError = e instanceof Error ? e.message : t("extensions.repos.saveFailed");
     } finally { savingRepos = false; }
   }
@@ -323,8 +415,8 @@
 
   function syncBrowseFlags() {
     if (browse.length === 0) return;
-    const map = new Map(installedExts.map((e) => [e.packageName, e]));
-    browse = browse.map((e) => map.get(e.packageName) ?? { ...e, installed: false, needsUpdate: false, installedVersion: null });
+    const map = new Map(installedExts.map((e) => [e.id, e]));
+    browse = browse.map((e) => map.get(e.id) ?? { ...e, installed: false, needsUpdate: false, installedVersion: null });
   }
 
   async function refreshAfterMutate(forceInstalled = false) {
@@ -342,36 +434,36 @@
     syncBrowseFlags();
   }
 
-  async function mutate(pkgName: string, op: "install" | "update" | "uninstall", reload = true): Promise<boolean> {
+  async function mutate(extensionId: string, op: "install" | "update" | "uninstall", reload = true): Promise<boolean> {
     if (op === "uninstall") {
-      const count = libCountByPkg[pkgName] ?? 0;
+      const count = libraryCountByExtension[extensionRowID(extensionId)] ?? 0;
       if (count > 0) {
-        const ext = installedExts.find((item) => item.packageName === pkgName);
+        const ext = installedExts.find((item) => item.id === extensionId);
         pendingUninstall = {
-          pkgName,
-          extensionName: ext?.name ?? pkgName,
+          extensionId,
+          extensionName: ext?.name ?? extensionId,
           iconUrl: ext?.iconUrl ?? "",
           count,
         };
         return false;
       }
     }
-    return performMutate(pkgName, op, reload);
+    return performMutate(extensionId, op, reload);
   }
 
-  async function performMutate(pkgName: string, op: "install" | "update" | "uninstall", reload = true): Promise<boolean> {
-    working = new Set(working).add(pkgName);
-    const label = extensions.find((e) => e.packageName === pkgName)?.name
-      ?? browse.find((e) => e.packageName === pkgName)?.name ?? pkgName;
+  async function performMutate(extensionId: string, op: "install" | "update" | "uninstall", reload = true): Promise<boolean> {
+    working = new Set(working).add(extensionId);
+    const label = extensions.find((e) => e.id === extensionId)?.name
+      ?? browse.find((e) => e.id === extensionId)?.name ?? extensionId;
     try {
       const changed = await measureExtensionPhase(`extensions.${op}.server_mutation`, () =>
         op === "install"
-          ? tsunagu.installExtension(pkgName)
+          ? tsunagu.installExtension(extensionId)
           : op === "update"
-            ? tsunagu.updateExtension(pkgName)
-            : tsunagu.uninstallExtension(pkgName),
+            ? tsunagu.updateExtension(extensionId)
+            : tsunagu.uninstallExtension(extensionId),
       );
-      invalidatePreferenceAssessments(pkgName, changed.id);
+      invalidatePreferenceAssessments(extensionId, changed.id);
       applyInstalledExtensionMutation(changed, op);
       syncInstalledFromSharedCache();
       if (reload) await refreshAfterMutate();
@@ -386,12 +478,12 @@
       addToast({ kind: "error", title: t("extensions.toast.error"), body: e instanceof Error ? e.message : String(e) });
       return false;
     } finally {
-      working.delete(pkgName); working = new Set(working);
+      working.delete(extensionId); working = new Set(working);
     }
   }
 
   async function checkExtensionHealth(ext: Extension, fromScan = false): Promise<boolean> {
-    if (!ext.installed || !ext.enabled || (healthScanRunning && !fromScan) || checkingHealthIds.has(ext.id)) return false;
+    if (!ext.installed || !ext.enabled || !isHealthCheckLanguage(ext.lang) || (healthScanRunning && !fromScan) || checkingHealthIds.has(ext.id)) return false;
     checkingHealthIds = new Set(checkingHealthIds).add(ext.id);
     let record: ExtensionHealthRecord;
     try {
@@ -419,8 +511,8 @@
 
   async function scanInstalledExtensionHealth() {
     if (healthScanRunning) return;
-    const targets = installedExts.filter((extension) =>
-      extension.installed && extension.enabled && !checkingHealthIds.has(extension.id)
+    const targets = healthExtensions.filter((extension) =>
+      extension.enabled && !checkingHealthIds.has(extension.id)
     );
     if (targets.length === 0) {
       addToast({ kind: "info", title: t("extensions.health.scanEmpty") });
@@ -465,11 +557,11 @@
 
   function reviewBeforeUninstall() {
     if (!pendingUninstall) return;
-    libraryTarget = {
-      pkgName: pendingUninstall.pkgName,
+    openLibrary({
+      extensionId: pendingUninstall.extensionId,
       extensionName: pendingUninstall.extensionName,
       iconUrl: pendingUninstall.iconUrl,
-    };
+    });
     pendingUninstall = null;
   }
 
@@ -477,15 +569,22 @@
     const pending = pendingUninstall;
     if (!pending) return;
     pendingUninstall = null;
-    await performMutate(pending.pkgName, "uninstall");
+    await performMutate(pending.extensionId, "uninstall");
   }
 
   async function updateAll() {
-    const pending = pendingUpdates;
+    // Installed catalog may expose one row per language variant; an APK update is
+    // per local extension row, not per Source ID or package name.
+    const pendingByRow = new Map<string, Extension>();
+    for (const extension of pendingUpdates) {
+      const rowID = extensionRowID(extension.id);
+      if (!pendingByRow.has(rowID)) pendingByRow.set(rowID, extension);
+    }
+    const pending = [...pendingByRow.values()];
     if (!pending.length || updatingAll) return;
     updatingAll = true;
     let updated = 0;
-    for (const ext of pending) if (await mutate(ext.packageName, "update", false)) updated++;
+    for (const ext of pending) if (await mutate(ext.id, "update", false)) updated++;
     await refreshAfterMutate(true);
     updatingAll = false;
     // Each failure already showed its own error, so this only says how many went through.
@@ -545,9 +644,9 @@
     if (p === "repos") loadRepos();
   }
 
-  function toggleExpand(base: string) {
+  function toggleExpand(groupKey: string) {
     const next = new Set(expanded);
-    next.has(base) ? next.delete(base) : next.add(base);
+    next.has(groupKey) ? next.delete(groupKey) : next.add(groupKey);
     expanded = next;
   }
 
@@ -565,18 +664,31 @@
     (filter === "installed" || filter === "all") &&
     (searchKey === "" || "localsource".includes(searchKey))
   );
+  const showRemoved = $derived(
+    (filter === "installed" || filter === "all") &&
+    removedLibraryCount > 0 &&
+    (searchKey === "" || "unavailablesources".includes(searchKey) || "removedsources".includes(searchKey))
+  );
 
   const allGroups = $derived(groupExtensions(extensions, sourceLanguageSettings.extensionLanguageOrder));
 
-  const groups = $derived(allGroups.filter(({ primary, variants }) => {
-    const all = [primary, ...variants];
+  const groups = $derived(allGroups.flatMap((group) => {
+    const all = [group.primary, ...group.variants];
+    // A language filter must change the variants passed to the card, not merely
+    // keep the whole group visible because one sibling matched.
+    const visible = langFilter === null
+      ? all
+      : all.filter((extension) => canonicalLang(extension.lang) === canonicalLang(langFilter));
+    if (visible.length === 0) return [];
+    const [primary, ...variants] = visible;
     // The server already applied the search; filtering again flashes stale matches.
-    const matchesSearch = serverTab || searchKey === "" || all.some((e) =>
+    const matchesSearch = serverTab || searchKey === "" || visible.some((e) =>
       fold(e.name).includes(searchKey) || fold(e.lang) === searchKey || fold(e.packageName).includes(searchKey));
-    const matchesTab    = all.some((e) => matchesFilter(e, filter));
-    const matchesLang   = langFilter === null || all.some((e) => e.lang === langFilter);
-    const matchesType   = contentTypeFilter === "all" || all.some((e) => e.contentType === contentTypeFilter);
-    return matchesSearch && matchesTab && matchesLang && matchesType;
+    const matchesTab = visible.some((e) => matchesFilter(e, filter));
+    const matchesType = contentTypeFilter === "all" || visible.some((e) => e.contentType === contentTypeFilter);
+    return matchesSearch && matchesTab && matchesType
+      ? [{ ...group, primary, variants }]
+      : [];
   }));
 
   const availableLangs = $derived.by(() => {
@@ -618,6 +730,9 @@
       loadLocalManga();
       await load();
       loading = false;
+      // Check freshness only after the installed extension cards have been loaded.
+      // The lookup/sync runs in the background and never holds the screen open.
+      void maybeAutoSyncStaleRepositories();
     });
   });
 
@@ -631,17 +746,27 @@
   });
 
   function focusOnMount(node: HTMLElement) { node.focus(); }
+
+  $effect(() => {
+    const session = seriesState.batchMigrationSearchSession;
+    if (page.url.pathname !== "/extensions" || session?.stage !== "return" || loading || requestedLibraryId) return;
+    openLibrary({
+      extensionId: session.packageName,
+      extensionName: session.sourceName || session.packageName,
+      iconUrl: session.sourceIconUrl || "",
+    });
+  });
 </script>
 
 {#if libraryTarget}
   <ExtensionLibrary
-    pkgName={libraryTarget.pkgName}
+    extensionId={libraryTarget.extensionId}
     extensionName={libraryTarget.extensionName}
     iconUrl={libraryTarget.iconUrl}
     {cropCovers} {statsAlways} {anims}
-    sources={sourcesByPkg[libraryTarget.pkgName] ?? []}
-    onBack={() => { const wasLocal = libraryTarget?.pkgName === '__local__'; libraryTarget = null; if (wasLocal) loadLocalManga(); }}
-    onSettings={() => { settingsTarget = { extensionName: libraryTarget!.extensionName, iconUrl: libraryTarget!.iconUrl, sources: sourcesByPkg[libraryTarget!.pkgName] ?? [] }; }}
+    sources={sourcesByExtension[extensionRowID(libraryTarget.extensionId)] ?? []}
+    onBack={() => { const wasLocal = libraryTarget?.extensionId === '__local__'; closeLibrary(); if (wasLocal) loadLocalManga(); }}
+    onSettings={() => { settingsTarget = { extensionName: libraryTarget!.extensionName, iconUrl: libraryTarget!.iconUrl, sources: sourcesByExtension[extensionRowID(libraryTarget!.extensionId)] ?? [] }; }}
   />
 {:else}
   <div class="root anim-screen-in">
@@ -663,9 +788,9 @@
 
     {#if healthOpen}
       <ExtensionHealthPanel
-        extensions={installedExts}
+        extensions={healthExtensions}
         {healthRecords}
-        libraryCounts={libCountByPkg}
+        libraryCounts={libraryCountByExtension}
         checkingIds={checkingHealthIds}
         scanning={healthScanRunning}
         progress={healthScanProgress}
@@ -749,8 +874,18 @@
       <div class="empty"><CircleNotch size={16} weight="light" class="anim-spin" style="color:var(--text-faint)" /></div>
     {:else}
       <div class="list" bind:this={listEl} onscroll={onListScroll}>
+        {#if showRemoved}
+          <button type="button" class="local-row" onclick={() => openLibrary({ extensionId: '__removed__', extensionName: t('extensions.library.removedSources'), iconUrl: '' })} title={t('extensions.library.openRemovedSources')}>
+            <div class="local-icon"><HardDrives size={18} weight="bold" /></div>
+            <div class="info">
+              <span class="name">{t("extensions.library.removedSources")}</span>
+              <span class="meta">{t("extensions.library.removedSourcesCount", { count: removedLibraryCount })}</span>
+            </div>
+            <span class="local-badge">{t("extensions.library.migrationNeeded")}</span>
+          </button>
+        {/if}
         {#if showLocal}
-          <button type="button" class="local-row" data-tour="local-source" onclick={() => libraryTarget = { pkgName: '__local__', extensionName: t('extensions.local.name'), iconUrl: '' }} title={t('extensions.local.open')}>
+          <button type="button" class="local-row" data-tour="local-source" onclick={() => openLibrary({ extensionId: '__local__', extensionName: t('extensions.local.name'), iconUrl: '' })} title={t('extensions.local.open')}>
             <div class="local-icon">
               <HardDrives size={18} weight="bold" />
             </div>
@@ -761,24 +896,24 @@
             <span class="local-badge">{t("extensions.local.builtIn")}</span>
           </button>
         {/if}
-        {#each groups as { base, primary, variants }}
+        {#each groups as { key: groupKey, base, primary, variants } (groupKey)}
           <ExtensionCard
-            {base} {primary} {variants} {working} {anims}
-            sources={sourcesByPkg[primary.packageName] ?? []}
-            libraryCount={libCountByPkg[primary.packageName] ?? 0}
+            {base} {groupKey} {primary} {variants} {working} {anims}
+            sources={sourcesByExtension[extensionRowID(primary.id)] ?? []}
+            libraryCount={libraryCountByExtension[extensionRowID(primary.id)] ?? 0}
             {preferenceAssessments}
             {healthRecords}
             {checkingHealthIds}
             healthScanRunning={healthScanRunning}
             onCheckHealth={(extension) => void checkExtensionHealth(extension)}
-            expanded={expanded.has(base)}
+            expanded={expanded.has(groupKey)}
             onToggle={toggleExpand}
             onMutate={mutate}
-            onLibrary={(pkgName, extensionName, iconUrl) => libraryTarget = { pkgName, extensionName, iconUrl }}
-            onSettings={(pkgName, extensionName, iconUrl) => settingsTarget = { extensionName, iconUrl, sources: sourcesByPkg[pkgName] ?? [] }}
+            onLibrary={(extensionId, extensionName, iconUrl) => openLibrary({ extensionId: extensionRowID(extensionId), extensionName, iconUrl })}
+            onSettings={(extensionId, extensionName, iconUrl) => settingsTarget = { extensionName, iconUrl, sources: sourcesByExtension[extensionRowID(extensionId)] ?? [] }}
           />
         {/each}
-        {#if !showLocal && groups.length === 0 && !browseLoading}
+        {#if !showLocal && !showRemoved && groups.length === 0 && !browseLoading}
           <div class="empty" style="flex:1">{t("extensions.list.empty")}</div>
         {/if}
         {#if serverTab && browseLoading}

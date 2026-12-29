@@ -5,6 +5,7 @@
   import type { ExtensionHealthRecord } from "#lib/types/settings.ts";
   import type { ExtensionSetupAssessment } from "#lib/components/extensions/lib/extensionCredentialHints.ts";
   import { langBadge } from "#lib/core/lang.ts";
+  import { isHealthCheckLanguage } from "#lib/components/extensions/lib/extensionHealth.ts";
   import { pressOnKey } from "#lib/core/ui/pressable.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
 
@@ -18,6 +19,7 @@
 
   interface Props {
     base:         string;
+    groupKey:     string;
     primary:      Extension;
     variants:     Extension[];
     expanded:     boolean;
@@ -30,20 +32,20 @@
     checkingHealthIds: Set<string>;
     healthScanRunning: boolean;
     onCheckHealth: (extension: Extension) => void;
-    onToggle:     (base: string) => void;
-    onMutate:     (pkgName: string, op: "install" | "update" | "uninstall") => void;
-    onLibrary:    (pkgName: string, extensionName: string, iconUrl: string) => void;
-    onSettings:   (pkgName: string, extensionName: string, iconUrl: string) => void;
+    onToggle:     (groupKey: string) => void;
+    onMutate:     (extensionId: string, op: "install" | "update" | "uninstall") => void;
+    onLibrary:    (extensionId: string, extensionName: string, iconUrl: string) => void;
+    onSettings:   (extensionId: string, extensionName: string, iconUrl: string) => void;
   }
 
-  let { base, primary, variants, expanded, working, anims, sources, libraryCount, preferenceAssessments, healthRecords, checkingHealthIds, healthScanRunning, onCheckHealth, onToggle, onMutate, onLibrary, onSettings }: Props = $props();
+  let { base, groupKey, primary, variants, expanded, working, anims, sources, libraryCount, preferenceAssessments, healthRecords, checkingHealthIds, healthScanRunning, onCheckHealth, onToggle, onMutate, onLibrary, onSettings }: Props = $props();
 
   const clickable = $derived(primary.installed);
 
   const hasVariants = $derived(variants.length > 0);
 
   const CtIcon = $derived(contentTypeIcon(primary.contentType));
-  const primaryHealth = $derived(healthRecords[primary.id] ?? null);
+  const primaryHealth = $derived(isHealthCheckLanguage(primary.lang) ? healthRecords[primary.id] ?? null : null);
   const healthTime = (record: ExtensionHealthRecord) => new Date(record.checkedAt).toLocaleString();
   const setupAssessment = $derived.by(() => {
     const assessments = [primary, ...variants]
@@ -79,7 +81,7 @@
           <button type="button" class="credential-setup-action"
             title={t("extensions.card.configure")}
             aria-label={t("extensions.card.configure")}
-            onclick={(event) => { event.stopPropagation(); onSettings(primary.packageName, base, primary.iconUrl ?? ""); }}>
+            onclick={(event) => { event.stopPropagation(); onSettings(primary.id, base, primary.iconUrl ?? ""); }}>
             <GearSix size={11} weight="bold" />
             <span>{t("extensions.card.configure")}</span>
           </button>
@@ -100,7 +102,7 @@
       </span>
     </div>
 
-    {#if primary.installed && primary.enabled}
+    {#if primary.installed && primary.enabled && isHealthCheckLanguage(primary.lang)}
       <button class="health-check-btn" disabled={healthScanRunning || checkingHealthIds.has(primary.id)}
         onclick={(event) => { event.stopPropagation(); onCheckHealth(primary); }}
         title={t("extensions.health.check")}>
@@ -111,23 +113,23 @@
         {/if}
       </button>
     {/if}
-    {#if working.has(primary.packageName)}
+    {#if working.has(primary.id)}
       <CircleNotch size={14} weight="light" class="anim-spin" style="color:var(--text-faint)" />
     {:else if primary.needsUpdate}
       <div class="row-actions">
-        <button class="action-btn"     onclick={(e) => { e.stopPropagation(); onMutate(primary.packageName, "update"); }}>{t("common.update")}</button>
-        <button class="action-btn-dim" onclick={(e) => { e.stopPropagation(); onMutate(primary.packageName, "uninstall"); }}>{t("common.remove")}</button>
+        <button class="action-btn"     onclick={(e) => { e.stopPropagation(); onMutate(primary.id, "update"); }}>{t("common.update")}</button>
+        <button class="action-btn-dim" onclick={(e) => { e.stopPropagation(); onMutate(primary.id, "uninstall"); }}>{t("common.remove")}</button>
       </div>
     {:else if primary.installed}
       <div class="row-actions">
-        <button class="action-btn-dim" onclick={(e) => { e.stopPropagation(); onMutate(primary.packageName, "uninstall"); }}>{t("common.remove")}</button>
+        <button class="action-btn-dim" onclick={(e) => { e.stopPropagation(); onMutate(primary.id, "uninstall"); }}>{t("common.remove")}</button>
       </div>
     {:else}
-      <button class="action-btn" onclick={() => onMutate(primary.packageName, "install")}>{t("common.install")}</button>
+      <button class="action-btn" onclick={() => onMutate(primary.id, "install")}>{t("common.install")}</button>
     {/if}
 
     {#if hasVariants}
-      <button class="expand-btn" onclick={(e) => { e.stopPropagation(); onToggle(base); }} title={t("extensions.card.languages", { count: variants.length + 1 })}>
+      <button class="expand-btn" onclick={(e) => { e.stopPropagation(); onToggle(groupKey); }} title={t("extensions.card.languages", { count: variants.length + 1 })}>
         {#if expanded}<CaretDown size={12} weight="light" />{:else}<CaretRight size={12} weight="light" />{/if}
         <span class="expand-count">{variants.length + 1}</span>
       </button>
@@ -135,7 +137,7 @@
   {/snippet}
 
   {#if clickable}
-    <div class="row row-clickable" role="button" tabindex="0" onclick={() => onLibrary(primary.packageName, base, primary.iconUrl ?? '')} onkeydown={pressOnKey}>
+    <div class="row row-clickable" role="button" tabindex="0" onclick={() => onLibrary(primary.id, base, primary.iconUrl ?? '')} onkeydown={pressOnKey}>
       {@render rowBody()}
     </div>
   {:else}
@@ -145,7 +147,7 @@
   {#if expanded && hasVariants}
     <div class="variants" class:variants-anim={anims}>
       {#each variants as v}
-        {@const variantHealth = healthRecords[v.id] ?? null}
+        {@const variantHealth = isHealthCheckLanguage(v.lang) ? healthRecords[v.id] ?? null : null}
         {@const variantSetup = preferenceAssessments[v.id]}
         <div class="variant-row">
           <span class="lang-tag">{langBadge(v.lang)}</span>
@@ -160,7 +162,7 @@
               {variantHealth.status === "ok" ? t("extensions.health.operational", { count: variantHealth.resultCount ?? 0 }) : (variantHealth.message ?? t("extensions.health.unknownIssue"))}
             </span>
           {/if}
-          {#if v.installed && v.enabled}
+          {#if v.installed && v.enabled && isHealthCheckLanguage(v.lang)}
             <button class="health-check-btn" disabled={healthScanRunning || checkingHealthIds.has(v.id)}
               onclick={(event) => { event.stopPropagation(); onCheckHealth(v); }}
               title={t("extensions.health.check")}>
@@ -170,14 +172,14 @@
           {#if v.packageName !== primary.packageName}
             {#if v.needsUpdate}<span class="update-badge-small">↑</span>{/if}
             <div class="variant-actions">
-              {#if working.has(v.packageName)}
+              {#if working.has(v.id)}
                 <CircleNotch size={14} weight="light" class="anim-spin" style="color:var(--text-faint)" />
               {:else if v.needsUpdate}
-                <button class="action-btn" onclick={() => onMutate(v.packageName, "update")}>{t("common.update")}</button>
+                <button class="action-btn" onclick={() => onMutate(v.id, "update")}>{t("common.update")}</button>
               {:else if v.installed}
-                <button class="action-btn-dim" onclick={() => onMutate(v.packageName, "uninstall")}>{t("common.remove")}</button>
+                <button class="action-btn-dim" onclick={() => onMutate(v.id, "uninstall")}>{t("common.remove")}</button>
               {:else}
-                <button class="action-btn" onclick={() => onMutate(v.packageName, "install")}>{t("common.install")}</button>
+                <button class="action-btn" onclick={() => onMutate(v.id, "install")}>{t("common.install")}</button>
               {/if}
             </div>
           {/if}
