@@ -1,5 +1,5 @@
 import { readerState } from "#lib/state/mangaReader.svelte.ts";
-import { resolveStripSeekIndex } from "./seekActivation.ts";
+import { resolvePagedSeekTarget, resolveStripSeekIndex } from "./seekActivation.ts";
 import { canFallbackAfterPeel, cancelReaderTurnState, isReaderTransitionCurrent, ReaderTransitionEpoch } from "./readerTransitionGuard.ts";
 import { withServerAuth } from "#lib/core/net/serverFetch.ts";
 import type { Chapter } from "#lib/types/index.ts";
@@ -219,10 +219,6 @@ export function jumpToPage(
     if (targetIndex !== null) scrollToFlatIndex(targetIndex);
     return;
   }
-  if (style === "double" && readerState.pageGroups.length) {
-    const group = readerState.pageGroups.find(g => g.includes(page)) ?? readerState.pageGroups.findLast(g => g[0] <= page);
-    if (group) readerState.pageNumber = group[0];
-  } else {
-    readerState.pageNumber = Math.max(1, Math.min(lastPage, page));
-  }
+  const target = resolvePagedSeekTarget(page, style, lastPage, readerState.pageGroups);
+  if (target !== null) readerState.pageNumber = target;
 }
