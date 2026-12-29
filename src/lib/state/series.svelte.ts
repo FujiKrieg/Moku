@@ -16,7 +16,7 @@ import { loadBookmarks, saveBookmarks }           from '#lib/core/persistence/pe
 import { goto }                                       from '$app/navigation'
 import { t }                                          from '#lib/i18n/index.svelte.ts'
 import { recordPerformanceSample, startPerformanceSpan } from '#lib/core/performance/performanceMetrics.ts'
-import { shouldSyncRemoteChapterInventory, type ChapterSyncMode } from '#lib/core/seriesChapterSync.ts'
+import { shouldSyncRemoteChapterInventory, shouldSyncRemoteSource, type ChapterSyncMode } from '#lib/core/seriesChapterSync.ts'
 import { sameChapterLoadRequest, type ChapterLoadRequest } from '#lib/core/chapterLoadRequest.ts'
 import { readingProgressFromChapters } from '#lib/core/chapterProgress.ts'
 import { findSourceChapterSyncTimestamp } from '#lib/components/browse/lib/sourceChapterStats.ts'
@@ -253,7 +253,7 @@ class SeriesStore {
       if (sourceRequests?.length) {
         const sourceResults = await Promise.all(sourceRequests.map(async (source, sourceIndex) => {
           let syncError: unknown = null
-          if (source.available && syncMode === 'if-empty' && source.chaptersSyncedAt === null) {
+          if (source.available && shouldSyncRemoteSource(syncMode, source.chaptersSyncedAt)) {
             try {
               const resolved = await tsunagu.resolveMediaEntry(source.extensionId, source.externalId, true)
               if (resolved && resolved.id !== mediaId) {
