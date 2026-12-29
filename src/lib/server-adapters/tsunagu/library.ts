@@ -76,8 +76,10 @@ export const library = {
 	 * Lightweight rows for extension counts and catalogs. Keep detail fields out:
 	 * LIST_ITEM_FIELDS includes resolvers that these screens never display.
 	 */
-	extensionLibrary(contentType?: ContentType): Promise<ExtensionLibraryEntry[]> {
-		return allLibraryPages<ExtensionLibraryEntry>(
+	async extensionLibrary(contentType?: ContentType): Promise<ExtensionLibraryEntry[]> {
+		const server = baseUrl()
+		const withSources = mediaSourcesSupport.get(server) !== false
+		const load = (includeSources: boolean) => allLibraryPages<ExtensionLibraryEntry>(
 			`query ExtensionLibrary($filter: LibraryFilter, $limit: Int, $offset: Int) {
 				library(filter: $filter, limit: $limit, offset: $offset) {
 					hasMore
@@ -85,11 +87,21 @@ export const library = {
 						id title contentType thumbnailUrl unreadCount
 						downloadCount: downloadedCount
 						source { id displayName }
+						${includeSources ? `sources { ${SOURCE_FIELDS} }` : ''}
 					}
 				}
-			}` ,
+			}`,
 			{ filter: contentType ? { contentType } : undefined },
 		)
+		try {
+			const entries = await load(withSources)
+			if (withSources) mediaSourcesSupport.set(server, true)
+			return entries
+		} catch (error) {
+			if (!withSources || !isValidationError(error)) throw error
+			mediaSourcesSupport.set(server, false)
+			return load(false)
+		}
 	},
 	orphanedDownloads(contentType?: ContentType): Promise<LibraryEntry[]> {
 		return allLibraryPages<LibraryEntry>(
