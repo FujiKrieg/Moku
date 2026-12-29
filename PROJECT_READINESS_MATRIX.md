@@ -692,3 +692,19 @@ Biblioteca, scroll da Biblioteca, Popular Right Now e Pesquisa Global foram mant
 | Aceite manual / runtime Windows | Pendente | Não houve instalação/execução no PC do usuário. Validar Long Strip late-load/manual takeover, N/T, Single/Double/Long Strip, capítulo/fronteira e Home/Recentes com fontes PT-BR/EN/ALL/detached. |
 
 Perfil normal, Biblioteca, Popular e Pesquisa Global não foram alterados. Instalar somente com Moku normal/Tsunagu fechados; não executar Moku e Moku Test simultaneamente. Sem migrations/schema/banco real/dados Suwayomi/extensões terceiros; PR #1 sem merge; Sync V2 desabilitado.
+
+
+## Post-Test #29 regression repair — pre-installer gate (29/12/2026)
+
+| Item | Estado | Evidência / limite |
+|---|---|---|
+| Home rendering | Código corrigido, CI verde | Erro \`effect_update_depth_exceeded\` correlacionado ao \`$effect\` de rotação. Componentes Home e shared state restaurados ao #28. WebView manual ainda pendente. |
+| Global Search / Popular | Baseline #28 restaurado, CI verde | Search, KeywordTab, Popular pagination helper e teste restaurados; request policy/source selection permanecem intactos. Primeiro resultado útil observado ~4,8s; pool observado cancelado ~69,8s, com fontes lentas/externas. Validar no novo Setup. |
+| Source variant label in Preview | Implementado, unit/CI verde | Rótulo usa MediaSource/installed variant selecionada, não idioma genérico da obra; stale async labels guardados. Manual PT-BR/EN/ALL pendente. |
+| Extension Library grouping | Implementado, unit/CI verde | Agrupa usando source rows exatas; escolhe único active ou única row e recusa ambiguidade. Contagem deduplica por obra/extensão. |
+| Legacy data source identity | Investigação aberta | Migration 0034 pode ter preenchido \`legacy_source_id\` nulo com source ID preferencial EN. Hipótese, não confirmada por linha de mídia; sem remapeamento automático ou migration corretiva. |
+| Moku Desktop / Rust | Success | Runs 52602129452 / 52602129483 no SHA \`b152a89332ad63249bd1e595606fadedb5649982\`. |
+| Integrated Windows Setup | Ainda não gerado | Próximo gate é exact-SHA Tsunagu CI e workflow integrado Windows x64. |
+| Manual Windows acceptance | Pendente | Instalar somente novo Setup e validar Home, Global Search, header PT-BR/EN/ALL, Biblioteca por extensão, busca/salvo Manga Ball/XCOMIC, Long Strip e modos de página. |
+
+Nenhuma alteração ao DB real ou migration; perfil normal, dados Suwayomi e extensões de terceiros intocados. Moku normal e Tsunagu devem estar fechados durante teste do Moku Test.
