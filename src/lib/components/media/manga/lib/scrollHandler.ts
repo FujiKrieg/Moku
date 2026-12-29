@@ -40,3 +40,48 @@ export function holdPosition(container: HTMLElement, apply: () => void, ms = 4_0
   requestAnimationFrame(apply);
   return stop;
 }
+
+/**
+ * Coalesces layout changes that happen before the next animation frame around
+ * the first captured page. A later image must not replace the anchor while
+ * an earlier image's DOM update is still waiting to be restored.
+ */
+export interface ScrollAnchorSnapshot<T> {
+  element: T;
+  offset: number;
+}
+
+export class ScrollAnchorCoordinator<T> {
+  private pending: ScrollAnchorSnapshot<T> | null = null;
+
+  capture(element: T, elementTop: number, readLineY: number): ScrollAnchorSnapshot<T> | null {
+    if (this.pending) return this.pending;
+    if (![elementTop, readLineY].every(Number.isFinite)) return null;
+    this.pending = { element, offset: elementTop - readLineY };
+    return this.pending;
+  }
+
+  current(): ScrollAnchorSnapshot<T> | null {
+    return this.pending;
+  }
+
+  take(): ScrollAnchorSnapshot<T> | null {
+    const snapshot = this.pending;
+    this.pending = null;
+    return snapshot;
+  }
+
+  clear(): void {
+    this.pending = null;
+  }
+}
+
+/** Scroll correction required to restore one captured element to its read-line offset. */
+export function scrollAnchorDelta<T>(
+  anchor: ScrollAnchorSnapshot<T>,
+  currentElementTop: number,
+  readLineY: number,
+): number {
+  if (![anchor.offset, currentElementTop, readLineY].every(Number.isFinite)) return 0;
+  return currentElementTop - readLineY - anchor.offset;
+}
