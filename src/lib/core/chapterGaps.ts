@@ -9,6 +9,20 @@ export interface ChapterGapRange {
   missingCount: number;
   firstMissing: number;
   lastMissing: number;
+  /** Keeps the boundary marker attached to the source whose sequence was analyzed. */
+  sourceId?: string | null;
+  sourceLanguage?: string | null;
+}
+
+export interface SourceChapterNumberEntry extends ChapterNumberEntry {
+  sourceId?: string | null;
+  sourceLanguage?: string | null;
+}
+
+export interface ChapterGapSourceAnalysis extends ChapterGapAnalysis {
+  key: string;
+  sourceId: string | null;
+  sourceLanguage: string | null;
 }
 
 export interface ChapterGapAnalysis {
@@ -16,7 +30,7 @@ export interface ChapterGapAnalysis {
   ranges: ChapterGapRange[];
 }
 
-export interface ChapterGapMarkerEntry extends ChapterNumberEntry {
+export interface ChapterGapMarkerEntry extends SourceChapterNumberEntry {
   id: string;
 }
 
@@ -82,28 +96,81 @@ export function countMissingChapterNumbers(
   return analyzeMissingChapterNumbers(chapters).missingChapterCount;
 }
 
+function chapterSourceKey(sourceId?: string | null, sourceLanguage?: string | null): string {
+  const id = sourceId?.trim();
+  if (id) return `source:${id}`;
+  const language = sourceLanguage?.trim().toLowerCase().replace(/_/g, "-");
+  return language ? `language:${language}` : "default";
+}
+
+/**
+ * Analyze each source independently. ALL mode can combine multiple languages,
+ * whose chapter numbers are separate sequences and must never be merged.
+ * Older remote servers without sourceId fall back to the source language.
+ */
+export function analyzeMissingChapterNumbersBySource(
+  chapters: readonly SourceChapterNumberEntry[],
+): ChapterGapSourceAnalysis[] {
+  const groups = new Map<string, {
+    sourceId: string | null;
+    sourceLanguage: string | null;
+    chapters: ChapterNumberEntry[];
+  }>();
+
+  for (const chapter of chapters) {
+    const sourceId = chapter.sourceId?.trim() || null;
+    const sourceLanguage = chapter.sourceLanguage?.trim() || null;
+    const key = chapterSourceKey(sourceId, sourceLanguage);
+    let group = groups.get(key);
+    if (!group) {
+      group = { sourceId, sourceLanguage, chapters: [] };
+      groups.set(key, group);
+    }
+    group.chapters.push({ number: chapter.number, scanlator: chapter.scanlator });
+  }
+
+  return [...groups.entries()].map(([key, group]) => {
+    const analysis = analyzeMissingChapterNumbers(group.chapters);
+    return {
+      key,
+      sourceId: group.sourceId,
+      sourceLanguage: group.sourceLanguage,
+      missingChapterCount: analysis.missingChapterCount,
+      ranges: analysis.ranges.map((range) => ({
+        ...range,
+        sourceId: group.sourceId,
+        sourceLanguage: group.sourceLanguage,
+      })),
+    };
+  });
+}
+
 /**
  * Places markers at the first visible copy of the next boundary chapter.
- * Both boundaries must be visible, so filters cannot create misleading markers.
+ * Both boundaries must be visible, and both must belong to the same source.
+ * This prevents an EN boundary from being paired with a PT-BR chapter in ALL mode.
  */
 export function mapChapterGapMarkers(
   chapters: readonly ChapterGapMarkerEntry[],
   ranges: readonly ChapterGapRange[],
   direction: ChapterGapSortDirection,
 ): Map<string, ChapterGapRange> {
-  const firstVisibleIdByNumber = new Map<number, string>();
+  const firstVisibleIdBySourceAndNumber = new Map<string, string>();
 
   for (const chapter of chapters) {
     const number = normalizedIntegerChapterNumber(chapter.number);
-    if (number !== null && !firstVisibleIdByNumber.has(number)) {
-      firstVisibleIdByNumber.set(number, chapter.id);
+    if (number === null) continue;
+    const key = `${chapterSourceKey(chapter.sourceId, chapter.sourceLanguage)}\u0000${number}`;
+    if (!firstVisibleIdBySourceAndNumber.has(key)) {
+      firstVisibleIdBySourceAndNumber.set(key, chapter.id);
     }
   }
 
   const markers = new Map<string, ChapterGapRange>();
   for (const range of ranges) {
-    const afterId = firstVisibleIdByNumber.get(range.after);
-    const beforeId = firstVisibleIdByNumber.get(range.before);
+    const sourceKey = chapterSourceKey(range.sourceId, range.sourceLanguage);
+    const afterId = firstVisibleIdBySourceAndNumber.get(`${sourceKey}\u0000${range.after}`);
+    const beforeId = firstVisibleIdBySourceAndNumber.get(`${sourceKey}\u0000${range.before}`);
     if (!afterId || !beforeId) continue;
     markers.set(direction === "asc" ? beforeId : afterId, range);
   }

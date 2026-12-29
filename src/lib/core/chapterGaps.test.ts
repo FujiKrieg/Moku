@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   analyzeMissingChapterNumbers,
+  analyzeMissingChapterNumbersBySource,
   countMissingChapterNumbers,
   mapChapterGapMarkers,
   type ChapterGapRange,
@@ -95,6 +96,48 @@ test("ignores non-positive, non-finite and unnumbered entries", () => {
     { number: null }, { number: 0 }, { number: -1 },
     { number: Number.NaN }, { number: Number.POSITIVE_INFINITY }, { number: 1 },
   ]), null);
+});
+
+test("keeps chapter-gap analysis and markers isolated by exact source in ALL mode", () => {
+  const chapters = [
+    { id: "en-1", sourceId: "source-en", sourceLanguage: "en", number: 1 },
+    { id: "en-2", sourceId: "source-en", sourceLanguage: "en", number: 2 },
+    { id: "en-4", sourceId: "source-en", sourceLanguage: "en", number: 4 },
+    { id: "pt-1", sourceId: "source-pt", sourceLanguage: "pt-br", number: 1 },
+    { id: "pt-2", sourceId: "source-pt", sourceLanguage: "pt-br", number: 2 },
+    { id: "pt-3", sourceId: "source-pt", sourceLanguage: "pt-br", number: 3 },
+    { id: "pt-4", sourceId: "source-pt", sourceLanguage: "pt-br", number: 4 },
+  ];
+  const analyses = analyzeMissingChapterNumbersBySource(chapters);
+  assert.deepEqual(analyses.map((source) => [
+    source.sourceId, source.sourceLanguage, source.missingChapterCount,
+  ]), [
+    ["source-en", "en", 1],
+    ["source-pt", "pt-br", 0],
+  ]);
+  assert.deepEqual(analyses[0].ranges, [{
+    after: 2, before: 4, missingCount: 1, firstMissing: 3, lastMissing: 3,
+    sourceId: "source-en", sourceLanguage: "en",
+  }]);
+
+  const markers = mapChapterGapMarkers(chapters, analyses.flatMap((source) => source.ranges), "asc");
+  assert.deepEqual([...markers.keys()], ["en-4"]);
+});
+
+test("older servers without sourceId still separate known language sequences", () => {
+  const result = analyzeMissingChapterNumbersBySource([
+    { sourceLanguage: "en", number: 1 },
+    { sourceLanguage: "en", number: 2 },
+    { sourceLanguage: "en", number: 4 },
+    { sourceLanguage: "pt_br", number: 1 },
+    { sourceLanguage: "pt_br", number: 2 },
+    { sourceLanguage: "pt_br", number: 3 },
+    { sourceLanguage: "pt_br", number: 4 },
+  ]);
+  assert.deepEqual(result.map((source) => [source.sourceLanguage, source.missingChapterCount]), [
+    ["en", 1],
+    ["pt_br", 0],
+  ]);
 });
 
 test("maps ascending and descending markers to the first visible boundary copy", () => {
