@@ -3099,3 +3099,18 @@ O bloco de invalidação de restaurações/seeks Long Strip foi incluído num Se
 Artifact 18163692451. Setup `Moku-Test_0.16.0_x64-setup.exe` SHA-256 d03f788b83315de7f09bc66d95ebb993a640edb1db8141d183ce68c2ab019acc; ZIP SHA-256 997bc6b70be469de2d8f0d7c8c5116243a8f115d2149e89d21db094304ad362b. Manifest, sidecar e payload de exatamente três arquivos foram verificados. Build foi x86_64-pc-windows-msvc.
 
 **Não marcar bug aceito em runtime ainda:** o PC do usuário não instalou/rodou este candidato. Próximo gate manual agregado deve validar Long Strip após image decode e interação manual, seeks consecutivos, troca/resume, páginas first/middle/last, Single/Double/Long Strip e fonte exata PT-BR/EN/ALL/detached. Fechar Moku normal/Tsunagu antes de instalar Test; não coexistir builds. Preservar perfil normal e Suwayomi.
+
+
+## Atualização pós-teste #29 — regressões encontradas e reparadas em código (29/12/2026)
+
+O usuário confirmou que a navegação direta nas fontes retorna conteúdo PT-BR, mas observou cabeçalho EN, agrupamento EN na Biblioteca de extensões e correspondência diferente entre Manga Ball/XCOMIC. Também reportou Home quebrada e Global Search mais lenta que a experiência previamente aprovada.
+
+**Correções de código feitas no branch \`work/windows-desktop\`:**
+- Home e shared state restaurados ao baseline #28 após o WebView registrar \`effect_update_depth_exceeded\` em \`Home.Root\` e a inspeção encontrar um efeito de rotação que atualizava variável lida pelo próprio efeito.
+- Busca Global e Popular restauradas ao baseline #28 (\`Search.svelte\`, \`KeywordTab.svelte\`, \`popularPagination.ts\` e teste), preservando a política de fontes e concorrência conhecida.
+- Preview agora identifica o nome/idioma pela variante exata selecionada e usa request key para não permitir que respostas assíncronas antigas sobrescrevam o rótulo atual.
+- Biblioteca da extensão agora usa \`MediaSource\` row persistida e ativa para formar grupos por variante. Ambiguidade não cai silenciosamente na variante preferencial; contagem deduplica obras por extensão. Testes adicionados.
+
+**Observação crítica de dados:** backend lista Manga Ball \`.all\` com EN preferencial \`1448906013733277368\` e PT-BR \`35546023386335815\`; XCOMIC \`.all\` com EN preferencial \`1951931397842101209\`, ALL \`7503768123990313103\` e PT-BR \`1660243858797526203\`. Namespace do APK e source language são conceitos diferentes. A migration 0034 pode ter preenchido \`legacy_source_id\` ausente com ID preferencial EN para mídia antiga; isso poderia ter fixado identidade incorreta em registros importados. Ainda é hipótese sem inspeção das rows concretas. **Não** pedir re-salvamento em massa, não remapear automaticamente, não editar banco nem adicionar migration corretiva até obter proveniência/identidade por obra.
+
+Moku HEAD \`b152a89332ad63249bd1e595606fadedb5649982\`; Moku Desktop run \`52602129452\` (#1335) e Windows Rust run \`52602129483\` (#249) success. Svelte/TS, i18n, testes unitários, build estático e Rust passaram. Novo Setup integrado ainda não produzido; teste WebView/Windows é obrigatório depois da distribuição. Manter Moku normal e Tsunagu fechados ao testar.
