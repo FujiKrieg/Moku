@@ -1916,3 +1916,19 @@ Tsunagu commit 6c37170137ff4badb597a5098ffc2f117d329e0f adiciona migration 0046_
 - Ainda é necessário obter CI Tsunagu verde no SHA exato, depois executar o workflow único do Setup integrado e verificar manifesto/SHAs/artefato. Somente então entregar um candidato para teste.
 - Validação manual no Windows ainda precisa confirmar scroll contínuo estável, seleção N/T, modos Single/Double/Long Strip, cargas atrasadas, abrir/retomar capítulo e fonte exatos (incluindo PT-BR/EN/ALL e fonte detached). O teste automatizado não foi apresentado como prova visual de runtime.
 - P0 G1/F1, G2/F4 e G4 têm implementação e testes automatizados no código atual, mas o gate integrado depende da CI Tsunagu. G3/F3 tem proteção e testes existentes; validar a Biblioteca com as fontes reais. G5, F2/G6, migration/identidade composta e Sync V2 seguem em seus gates próprios; Sync V2 permanece desabilitado.
+## Aditivo — correção G3 e validação final do código de leitura (29/12/2026)
+
+### G3/F3 — causa confirmada e correção
+- A lista leve da Biblioteca em `buildLibraryListFields()` omite intencionalmente `sources` para preservar o carregamento rápido. O fluxo anterior tentava decidir a fonte salva a partir de `librarySnapshot.sources`, que normalmente não existia; ao prosseguir com uma rota base, a resolução podia escolher a variante preferida da extensão (com frequência EN).
+- Corrigido no Moku: para entradas da Biblioteca, primeiro carrega o registro persistido da obra pelo media ID, cuja consulta de detalhe inclui as linhas `MediaSource`; somente depois determina a fonte salva/ativa e resolve a rota exata `extensionId@SourceID`. Para metadados ausentes, múltiplos proprietários sem exatamente uma fonte ativa, ou múltiplos ativos, falha fechada em vez de escolher uma variante por preferência global. Rotas explicitamente qualificadas continuam intactas.
+- Testes incluem source metadata ausente, múltiplas fontes ambíguas e múltiplas fontes marcadas ativas. O fluxo preserva PT-BR, EN e ALL como escopos próprios; não introduz fallback entre idiomas.
+
+### Código e CI por SHA
+- Moku código HEAD `db6f02335d573ef58133f9f364532f8369cb9a88`: Desktop Validation run `52529394217` e Windows Rust Validation run `52529394442`, ambos concluídos **success** no SHA exato. Incluem check Svelte/TypeScript, unit tests, build frontend e testes Rust Windows.
+- Tsunagu HEAD documental atual `363c94e04c94870520bb68a70d4d5fd1a1335f0d` (código de leitura `432afa17a2615903c6d4fafc904d14ff0e47a5ee`): PR CI run `52528577612` ainda em andamento na última consulta. Backend build/vet/test e sandbox Gradle passaram; cross-compile continua em execução. Não marcar gate Tsunagu verde antes da conclusão do job e do run.
+- Nenhum Setup integrado desta rodada foi produzido. O Setup só pode ser iniciado quando Moku Desktop/Rust e Tsunagu CI passarem nos SHAs exatos que serão fixados.
+- Aceite no Windows continua pendente: validar scroll contínuo real, seleção N/T e modos Single/Double/Long Strip; cargas atrasadas; abrir obra da Biblioteca e retomar capítulo a partir de Home/Recentes sem troca de source.
+
+### Limites
+- Biblioteca (inclusive scroll), Popular Right Now e Pesquisa Global não foram modificados; seus caminhos rápidos foram preservados.
+- Nenhuma migration, alteração de schema persistente, banco real, backup, dado Suwayomi ou extensão de terceiros foi tocado. Tsunagu PR #1 continua aberta/draft e não foi mesclada. Sync V2 continua desabilitado.

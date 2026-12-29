@@ -585,3 +585,15 @@ Ver também docs/READER_RELIABILITY_CONTINUITY_2026-12-29.md (handoff detalhado)
 | Artefato integrado / Windows | Pendente | Não foi produzido Setup desta rodada. Exige CI exata Tsunagu aprovada, workflow de Setup único e inspeção do manifesto/artefato; aceitação manual continua posterior. |
 
 Moku HEAD `43a6e9d7d8390b59fccf40424ce1f4c1a04ca9dc`: Desktop Validation `52526981284` e Windows Rust Validation `52526981172` success. Nenhuma alteração de Library, Popular, Pesquisa Global, database migration, ou dados do usuário.
+## G3/F3 — correção da origem persistida na Biblioteca (29/12/2026)
+
+| Item | Estado | Evidência / limite |
+|---|---|---|
+| Causa | Confirmada | O query compacto da Biblioteca não retorna `sources`; a lógica anterior tentava decidir a variante salva a partir desse campo ausente e podia manter uma rota base. |
+| Resolução | Implementada | Para rota da Biblioteca, carrega primeiro `media(id)`/registro persistido com `sources`, então qualifica a origem exata por owner/sourceId antes de chamar resolução de extensão. |
+| Ambiguidade | Fail-closed | Metadados ausentes, múltiplas fontes sem único ativo ou mais de uma fonte ativa não escolhem idioma nem variante preferida. |
+| Regressão | Testes adicionados | Ausência de metadados, fontes ambíguas e fontes múltiplas marcadas ativas. |
+| CI | Verde no código SHA exato | Moku `db6f02335d573ef58133f9f364532f8369cb9a88`: Desktop run `52529394217` e Windows Rust run `52529394442` success. |
+| Aceite manual | Pendente | Abrir itens reais da Biblioteca no Windows e confirmar PT-BR/EN/ALL e preservação de progresso. |
+
+Sem alteração de Library list fields/performance, Popular, Pesquisa Global, schema ou dados do usuário.

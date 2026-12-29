@@ -5419,3 +5419,12 @@ Tsunagu HEAD `432afa17a2615903c6d4fafc904d14ff0e47a5ee` adiciona seletor interno
 Moku HEAD `43a6e9d7d8390b59fccf40424ce1f4c1a04ca9dc`: Desktop Validation `52526981284` e Windows Rust Validation `52526981172` passaram no SHA exato. Tsunagu PR CI `52527182932` (#1715) ainda está pendente e sem jobs atribuídos; push duplicado `52527170272` foi cancelado pela concorrência. Não considerar Tsunagu aprovado com base em CI de SHA anterior. Nenhum Setup integrado foi produzido. A validação manual Windows continua obrigatória.
 
 G5 (.tachibk), F2/G6 (trigger legado), identidade composta e Sync V2 permanecem nos gates posteriores; nenhuma migration ou alteração de banco real foi feita e Sync V2 segue desabilitado.
+## Complemento — resolução exata da fonte salva na Biblioteca (29/12/2026)
+
+G3/F3 tinha uma lacuna concreta: as linhas de lista da Biblioteca omitem `sources` intencionalmente para não pesar a carga inicial, então usar `librarySnapshot.sources` para determinar a variante salva geralmente recebia `undefined`. Manter a rota base nesse caso permitia ao backend resolver a variante preferida do APK, em vez da origem que o usuário salvou.
+
+O Moku agora carrega o registro completo da obra pelo media ID antes de executar qualquer resolução de extensão para uma rota originada na Biblioteca. Usa as linhas persistidas `MediaSource` para qualificar a origem exata; se os metadados estiverem ausentes ou não houver exatamente um proprietário ativo/singular, falha fechada, sem trocar PT-BR/EN/ALL. Rotas explicitamente qualificadas permanecem preservadas. Testes novos cobrem metadados ausentes, múltiplas fontes sem owner ativo e múltiplas fontes ativas.
+
+Moku código SHA `db6f02335d573ef58133f9f364532f8369cb9a88`: Desktop Validation `52529394217` e Windows Rust Validation `52529394442` concluíram success no SHA exato. Tsunagu branch SHA `363c94e04c94870520bb68a70d4d5fd1a1335f0d`: PR CI `52528577612` ainda estava em andamento; backend build/vet/test e sandbox Gradle já passaram, cross-compile aguardava conclusão. Não gerar Setup até o gate exato dos dois projetos passar.
+
+A validação manual no Windows ainda deve confirmar leitor e retomada por source real. Não houve mudanças na Biblioteca rápida, Popular, Pesquisa Global, migration, DB real, backups ou extensões de terceiros. PR #1 não foi mesclada; Sync V2 continua desabilitado.

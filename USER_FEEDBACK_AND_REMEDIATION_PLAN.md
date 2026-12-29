@@ -3038,3 +3038,8 @@ Esses sinais não devem ser misturados temporalmente com o Performance JSON de 2
 - Page number API confirmada 1-based; não alterar ordem nem offset.
 - Aceite manual do Windows não executado nesta rodada. Nenhum Setup integrado produzido; não declarar scroll/seek resolvidos em runtime somente com CI.
 - Biblioteca, Popular Right Now e Pesquisa Global permanecem intocados.
+## Correção da causa G3/F3 na Biblioteca — 29/12/2026
+
+A lista leve de Biblioteca não carrega `sources` de propósito. O caminho anterior tratava a ausência desse campo como se pudesse continuar pela rota base, o que permitia resolver o idioma preferido da extensão em vez da origem salva. A correção busca primeiro o objeto persistido completo da obra pelo media ID, identifica a fonte exata e só então resolve metadados/capítulos. Dados ausentes ou múltiplos proprietários não resolvidos causam falha explícita; nenhuma preferência PT-BR/EN/ALL substitui a origem persistida.
+
+Testes Moku incluem metadados ausentes e ambiguidade/múltiplos owners ativos. Código SHA `db6f02335d573ef58133f9f364532f8369cb9a88`: Desktop Validation `52529394217` e Windows Rust Validation `52529394442` success. Manual Windows ainda pendente.
