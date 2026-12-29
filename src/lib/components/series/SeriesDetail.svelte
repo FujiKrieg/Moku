@@ -278,7 +278,6 @@
           try { installed = await loadInstalledExtensions() } catch { /* Source metadata is a fallback when the extension catalog is unavailable. */ }
           if (ctrl.signal.aborted) return null
         }
-        const [baseExtensionId] = savedSourceExtensionId.split("@", 2)
         const routeExtension = installed.find((extension) => extension.id === savedSourceExtensionId)
         const routeLanguage = routeExtension?.lang ?? "unknown"
         const enabledExtensionLanguages = settingsState.settings.enabledExtensionLangs ?? ["all", "en", "pt-br"]
