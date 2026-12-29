@@ -5427,4 +5427,11 @@ O Moku agora carrega o registro completo da obra pelo media ID antes de executar
 
 Moku código SHA `db6f02335d573ef58133f9f364532f8369cb9a88`: Desktop Validation `52529394217` e Windows Rust Validation `52529394442` concluíram success no SHA exato. Tsunagu branch SHA `363c94e04c94870520bb68a70d4d5fd1a1335f0d`: PR CI `52528577612` ainda estava em andamento; backend build/vet/test e sandbox Gradle já passaram, cross-compile aguardava conclusão. Não gerar Setup até o gate exato dos dois projetos passar.
 
-A validação manual no Windows ainda deve confirmar leitor e retomada por source real. Não houve mudanças na Biblioteca rápida, Popular, Pesquisa Global, migration, DB real, backups ou extensões de terceiros. PR #1 não foi mesclada; Sync V2 continua desabilitado.
+A validação manual no Windows ainda deve confirmar leitor e retomada por source real. Não houve mudanças na Biblioteca rápida, Popular, Pesquisa Global, migration, DB real, backups ou extensões de terceiros. PR #1 não foi mesclada; Sync V2 continua desabilitado. 
+## Gate final de continuidade e candidato integrado — 29/12/2026
+
+- Correções de runtime Moku estão no código SHA `db6f02335d573ef58133f9f364532f8369cb9a88`; Desktop run `52529394217` e Windows Rust run `52529394442` passaram no SHA exato.
+- Correções de runtime Tsunagu estão no código SHA `432afa17a2615903c6d4fafc904d14ff0e47a5ee`; PR CI run `52528577612` passou backend build/vet/test, sandbox e cross-compile no SHA documental descendente `363c94e04c94870520bb68a70d4d5fd1a1335f0d`.
+- Head de continuidade Tsunagu atual `deab19ddbe751fb73a870a9cbf0f66d8abfc0c93` é somente documental; o CI PR exato deste HEAD foi enfileirado no run `52530760818` e deve terminar success antes de o instalador continuar.
+- Este commit Moku atualiza somente documentação e um comentário de acionamento do workflow; nenhuma lógica do instalador foi alterada. O workflow Windows Test Installer é iniciado pela alteração controlada do próprio YAML e verifica automaticamente CI Moku Desktop/Rust no SHA exato e CI Tsunagu no SHA exato resolvido da branch antes de compilar.
+- Validação manual no Windows continua pendente após receber o Setup. Não mesclar Tsunagu PR #1.

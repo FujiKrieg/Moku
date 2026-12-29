@@ -597,3 +597,12 @@ Moku HEAD `43a6e9d7d8390b59fccf40424ce1f4c1a04ca9dc`: Desktop Validation `525269
 | Aceite manual | Pendente | Abrir itens reais da Biblioteca no Windows e confirmar PT-BR/EN/ALL e preservação de progresso. |
 
 Sem alteração de Library list fields/performance, Popular, Pesquisa Global, schema ou dados do usuário.
+
+## Leitor e candidato integrado — gate atualizado (29/12/2026)
+
+- **Moku código:** `db6f02335d573ef58133f9f364532f8369cb9a88`; Desktop `52529394217` e Windows Rust `52529394442` passaram.
+- **Tsunagu código:** `432afa17a2615903c6d4fafc904d14ff0e47a5ee`; CI completo `52528577612` passou no descendente documental `363c94e04c94870520bb68a70d4d5fd1a1335f0d`.
+- **G3/F3:** a lista compacta omite sources; a ficha agora carrega `media(id)` primeiro, decide a fonte salva pelo row exato e falha fechada quando o registro não identifica owner único. Testes adicionados para source metadata ausente, ambiguidade e múltiplos owners ativos.
+- **CI de documentação Tsunagu:** HEAD `deab19ddbe751fb73a870a9cbf0f66d8abfc0c93`, PR run `52530760818`, pendente no momento da atualização. Installer deve exigir success no HEAD exato antes de build.
+- **Setup integrado:** workflow Windows Test Installer acionado por comentário-only change no YAML; aguarda automaticamente os gates exatos de ambos os forks.
+- **Manual Windows:** ainda não executado. Confirmar reader Single/Double/Long Strip, scroll/seek, page N/T, retomada por Home/Recentes e fonte PT-BR/EN/ALL.

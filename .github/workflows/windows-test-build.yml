@@ -1,5 +1,5 @@
 name: Windows Test Installer
-# Explicit test rebuild: native QHD/Windows DPI diagnostics, startup Library snapshot, Home recovery, source-aware cover warm-up and bounded readiness; CI gates pin both fork SHAs below.
+# Explicit integrated reader-reliability test build (29/12/2026): only after exact Moku/Tsunagu CI; this comment-only change deliberately triggers one gated Setup.
 
 on:
   # Build only when this installer workflow is deliberately changed on the

@@ -3043,3 +3043,9 @@ Esses sinais não devem ser misturados temporalmente com o Performance JSON de 2
 A lista leve de Biblioteca não carrega `sources` de propósito. O caminho anterior tratava a ausência desse campo como se pudesse continuar pela rota base, o que permitia resolver o idioma preferido da extensão em vez da origem salva. A correção busca primeiro o objeto persistido completo da obra pelo media ID, identifica a fonte exata e só então resolve metadados/capítulos. Dados ausentes ou múltiplos proprietários não resolvidos causam falha explícita; nenhuma preferência PT-BR/EN/ALL substitui a origem persistida.
 
 Testes Moku incluem metadados ausentes e ambiguidade/múltiplos owners ativos. Código SHA `db6f02335d573ef58133f9f364532f8369cb9a88`: Desktop Validation `52529394217` e Windows Rust Validation `52529394442` success. Manual Windows ainda pendente.
+
+## Consolidação final — reader + G3/F3 (29/12/2026)
+
+Moku reader changes and source scoping passed Desktop Validation `52529394217` and Windows Rust Validation `52529394442` on code SHA `db6f02335d573ef58133f9f364532f8369cb9a88`. Tsunagu source-row chapter query and detached-source integration passed backend tests, sandbox, and cross-compile in PR CI `52528577612` on code SHA `432afa17a2615903c6d4fafc904d14ff0e47a5ee` (validated on its documentation descendant `363c94e04c94870520bb68a70d4d5fd1a1335f0d`).
+
+G3/F3 was corrected after finding the library list query deliberately omits per-source metadata: detail now loads the persisted media record by ID before source resolution, selects the exact saved source, and refuses missing/ambiguous ownership. Added regressions. The current Tsunagu continuity-only SHA `deab19ddbe751fb73a870a9cbf0f66d8abfc0c93` has exact PR CI run `52530760818` queued/pending. The integrated installer workflow waits for exact current Moku and Tsunagu SHAs; no Setup is accepted before those gates pass. Windows manual validation remains pending.
