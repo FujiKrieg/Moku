@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isReaderTransitionCurrent, ReaderTransitionEpoch } from "#lib/components/media/manga/lib/readerTransitionGuard.ts";
+import { cancelReaderTurnState, isReaderTransitionCurrent, ReaderTransitionEpoch } from "#lib/components/media/manga/lib/readerTransitionGuard.ts";
 
 test("a transition may commit while its original chapter and page remain active", () => {
   assert.equal(isReaderTransitionCurrent("chapter-a", 7, "chapter-a", 7), true);
@@ -34,4 +34,10 @@ test("a newer reader transition owns completion after an older one is superseded
 
   assert.equal(epoch.isCurrent(oldTransition), false);
   assert.equal(epoch.isCurrent(currentTransition), true);
+});
+
+test("cancelling a timed chapter-boundary turn clears both turning and fade state", () => {
+  const state = { turning: true, boundaryFading: true };
+  cancelReaderTurnState(state);
+  assert.deepEqual(state, { turning: false, boundaryFading: false });
 });
