@@ -614,3 +614,15 @@ Sem alteração de Library list fields/performance, Popular, Pesquisa Global, sc
 - Quando a variante não é única/provável, o leitor mantém o inventário local pelo `mediaSourceId`, mas não usa a rota-base para sincronização remota. Refresh explícito reporta erro em vez de trocar idioma.
 - Regressões cobrem base EN com múltiplas variantes PT-BR, package ausente, package diferente e agregação ALL.
 - Este commit deve passar novamente por Moku Desktop/Rust e pelo Setup integrado; a execução anterior não valida esta correção nova.
+
+## G1/F1 — seleção exata preservada também em refresh/retry; CI fechado (29/12/2026)
+
+| Item | Estado | Evidência |
+|---|---|---|
+| Refresh/retry de variante | Implementado | Os handlers repassam `ChapterSourceRequest[]` da ficha; a execução de abertura mantém sua própria cópia para evitar cross-talk. |
+| PT-BR / EN / ALL | Preservado | PT-BR e EN ficam isolados; ALL inclui apenas as fontes reais selecionadas. |
+| Moku Desktop Validation | Success | Run `52534993995` no código SHA `63c0eb06ee0b9584e9c1d1b914116a6fa8817c1d`: diagnostics Svelte/TypeScript, translation checks, unit tests e build frontend. |
+| Moku Windows Rust Validation | Success | Run `52534994000` no mesmo SHA; testes Tauri/Rust Windows concluídos. |
+| Tsunagu CI | Success | Run `52533606128` no SHA `3508e317a0bb138e153e1a67bf6a2d22c0254472`: backend, Gradle sandbox e cross-compile. |
+| Setup integrado | Pendente | Documentação foi atualizada depois dos SHAs de código; o workflow precisa fixar as pontas atuais e aguardar CI exata nelas. |
+| Aceite manual | Pendente | Ainda requer teste Windows em leitor e ficha com fontes reais. |
