@@ -10,9 +10,10 @@
   import ExtensionIcon          from "#lib/components/extensions/ExtensionIcon.svelte";
   import type { Manga, Source } from "#lib/types/index.ts";
   import { toBrowseManga } from "#lib/components/browse/lib/searchFilter.ts";
-  import { countKeywordResults, orderKeywordResultGroups, orderKeywordSources, rankSearchResultsByTitle } from "#lib/components/browse/lib/keywordRanking.ts";
+  import { orderKeywordResultGroups, orderKeywordSources, rankSearchResultsByTitle } from "#lib/components/browse/lib/keywordRanking.ts";
+  import { reconcileShuffledOrder, shuffleItems } from "#lib/components/browse/lib/shuffle.ts";
   import { recordSearchHistory } from "#lib/core/searchHistory.ts";
-  import { readPopularViewSnapshot, savePopularViewSnapshot } from "#lib/components/browse/lib/searchTabSessions.ts";
+  import { readPopularViewSnapshot, savePopularViewSnapshot, clearPopularViewSnapshot } from "#lib/components/browse/lib/searchTabSessions.ts";
   import {
     readKeywordSearchSnapshot,
     saveKeywordSearchSnapshot,
@@ -20,13 +21,10 @@
     type KeywordSearchRow,
   } from "#lib/components/browse/lib/keywordSearchSession.ts";
   import { langBadge } from "#lib/core/lang.ts";
-  import { restoreScrollPositionWhenReady } from "#lib/core/scrollRestoration.ts";
-  import { reconcileShuffledOrder } from "#lib/components/browse/lib/shuffle.ts";
-  import { shufflePopularResultsBySource } from "#lib/components/browse/lib/popularPagination.ts";
   import { filterEnabledSources, setSourceEnabled } from "#lib/components/browse/lib/sourceParticipation.ts";
   import { t, tSplit } from "#lib/i18n/index.svelte.ts";
   import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/performance/performanceMetrics.ts";
-  import { KEYWORD_GROUP_RENDER_PAGE, KEYWORD_SEARCH_DEBOUNCE_MS, POPULAR_INITIAL_RENDER_COUNT, initialKeywordRenderCount, keywordCoverPriority, nextKeywordRenderCount, popularCoverPriority, renderPopularResults, runKeywordTasks } from "#lib/components/browse/lib/keywordSearchPolicy.ts";
+  import { KEYWORD_GROUP_RENDER_PAGE, KEYWORD_SEARCH_DEBOUNCE_MS, POPULAR_INITIAL_RENDER_COUNT, initialKeywordRenderCount, nextKeywordRenderCount, runKeywordTasks } from "#lib/components/browse/lib/keywordSearchPolicy.ts";
   import { horizontalRailScrollLeft, shouldShowKeywordSource, shouldStartHorizontalRailDrag, shouldShowPopularLoadingSkeleton, summarizeKeywordSourceStates, type HorizontalRailPointerState } from "#lib/components/browse/lib/searchRails.ts";
 
   interface Props {
@@ -35,18 +33,15 @@
     hasMultipleLangs:  boolean;
     loadingSources:    boolean;
     pendingPrefill:    string;
-    popularResults:    Manga[];
+    popularResults:    (Manga & { _priority: number })[];
     popularLoading:    boolean;
     popularExhausted:  boolean;
     onPopularLoadMore: () => void;
     sourceCache:       Map<string, unknown>;
     query:             string;
-    searchScope:       string;
     migrationMode:     boolean;
     migrationSourceTitle: string;
-    migrationSourceChapterCount: number;
     onCancelMigration: () => void;
-    migrationReturnLabel?: string;
     onQueryChange:     (q: string) => void;
     onPrefillConsumed: () => void;
     onSearchActivity:  (active: boolean) => void;
@@ -58,13 +53,12 @@
     allSources, availableLangs, hasMultipleLangs, loadingSources,
     pendingPrefill, popularResults, popularLoading, popularExhausted, onPopularLoadMore,
     sourceCache,
-    query, searchScope, migrationMode, migrationSourceTitle, migrationSourceChapterCount, onCancelMigration, migrationReturnLabel, onQueryChange,
+    query, migrationMode, migrationSourceTitle, onCancelMigration, onQueryChange,
     onPrefillConsumed, onSearchActivity, onPreview, onOpenDetail, onOpenSource,
   }: Props = $props();
 
-  const snapshotScope = untrack(() => searchScope);
-  const restoredPopularView = untrack(() => readPopularViewSnapshot());
-  const restoredKeywordSearch = untrack(() => readKeywordSearchSnapshot(query, snapshotScope));
+  const restoredPopularView = query.trim() ? null : readPopularViewSnapshot();
+  const restoredKeywordSearch = readKeywordSearchSnapshot(query);
   let restoringKeywordSearch = restoredKeywordSearch !== null;
 
   let kw_results:       SourceResult[] = $state(restoredKeywordSearch?.results ?? []);
@@ -172,19 +166,15 @@
   let kw_observer: IntersectionObserver | null = null;
 
   const RENDER_PAGE = 36;
-  const restoredKeywordRenderCounts = restoredKeywordSearch?.renderCounts
-    ? Object.fromEntries(restoredKeywordSearch.renderCounts)
-    : Object.fromEntries((restoredKeywordSearch?.results ?? []).map((row) => [
-        row.source.id,
-        initialKeywordRenderCount(restoredKeywordSearch?.renderCount),
-      ]));
-  let kw_renderCounts = $state<Record<string, number>>(restoredKeywordRenderCounts);
+  let kw_renderCount = $state(initialKeywordRenderCount(restoredKeywordSearch?.renderCount));
+  let kw_renderSentinel: HTMLDivElement | undefined = $state();
+  let kw_renderObserver: IntersectionObserver | null = null;
 
   let pop_renderCount = $state(restoredPopularView?.renderCount ?? POPULAR_INITIAL_RENDER_COUNT);
-  let pop_shuffled = $state(restoredPopularView?.shuffled ?? false);
-  let pop_shuffledIds = $state<string[]>(restoredPopularView?.shuffledIds ?? []);
   let pop_renderSentinel: HTMLDivElement | undefined = $state();
   let pop_renderObserver: IntersectionObserver | null = null;
+  let pop_isShuffled = $state(restoredPopularView?.shuffled ?? false);
+  let pop_shuffledIds = $state<string[]>(restoredPopularView?.shuffledIds ?? []);
   let pop_resultsEl: HTMLDivElement | undefined = $state();
   let pop_restoreScrollTop = $state<number | null>(restoredPopularView?.scrollTop ?? null);
 
@@ -300,13 +290,13 @@
   $effect(() => {
     const element = kw_resultsEl;
     const target = kw_restoreScrollTop;
-    void kw_renderedGroups.length;
-    if (target === null || target <= 0 || !element) return;
-    return restoreScrollPositionWhenReady(element, target, {
-      onSettled: () => {
-        if (kw_restoreScrollTop === target) kw_restoreScrollTop = null;
-      },
+    if (target === null || target <= 0 || loadingSources || kw_anyLoading || !element) return;
+    const frame = requestAnimationFrame(() => {
+      if (kw_resultsEl !== element || kw_restoreScrollTop !== target) return;
+      element.scrollTop = target;
+      kw_restoreScrollTop = null;
     });
+    return () => cancelAnimationFrame(frame);
   });
 
   function kwHandleInput(value: string) {
@@ -420,7 +410,7 @@
     };
 
     kw_results = visible.map((src) => ({ source: src, mangas: [], loading: true, error: null, page: 1, hasMore: false }));
-    kw_renderCounts = {};
+    kw_renderCount = KEYWORD_GROUP_RENDER_PAGE;
     const idxOf = new Map(visible.map((src, i) => [src.id, i]));
 
     await runKeywordTasks(visible, async (src) => {
@@ -478,36 +468,33 @@
     const trimmed = kw_localQuery.trim();
     if (!trimmed) return;
     kw_loadingMore = true;
-    try {
-      await runKeywordTasks(targets, async ({ r, i }) => {
-        const next = r.page + 1;
-        try {
-          const result = await tsunagu.search(r.source.id, trimmed, next, undefined, ctrl.signal);
-          if (ctrl.signal.aborted) return;
-          const mangas = result.results
-            .map((x) => toBrowseManga(x, r.source.id, r.source.id, r.source.contentType));
-          const seen = new Set(kw_results[i].mangas.map((item) => item.id));
-          const appended = mangas.filter((item) => {
-            if (seen.has(item.id)) return false;
-            seen.add(item.id);
-            return true;
-          });
-          kw_results[i] = {
-            ...kw_results[i],
-            mangas: rankSearchResultsByTitle([...kw_results[i].mangas, ...appended], trimmed),
-            page: next,
-            hasMore: !!result.hasNextPage,
-            error: null,
-          };
-        } catch (error: any) {
-          if (ctrl.signal.aborted || error?.name === "AbortError") return;
-          const info = sourceErrorInfo(error);
-          kw_results[i] = { ...kw_results[i], error: info?.label ?? error?.message ?? t("common.error") };
-        }
-      }, ctrl.signal);
-    } finally {
-      kw_loadingMore = false;
-    }
+    await Promise.allSettled(targets.map(async ({ r, i }) => {
+      const next = r.page + 1;
+      try {
+        const result = await tsunagu.search(r.source.id, trimmed, next, undefined, ctrl.signal);
+        if (ctrl.signal.aborted) return;
+        const mangas = result.results
+          .map((x) => toBrowseManga(x, r.source.id, r.source.id, r.source.contentType));
+        const seen = new Set(kw_results[i].mangas.map((item) => item.id));
+        const appended = mangas.filter((item) => {
+          if (seen.has(item.id)) return false;
+          seen.add(item.id);
+          return true;
+        });
+        kw_results[i] = {
+          ...kw_results[i],
+          mangas: rankSearchResultsByTitle([...kw_results[i].mangas, ...appended], trimmed),
+          page: next,
+          hasMore: !!result.hasNextPage,
+          error: null,
+        };
+      } catch (error: any) {
+        if (ctrl.signal.aborted || error?.name === "AbortError") return;
+        const info = sourceErrorInfo(error);
+        kw_results[i] = { ...kw_results[i], error: info?.label ?? error?.message ?? t("common.error") };
+      }
+    }));
+    kw_loadingMore = false;
   }
 
   function kwToggleLang(lang: string) {
@@ -556,48 +543,55 @@
   const kw_searchingParts = $derived(tSplit("browse.keyword.searchingSources", "count", { count: kw_visibleCount }));
 
   // Keep each extension's matches separate. Duplicate titles across sources are valid discoveries.
-  const kw_resultCount = $derived(countKeywordResults(kw_results));
-  function kwRenderCount(sourceId: string): number {
-    return initialKeywordRenderCount(kw_renderCounts[sourceId] ?? KEYWORD_GROUP_RENDER_PAGE);
-  }
+  const kw_flatResults = $derived(kw_results.flatMap((row) => row.mangas));
+  const kw_hasUnrenderedResults = $derived(kw_results.some((row) => row.mangas.length > kw_renderCount));
   const kw_renderedGroups = $derived.by(() => {
-    const groups = orderKeywordResultGroups(kw_results);
-    let coverIndex = 0;
-    return groups
-      .map((row) => ({
-        ...row,
-        rendered: row.mangas.slice(0, kwRenderCount(row.source.id)).map((m) => ({
-          ...m,
-          _priority: keywordCoverPriority(coverIndex++),
-        })),
-      }))
-      .filter((row) => shouldShowKeywordSource(kw_showOnlyResults, row.mangas.length, row.loading, row.error));
-  });
-  // Keep the chosen shuffle order across route changes and append newly loaded items without moving existing cards.
-  $effect(() => {
-    if (!pop_shuffled || popularResults.length === 0) return;
-    const next = reconcileShuffledOrder(pop_shuffledIds, popularResults.map((manga) => manga.id));
-    if (next.length !== pop_shuffledIds.length || next.some((id, index) => id !== pop_shuffledIds[index])) {
-      pop_shuffledIds = next;
-    }
+    const groups = orderKeywordResultGroups(kw_results.map((row) => ({
+      ...row,
+      rendered: row.mangas.slice(0, kw_renderCount).map((m, index) => ({
+        ...m,
+        _priority: index < 12 ? 12 - index : 0,
+      })),
+    })));
+    return groups.filter((row) => shouldShowKeywordSource(kw_showOnlyResults, row.mangas.length, row.loading, row.error));
   });
   const pop_orderedResults = $derived.by(() => {
-    if (!pop_shuffled) return popularResults;
+    if (!pop_isShuffled) return popularResults;
     const byId = new Map(popularResults.map((manga) => [manga.id, manga]));
-    return pop_shuffledIds.map((id) => byId.get(id)).filter((manga): manga is Manga => !!manga);
+    const ordered = pop_shuffledIds
+      .map((id) => byId.get(id))
+      .filter((manga): manga is (typeof popularResults)[number] => !!manga);
+    const existing = new Set(pop_shuffledIds);
+    for (const manga of popularResults) {
+      if (!existing.has(manga.id)) ordered.push(manga);
+    }
+    return ordered;
   });
-  const pop_renderedResults = $derived(renderPopularResults(pop_orderedResults, pop_renderCount));
 
-  function popShuffle() {
-    pop_shuffled = true;
-    pop_shuffledIds = shufflePopularResultsBySource(
-      popularResults,
-      (manga) => manga.extensionId ?? manga.sourceId ?? manga.source?.id ?? "__unknown__",
-    ).map((manga) => manga.id);
-    pop_renderCount = Math.max(POPULAR_INITIAL_RENDER_COUNT, Math.min(pop_renderCount, popularResults.length));
-    pop_restoreScrollTop = null;
-    if (pop_resultsEl) pop_resultsEl.scrollTop = 0;
+  $effect(() => {
+    const incomingIds = popularResults.map((manga) => manga.id);
+    untrack(() => {
+      if (incomingIds.length === 0) {
+        pop_isShuffled = false;
+        pop_shuffledIds = [];
+        return;
+      }
+      if (!pop_isShuffled) {
+        pop_shuffledIds = incomingIds;
+        return;
+      }
+      pop_shuffledIds = reconcileShuffledOrder(pop_shuffledIds, incomingIds);
+    });
+  });
+
+  function shufflePopular() {
+    const current = pop_orderedResults;
+    if (current.length < 2) return;
+    pop_shuffledIds = shuffleItems(current.map((manga) => manga.id));
+    pop_isShuffled = true;
   }
+
+  const pop_renderedResults = $derived(pop_orderedResults.slice(0, pop_renderCount));
 
   $effect(() => {
     kw_observer?.disconnect();
@@ -614,59 +608,30 @@
     return () => kw_observer?.disconnect();
   });
 
-  function observeKeywordGroup(node: HTMLElement, initial: {
-    sourceId: string;
-    renderCount: number;
-    availableCount: number;
-  }) {
-    let current = initial;
-    let observer: IntersectionObserver | null = null;
-
-    const observe = () => {
-      observer?.disconnect();
-      if (typeof IntersectionObserver === "undefined") return;
-      const root = node.parentElement;
-      observer = new IntersectionObserver((entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        observer?.disconnect();
-        observer = null;
-
-        const currentCount = kwRenderCount(current.sourceId);
-        const nextCount = nextKeywordRenderCount(currentCount, current.availableCount);
-        if (nextCount > currentCount) {
-          kw_renderCounts = { ...kw_renderCounts, [current.sourceId]: nextCount };
-        }
-      }, { root, rootMargin: "0px 240px 0px 0px" });
-      observer.observe(node);
-    };
-
-    observe();
-    return {
-      update(next: typeof initial) {
-        const changed = next.sourceId !== current.sourceId ||
-          next.renderCount !== current.renderCount ||
-          next.availableCount !== current.availableCount;
-        current = next;
-        if (changed) observe();
-      },
-      destroy() {
-        observer?.disconnect();
-        observer = null;
-      },
-    };
-  }
+  $effect(() => {
+    kw_renderObserver?.disconnect();
+    if (!kw_renderSentinel) return;
+    kw_renderObserver = new IntersectionObserver((entries) => {
+      if (!entries[0]?.isIntersecting) return;
+      const maxPerSource = Math.max(0, ...kw_results.map((row) => row.mangas.length));
+      const nextCount = nextKeywordRenderCount(kw_renderCount, maxPerSource);
+      if (nextCount > kw_renderCount) kw_renderCount = nextCount;
+    }, { rootMargin: "1600px" });
+    kw_renderObserver.observe(kw_renderSentinel);
+    return () => kw_renderObserver?.disconnect();
+  });
 
   $effect(() => {
     const element = pop_resultsEl;
     const target = pop_restoreScrollTop;
     void popularResults.length;
-    void pop_renderCount;
-    if (target === null || !element) return;
-    return restoreScrollPositionWhenReady(element, target, {
-      onSettled: () => {
-        if (pop_restoreScrollTop === target) pop_restoreScrollTop = null;
-      },
+    if (target === null || !element || popularLoading) return;
+    const frame = requestAnimationFrame(() => {
+      if (pop_resultsEl !== element || pop_restoreScrollTop !== target) return;
+      element.scrollTop = Math.min(target, Math.max(0, element.scrollHeight - element.clientHeight));
+      pop_restoreScrollTop = null;
     });
+    return () => cancelAnimationFrame(frame);
   });
 
   $effect(() => {
@@ -674,8 +639,8 @@
     if (!pop_renderSentinel) return;
     pop_renderObserver = new IntersectionObserver((entries) => {
       if (!entries[0]?.isIntersecting) return;
-      if (pop_renderCount < pop_orderedResults.length) {
-        pop_renderCount = Math.min(pop_renderCount + RENDER_PAGE, pop_orderedResults.length);
+      if (pop_renderCount < popularResults.length) {
+        pop_renderCount = Math.min(pop_renderCount + RENDER_PAGE, popularResults.length);
       }
     }, { rootMargin: "1600px" });
     pop_renderObserver.observe(pop_renderSentinel);
@@ -698,21 +663,25 @@
         results: kw_results,
         showAdvanced: kw_showAdvanced,
         selectedLangs: [...kw_selectedLangs],
-        renderCount: Math.max(KEYWORD_GROUP_RENDER_PAGE, ...Object.values(kw_renderCounts)),
-        renderCounts: kw_results.map((row) => [row.source.id, kwRenderCount(row.source.id)] as [string, number]),
+        renderCount: kw_renderCount,
         scrollTop: kw_resultsEl?.scrollTop ?? 0,
-      }, snapshotScope);
+      });
     } else {
-      clearKeywordSearchSnapshot(snapshotScope);
+      clearKeywordSearchSnapshot();
     }
-    savePopularViewSnapshot({
-      renderCount: pop_renderCount,
-      shuffled: pop_shuffled,
-      shuffledIds: pop_shuffledIds,
-      scrollTop: pop_resultsEl?.scrollTop ?? pop_restoreScrollTop ?? 0,
-    });
+    if (!kw_localQuery.trim() && !query.trim()) {
+      savePopularViewSnapshot({
+        renderCount: pop_renderCount,
+        shuffled: pop_isShuffled,
+        shuffledIds: pop_shuffledIds,
+        scrollTop: pop_resultsEl?.scrollTop ?? pop_restoreScrollTop ?? 0,
+      });
+    } else {
+      clearPopularViewSnapshot();
+    }
     kw_abortCtrl?.abort();
     kw_observer?.disconnect();
+    kw_renderObserver?.disconnect();
     pop_renderObserver?.disconnect();
     if (kw_debounceTimer) clearTimeout(kw_debounceTimer);
   });
@@ -755,9 +724,9 @@
     <div class="migration-search-banner" role="status">
       <div class="migration-search-copy">
         <strong>{t("shared.migrate.searchingForMigration", { title: migrationSourceTitle })}</strong>
-        <span>{t("shared.migrate.globalSearchLanguages", { languages: availableLangs.map(langBadge).join(" · ") })}{migrationSourceChapterCount > 0 ? ` · ${t("shared.migrate.currentSourceChapters", { count: migrationSourceChapterCount })}` : ""}</span>
+        <span>{t("shared.migrate.globalSearchLanguages", { languages: availableLangs.map(langBadge).join(" · ") })}</span>
       </div>
-      <button type="button" onclick={onCancelMigration}>{migrationReturnLabel ?? t("shared.migrate.cancelMigration")}</button>
+      <button type="button" onclick={onCancelMigration}>{t("shared.migrate.cancelMigration")}</button>
     </div>
   {/if}
 
@@ -851,12 +820,17 @@
   {:else if popularResults.length > 0}
     <div class="searchHeader">
       <span class="searchLabel">{t("browse.keyword.popular")}</span>
-      <button class="popularShuffleButton" type="button" title={t("browse.keyword.shuffle")} aria-label={t("browse.keyword.shuffle")} onclick={popShuffle}>
-        <svg width="13" height="13" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
-          <path d="M220,48H168a8,8,0,0,0-6.4,3.2l-42.8,57.07L76.8,54.4A8,8,0,0,0,70.4,51.2H36a8,8,0,0,0,0,16H66.4l42.67,56.8L66.4,180.8H36a8,8,0,0,0,0,16H70.4a8,8,0,0,0,6.4-3.2l42.67-56.8,42.67,56.8a8,8,0,0,0,6.4,3.2H220a8,8,0,0,0,0-16H172l-42.67-56.8L172,67.2h48a8,8,0,0,0,0-16ZM196,36a8,8,0,0,1,8-8h32a8,8,0,0,1,8,8V68a8,8,0,0,1-16,0V55.31L210.66,72.66a8,8,0,0,1-11.32-11.32L216,44H204A8,8,0,0,1,196,36Z"/>
-        </svg>
-        {t("browse.keyword.shuffle")}
-      </button>
+      {#if popularResults.length > 1}
+        <button class="popularShuffleButton" type="button" title={t("browse.keyword.shuffle")} aria-label={t("browse.keyword.shuffle")} onclick={shufflePopular}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m18 14 4 4-4 4" />
+            <path d="m18 2 4 4-4 4" />
+            <path d="M2 18h2.5c3.5 0 5.5-12 9-12H22" />
+            <path d="M2 6h2.5c3.5 0 5.5 12 9 12H22" />
+          </svg>
+          <span>{t("browse.keyword.shuffle")}</span>
+        </button>
+      {/if}
     </div>
     <div class="searchGrid" bind:this={pop_resultsEl}>
       {#each pop_renderedResults as m (`${m.extensionId}-${m.sourceEntryId}`)}
@@ -906,7 +880,7 @@
   </div>
 {:else if kw_results.length > 0}
   <div class="searchHeader">
-    <span class="searchLabel">{t("browse.keyword.resultsFor", { count: kw_resultCount, query: kw_localQuery.trim() })}</span>
+    <span class="searchLabel">{t("browse.keyword.resultsFor", { count: kw_flatResults.length, query: kw_localQuery.trim() })}</span>
     <button
       class="sourceVisibilityToggle"
       type="button"
@@ -979,17 +953,6 @@
                   </div>
                 </button>
               {/each}
-              {#if group.mangas.length > kwRenderCount(group.source.id)}
-                <div
-                  class="sourceRailSentinel"
-                  aria-hidden="true"
-                  use:observeKeywordGroup={{
-                    sourceId: group.source.id,
-                    renderCount: kwRenderCount(group.source.id),
-                    availableCount: group.mangas.length,
-                  }}
-                ></div>
-              {/if}
             </div>
           {/if}
           {#if group.error}
@@ -1008,6 +971,9 @@
         <div class="searchGridLoading">
           {#each Array(6) as _, i (i)}<div class="skCard"><div class="skeleton skCover"></div></div>{/each}
         </div>
+      {/if}
+      {#if kw_hasUnrenderedResults}
+        <div bind:this={kw_renderSentinel} class="kw-sentinel" aria-hidden="true"></div>
       {/if}
       <div bind:this={kw_sentinel} class="kw-sentinel" aria-hidden="true"></div>
     </div>
@@ -1040,7 +1006,6 @@
 
 <style>
   .kw-sentinel   { grid-column: 1 / -1; height: 1px; }
-  .sourceRailSentinel { flex: 0 0 1px; width: 1px; min-width: 1px; height: 1px; align-self: center; pointer-events: none; }
   .keywordBar    { padding: var(--sp-3) var(--sp-4) var(--sp-2); flex-shrink: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
   .migration-search-banner { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: 8px 10px; border: 1px solid var(--accent-dim); border-radius: var(--radius-md); background: var(--accent-muted); }
   .migration-search-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
