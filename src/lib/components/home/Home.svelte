@@ -113,7 +113,16 @@
       const all = buildChapterList(seriesState.chaptersFor(mangaId), { ...scanlatorPrefs(seriesState.prefsFor(mangaId)), sortMode: 'source', sortDir: 'asc' })
       heroAllChapters = all
       const session = heroEntry ? { chapterId: heroEntry.endChapterId, pageNumber: heroEntry.endPage } : null
-      heroResume = pickResume(all, seriesState.resumeFor(mangaId) ?? session)
+      const savedResume = seriesState.resumeFor(mangaId) ?? session
+      if (savedResume && !all.some(chapter => chapter.id === savedResume.chapterId)) {
+        // This inventory belongs to a different source variant. Do not present
+        // its chapters as "Up Next" for a resume point owned by another source.
+        heroResume = null
+        heroAllChapters = []
+        heroChapters = []
+        return
+      }
+      heroResume = pickResume(all, savedResume)
       const startIdx = heroResume ? Math.max(0, all.indexOf(heroResume.chapter)) : 0
       heroChapters = all.slice(startIdx, startIdx + 5)
     } catch {
