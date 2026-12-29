@@ -347,14 +347,14 @@ test("a source whose extension was removed remains eligible for local chapter re
 
 
 test("reader header uses the exact chapter MediaSource even when another variant is active", () => {
- const pt = source({ id: "pt-row", sourceId: "35546023386335815", externalId: "berserk", extensionLang: "pt-br", active: false });
- const en = source({ id: "en-row", sourceId: "1448906013733277368", externalId: "berserk", extensionLang: "en", active: true });
+ const pt = source({ id: "pt-row", extensionId: "103", sourceId: "35546023386335815", externalId: "berserk", extensionLang: "pt-br", active: false });
+ const en = source({ id: "en-row", extensionId: "103", sourceId: "1448906013733277368", externalId: "berserk", extensionLang: "en", active: true });
  assert.equal(selectReaderMediaSource({ sourceId: "pt-row" }, [en, pt], [])?.id, "pt-row");
 });
 
 test("legacy chapter without sourceId uses its one source-scoped PT-BR request", () => {
- const pt = source({ id: "pt-row", sourceId: "35546023386335815", externalId: "berserk", extensionLang: "pt-br", active: false });
- const en = source({ id: "en-row", sourceId: "1448906013733277368", externalId: "berserk", extensionLang: "en", active: true });
+ const pt = source({ id: "pt-row", extensionId: "103", sourceId: "35546023386335815", externalId: "berserk", extensionLang: "pt-br", active: false });
+ const en = source({ id: "en-row", extensionId: "103", sourceId: "1448906013733277368", externalId: "berserk", extensionLang: "en", active: true });
  const request = {
   mediaSourceId: "pt-row",
   extensionId: "103@35546023386335815",
@@ -367,8 +367,8 @@ test("legacy chapter without sourceId uses its one source-scoped PT-BR request",
 });
 
 test("reader does not guess the active language when source identity is ambiguous", () => {
- const pt = source({ id: "pt-row", sourceId: "35546023386335815", externalId: "berserk", extensionLang: "pt-br", active: false });
- const en = source({ id: "en-row", sourceId: "1448906013733277368", externalId: "berserk", extensionLang: "en", active: true });
+ const pt = source({ id: "pt-row", extensionId: "103", sourceId: "35546023386335815", externalId: "berserk", extensionLang: "pt-br", active: false });
+ const en = source({ id: "en-row", extensionId: "103", sourceId: "1448906013733277368", externalId: "berserk", extensionLang: "en", active: true });
  const requests = [
   { mediaSourceId: "pt-row", extensionId: "103@35546023386335815", externalId: "berserk", language: "pt-br", chaptersSyncedAt: null, available: true },
   { mediaSourceId: "en-row", extensionId: "103@1448906013733277368", externalId: "berserk", language: "en", chaptersSyncedAt: null, available: true },
