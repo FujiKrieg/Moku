@@ -1,5 +1,5 @@
 name: Windows Test Installer
-# Reader reliability candidate: source-scoped refresh/retry/resume, strict saved-source routing, Long Strip anchor coordination and stale page-transition guards; build one integrated Setup only after exact CI on both forks.
+# Reader reliability candidate: source-scoped refresh/retry/resume, strict saved-source routing, coalesced Long Strip anchors, superseded-seek cancellation and stale page-transition guards. Build one integrated Setup only after exact CI on both forks.
 
 on:
   # Build only when this installer workflow is deliberately changed on the
