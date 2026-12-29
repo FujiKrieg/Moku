@@ -49,3 +49,10 @@ A regra está agora registrada como obrigatória no `PROJECT_CONTEXT.md` compart
 Nenhum banco real, backup, dados do usuário ou dados originais do Suwayomi foi alterado. Nenhum commit foi feito em `main` ou upstream. Não houve reset destrutivo, force-push ou merge das branches de trabalho.
 
 **Próxima sequência:** concluir revisão estática de compatibilidade, obter validação automatizada dos dois SHAs de recuperação, corrigir regressões encontradas, então gerar um Setup Windows isolado e validar Home, extensões e leitor no perfil Moku Test.
+
+
+## CI e build Windows — atualização de 29/12/2026
+
+Moku Desktop Validation run 52630542729 passed on code commit 5218f5f4c1a2ee5be62b93e161f261e296df46af: Svelte/TypeScript, i18n, 463 unit tests (0 failures), production frontend build. A subsequent workflow-only commit 331545697e30990f29310bd37bfc50e771b101b3 configures the Windows Test Installer workflow to build both recovery branches; Moku Desktop Validation run 52630873111 was in progress at the last check. Windows Test Installer run 52630873403 checked out both recovery branches, compiled the Tsunagu Go backend successfully, and was still building the sandbox JAR; no installer artifact has yet been verified.
+
+A Home continua derivada visualmente da #28, mas ainda requer inspeção manual no Windows. Não declarar aceite visual apenas por testes automatizados.
