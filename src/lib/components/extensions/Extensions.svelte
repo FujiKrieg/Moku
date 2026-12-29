@@ -371,11 +371,12 @@
     repoError = null; newRepoUrl = "";
     savingRepos = true;
     try {
-      const repo = await tsunagu.addRepository(url);
+      // AddRepository already fetches and applies the initial index in Tsunagu.
+      // A second SyncRepository here would download the same index again.
+      await tsunagu.addRepository(url);
       await loadRepos();
       addToast({ kind: "success", title: t("extensions.toast.repoAdded"), body: url });
       try {
-        await tsunagu.syncRepository(repo.id);
         await load(true);
         panel = null;
         filter = "available";
