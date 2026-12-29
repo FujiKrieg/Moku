@@ -3079,3 +3079,14 @@ G4 considera extensionRemovedAt como source indisponível e preserva leitura por
 No leitor, cancelamento por seek limpa turning e boundaryFading para que um fade interrompido não deixe o leitor esmaecido.
 
 Moku código SHA a9fde5889210b186279dd56a206ec36b8db5012d: Desktop 52540849156 e Windows Rust 52540849173 success. Tsunagu HEAD 6d83d6b1c30607ceb390db14e76b296fea3b2e07: PR CI 52539659427 success. Setup integrado único e aceite manual Windows continuam pendentes.
+
+
+## Atualização do plano — corrida de restauração do Long Strip (29/12/2026)
+
+**Causa confirmada no código:** a captura/restauração da âncora de layout não distinguia reflow assíncrono de uma posição que o usuário já tinha assumido manualmente; além disso, um seek que aguardava DOM tick e o timer de resume/hold externo podiam concluir depois de uma escolha mais recente.
+
+**Correção implementada:** invalidar RAF/âncora e epoch de seek em manual takeover; suprimir novas capturas enquanto manual scroll/drag/auto-scroll pause está ativo; invalidar hold de PageView depois de awaits superados; cancelar timer de resume na troca de capítulo/controle manual. A retomada sem offset segue sendo alinhamento único, e o hold temporário só é aplicado a offset não-zero já persistido. Cache, lazy loading, prefetch, retries, cancelamento de fetch e ordem de páginas foram preservados.
+
+**Prova automatizada:** novos testes de invalidation/cancellation estão na suíte do Moku. Desktop Validation run 52564116209 e Windows Rust run 52564116368 passaram no SHA do workflow 8f9d3407ace52fa1f8876bb2cda80ae27b9eb4c1; código funcional f4a5acc087ea0e8721eb016cbd28afe82ec66124 passou runs 52563825565/52563823631. Tsunagu PR CI 52541686335 passou em cae1e0ca4f2d5d488892571e201fe3ca642ce997.
+
+**Ainda pendente:** aceite visual manual no Windows/WebView, incluindo Long Strip com decodes tardios, wheel/drag, dois seeks rápidos, troca de capítulo, resume com/sem offset; Single/Double e seleção first/middle/last; abrir/retomar por Home/Recentes com fonte PT-BR/EN/ALL e fonte detached. O Workflow integrado #187 (52564116409) ainda estava na compilação Tauri no último checkpoint; não tratar como Setup pronto.
