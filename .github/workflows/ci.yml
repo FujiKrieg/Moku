@@ -2,7 +2,7 @@ name: Moku Desktop Validation
 
 on:
   push:
-    branches: [work/windows-desktop]
+    branches: [work/windows-desktop, recovery/approved-28-port-extensions-reader-20261229]
   pull_request:
     branches: [work/windows-desktop]
   workflow_dispatch:
