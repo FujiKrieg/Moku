@@ -5,6 +5,8 @@ export interface Chapter {
   /** Original source number; unlike chapterNumber, this is never inferred from the title. */
   sourceChapterNumber?: number | null
   sourceOrder:   number
+  sourceId?: string | null
+  sourceLanguage?: string | null
   read:          boolean
   downloaded:    boolean
   bookmarked:    boolean

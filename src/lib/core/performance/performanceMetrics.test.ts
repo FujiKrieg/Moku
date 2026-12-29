@@ -13,6 +13,8 @@ import {
   graphQLRequestOperationName,
   graphQLFailureCategory,
   recordGraphQLRequest,
+  recordReaderSeekDiagnostic,
+  recordReaderChapterSelectionDiagnostic,
   recordPerformanceSample,
   startGraphQLRequest,
   startPerformanceSpan,
@@ -399,4 +401,45 @@ test("prefers the most informative sanitized path across GraphQL errors", () => 
     graphQLFailureCategory(multiplePaths),
     "REQUEST_ERROR_PATH_media_sources_chapters",
   );
+});
+
+test("records numeric reader interaction diagnostics without chapter IDs or names", () => {
+  clearPerformanceMetrics();
+  recordReaderSeekDiagnostic({
+    style: "double",
+    input: "pointer",
+    pointerType: "mouse",
+    rtl: false,
+    offset: true,
+    startSlot: 4,
+    releaseSlot: 9,
+    hoveredSlot: 8,
+    selectedSlot: 7,
+    targetPage: 13,
+    targetFlatIndex: null,
+    pageBefore: 1,
+    pageAfter: 13,
+    pageCount: 36,
+    spreadCount: 18,
+    loading: false,
+    contextValid: true,
+    outcome: "applied",
+  });
+  recordReaderChapterSelectionDiagnostic({
+    visibleIndex: 20,
+    listIndex: 15,
+    currentIndex: 3,
+    chapterCount: 33,
+    chapterNumber: 10,
+    sourceOrder: 5,
+  });
+
+  const report = JSON.parse(buildPerformanceMetricsReport(getPerformanceMetricsSnapshot()));
+  assert.equal(report.readerInteractions.length, 2);
+  assert.equal(report.readerInteractions[0].kind, "seek");
+  assert.equal(report.readerInteractions[0].targetPage, 13);
+  assert.equal(report.readerInteractions[1].kind, "chapter_selection");
+  assert.equal(report.readerInteractions[1].visibleIndex, 20);
+  assert.equal("chapterId" in report.readerInteractions[0], false);
+  assert.equal("chapterName" in report.readerInteractions[1], false);
 });

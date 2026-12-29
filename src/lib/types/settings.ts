@@ -8,7 +8,7 @@ export const ZOOM_STEP = 0.05
 export const ZOOM_MIN = 0.1
 export const ZOOM_MAX = 3.0
 export type PageTransition = 'none' | 'fade' | 'slide' | 'flip'
-export type FitMode = 'width' | 'height' | 'screen' | 'original'
+export type FitMode = 'width' | 'height' | 'screen' | 'original' | 'fill'
 export type ReadingDirection = 'ltr' | 'rtl'
 export type TapZoneLayout = 'default' | 'kindle' | 'disabled'
 export type ChapterSortDir = 'desc' | 'asc'
@@ -134,6 +134,8 @@ export interface ReaderSettings {
 	pageGap: boolean
 	optimizeContrast: boolean
 	offsetDoubleSpreads: boolean
+	fitWithinWindow?: boolean
+	normalizePageSize?: boolean
 	barPosition?: 'top' | 'left' | 'right'
 }
 
@@ -176,6 +178,8 @@ export interface Settings {
 	pageGap: boolean
 	optimizeContrast: boolean
 	offsetDoubleSpreads: boolean
+	fitWithinWindow?: boolean
+	normalizePageSize?: boolean
 	preloadPages: number
 	autoMarkRead: boolean
 	autoNextChapter: boolean
@@ -292,6 +296,8 @@ export const DEFAULT_SETTINGS: Settings = {
 	pageGap: true,
 	optimizeContrast: false,
 	offsetDoubleSpreads: false,
+	fitWithinWindow: false,
+	normalizePageSize: false,
 	preloadPages: 3,
 	autoMarkRead: true,
 	autoNextChapter: true,
