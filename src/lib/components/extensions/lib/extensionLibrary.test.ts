@@ -119,6 +119,7 @@ test("ambiguous attached variants do not fall back to the preferred English row"
   const en = source({
     id: "source-en",
     sourceId: "1448906013733277368",
+    extensionId: "103",
     extensionLang: "en",
     active: false,
     available: true,
