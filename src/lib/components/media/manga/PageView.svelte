@@ -7,7 +7,8 @@
   import { createPinchTracker } from "#lib/components/media/manga/lib/pinchZoom.ts";
   import type { PinchTracker }  from "#lib/components/media/manga/lib/pinchZoom.ts";
   import { clampInspectPan, createPageGestures, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
-  import { READ_LINE_PCT, holdPosition } from "#lib/components/media/manga/lib/scrollHandler.ts";
+  import { READ_LINE_PCT, alignElementToReadLine, holdPosition } from "#lib/components/media/manga/lib/scrollHandler.ts";
+  import { isReaderTransitionCurrent, ReaderTransitionEpoch } from "#lib/components/media/manga/lib/readerTransitionGuard.ts";
   import { pageMenuTrigger }    from "#lib/components/media/manga/lib/pageMenuTrigger.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
   import { tick, untrack }      from "svelte";
@@ -49,6 +50,7 @@
     fitMode:          FitMode;
     zoom:             number;
     pageGap:          boolean;
+    normalizePageSize: boolean;
     offsetDoubleSpreads: boolean;
     loading:          boolean;
     error:            string | null;
@@ -105,7 +107,7 @@
   const {
     style, imgCls, effectiveWidth, effectiveHeight, fitMode, zoom, pageGap, offsetDoubleSpreads, loading, error, pageReady,
     pageGroups, currentGroup, turning, turnDir, transition, rtl,
-    tapToToggleBar, pinchZoomEnabled, useBlob, barPosition,
+    tapToToggleBar, pinchZoomEnabled, useBlob, barPosition, normalizePageSize,
     onGetZoom, onSetZoom, resolveUrl, onTap, onWheel, onToggleUi, onSwipe, bindContainer,
     onPageChange, onChapterChange, onCenterIdxChange, onMarkRead, onAppend, onCrossBoundary, onRetry, onPageMenu,
   }: Props = $props();
@@ -113,28 +115,40 @@
   let stripChunks = $state<StripChapter[]>([]);
 
   export function loadStrip(chapterId: string, chapterName: string, urls: string[], resumeTo = 0, offset = 0) {
+    // A chapter replacement supersedes delayed restores and hold callbacks.
+    cancelStripRestore();
     stripChunks = [{ chapterId, chapterName, urls }];
-    stopHold?.();
     if (resumeTo <= 1 && offset <= 0) return;
     const idx = Math.max(0, resumeTo - 1);
-    setTimeout(async () => {
-      await scrollToFlatIndex(idx);
-      if (offset > 0 && containerEl) stopHold = holdPosition(containerEl, () => alignStrip(idx, offset));
+    stripRestoreTimer = setTimeout(() => {
+      stripRestoreTimer = null;
+      void scrollToFlatIndex(idx, offset > 0 ? offset : 0.5, offset > 0);
     }, 0);
   }
 
   let stopHold: (() => void) | null = null;
-  $effect(() => () => stopHold?.());
+  const stripHoldEpoch = new ReaderTransitionEpoch();
+  let stripRestoreTimer: ReturnType<typeof setTimeout> | null = null;
+
+  function cancelStripRestore() {
+    stripHoldEpoch.invalidate();
+    if (stripRestoreTimer) clearTimeout(stripRestoreTimer);
+    stripRestoreTimer = null;
+    stopHold?.();
+    stopHold = null;
+    stripRef?.cancelPendingStripSeek();
+  }
+
+  $effect(() => () => cancelStripRestore());
 
   function readLineY(el: HTMLElement): number {
     return el.getBoundingClientRect().top + el.clientHeight * READ_LINE_PCT;
   }
 
   function alignStrip(idx: number, offset: number) {
-    const slot = containerEl?.getElementsByClassName("strip-slot")[idx];
+    const slot = containerEl?.getElementsByClassName("strip-slot")[idx] as HTMLElement | undefined;
     if (!containerEl || !slot) return;
-    const r = slot.getBoundingClientRect();
-    containerEl.scrollTop += r.top + offset * r.height - readLineY(containerEl);
+    alignElementToReadLine(containerEl, slot, offset);
   }
 
   // How far into the current page the reader is, from 0 at its top to 1 at its bottom.
@@ -481,7 +495,7 @@
       };
       await tick();
       await runSpreadPeelAnim(corner, box.w, box.h, fold);
-      if (readerState.activeChapter?.id !== chapterId) return false;
+      if (!isReaderTransitionCurrent(chapterId, from, readerState.activeChapter?.id, readerState.pageNumber)) return false;
 
       currentGroupSrcs = toVis.map(pg => {
         if (toLay.left === pg) return toLeft;
@@ -589,7 +603,7 @@
       };
       await tick();
       await runSpreadPeelAnim(corner, box.w, box.h, fold);
-      if (readerState.activeChapter?.id !== chapterId) return false;
+      if (!isReaderTransitionCurrent(chapterId, from, readerState.activeChapter?.id, readerState.pageNumber)) return false;
 
       spreadFlip = null;
       onCrossBoundary(dir, toFile[0]);
@@ -611,7 +625,24 @@
     if (readerState.turning) return false;
     if (zoom > 1) return false;
     if (!pageReady) return false;
-    if (style === "double") return (await playSpreadFlip(dir)) || playBoundaryFlip(dir);
+    if (style === "double") {
+      const chapterId = readerState.activeChapter?.id;
+      const fromPage = readerState.pageNumber;
+      const spreadFlipped = await playSpreadFlip(dir);
+      if (spreadFlipped) return true;
+
+      // A spread flip can return false because the user navigated while its
+      // page images were resolving. Do not start a boundary flip on the new
+      // chapter just because its page number happens to match the old one.
+      if (style !== "double" || !isReaderTransitionCurrent(
+        chapterId,
+        fromPage,
+        readerState.activeChapter?.id,
+        readerState.pageNumber,
+      )) return false;
+
+      return playBoundaryFlip(dir);
+    }
     if (style !== "single") return false;
     if (!currentSrc) return false;
 
@@ -638,7 +669,7 @@
       const corner = peelCorner(dir, rtl);
       peelGeom = peelGeometry(corner, 0, box.w, box.h);
       await runPeelAnim(corner, box.w, box.h);
-      if (readerState.activeChapter?.id !== chapterId) return false;
+      if (!isReaderTransitionCurrent(chapterId, from, readerState.activeChapter?.id, readerState.pageNumber)) return false;
 
       currentSrc = incoming;
       srcPage = to;
@@ -764,7 +795,44 @@
   export function captureAnchor()              { stripRef?.captureAnchor(); }
   export function restoreAnchor()              { stripRef?.restoreAnchor(); }
   export function notifyScrollCenter(idx: number)        { stripRef?.notifyScrollCenter(idx); }
-  export async function scrollToFlatIndex(idx: number)   { await stripRef?.scrollToFlatIndex(idx); }
+  export async function scrollToFlatIndex(idx: number, pageOffset = 0.5, holdAfterAlign = true) {
+    const token = stripHoldEpoch.begin();
+    stopHold?.();
+    stopHold = null;
+    stripRef?.cancelPendingAnchorRestore();
+    await stripRef?.scrollToFlatIndex(idx);
+    if (!stripHoldEpoch.isCurrent(token) || !containerEl || !holdAfterAlign) return;
+    const slot = containerEl.getElementsByClassName("strip-slot")[idx];
+    if (slot instanceof HTMLElement && stripHoldEpoch.isCurrent(token)) {
+      stopHold = holdPosition(containerEl, () => alignStrip(idx, pageOffset));
+    }
+  }
+
+  function handlePageMouseDown(e: MouseEvent) {
+    if (style === "longstrip") cancelStripRestore();
+    onInspectMouseDown(e);
+  }
+
+  function handlePagePointerDown(e: PointerEvent) {
+    if (style === "longstrip") cancelStripRestore();
+    onPointerDown(e);
+  }
+
+  function handlePageWheel(e: WheelEvent) {
+    if (style === "longstrip" && !e.ctrlKey) cancelStripRestore();
+    if (e.ctrlKey) e.preventDefault();
+    handleWheel(e);
+  }
+
+  function handlePageKeyDown(e: KeyboardEvent) {
+    if (style === "longstrip") cancelStripRestore();
+    if (e.key === " " && style === "longstrip") {
+      e.preventDefault();
+      settingsState.settings.autoScroll = !settingsState.settings.autoScroll;
+      return;
+    }
+    if ((e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowDown") && style !== "longstrip") e.preventDefault();
+  }
   export function pauseAutoScroll()            { stripRef?.pauseAutoScroll(); }
   export function beginManualScroll()           { stripRef?.beginManualScroll(); }
   export function endManualScroll()             { stripRef?.endManualScroll(); }
@@ -854,9 +922,10 @@
   class:paged={style !== "longstrip"}
   class:zoomed={zoom !== 1}
   class:fit-original={imgCls.includes("fit-original")}
+  class:fit-fill={imgCls.includes("fit-fill")}
   class:swipeable={style !== "longstrip"}
   class:inspect-active={zoom > 1}
-  style={`--reader-zoom:${zoom};${effectiveWidth != null ? `--effective-width:${effectiveWidth}px` : ""}`}
+  style={`--reader-zoom:${zoom};${effectiveWidth != null ? `--effective-width:${effectiveWidth}px` : ""}${effectiveHeight != null ? `;--effective-height:${effectiveHeight}px` : ""}`}
   role="application"
   aria-label={t("reader.viewerLabel")}
   tabindex="0"
@@ -864,20 +933,10 @@
   onauxclick={(e) => { if (e.button === 1 && style === "longstrip") e.preventDefault(); }}
   ondblclick={handleDblClick}
   onscroll={style === "longstrip" ? handleScroll : undefined}
-  onmousedown={onInspectMouseDown}
-  onpointerdown={onPointerDown}
-  onwheel={(e) => {
-    if (e.ctrlKey) e.preventDefault();
-    handleWheel(e);
-  }}
-  onkeydown={(e) => {
-    if (e.key === " " && style === "longstrip") {
-      e.preventDefault();
-      settingsState.settings.autoScroll = !settingsState.settings.autoScroll;
-      return;
-    }
-    if ((e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowDown") && style !== "longstrip") e.preventDefault();
-  }}
+  onmousedown={handlePageMouseDown}
+  onpointerdown={handlePagePointerDown}
+  onwheel={handlePageWheel}
+  onkeydown={handlePageKeyDown}
 >
   {#if loading}
     <div class="center-overlay">
@@ -926,6 +985,7 @@
       {imgCls}
       {effectiveWidth}
       {pageGap}
+      {normalizePageSize}
       {resolveUrl}
       {barPosition}
     />
@@ -962,7 +1022,7 @@
 
 <style>
   .viewer { flex: 1; overflow-y: auto; overflow-x: auto; display: flex; flex-direction: column; align-items: safe center; justify-content: safe center; -webkit-overflow-scrolling: touch; position: relative; touch-action: pan-x pan-y; zoom: calc(1 / var(--ui-zoom, 1)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-  .viewer.strip { justify-content: flex-start; padding: var(--sp-4) 0; }
+  .viewer.strip { justify-content: flex-start; padding: var(--sp-4) 0; overflow-anchor: none; }
   .viewer.paged.zoomed { overflow: hidden; }
   .viewer:focus { outline: none; }
   .viewer.inspect-active { cursor: grab; }
@@ -1007,14 +1067,67 @@
   }
 
   :global(.img) { display: block; user-select: none; -webkit-user-drag: none; image-rendering: auto; }
-  .viewer.strip :global(.img) { zoom: var(--reader-zoom, 1); }
+  .viewer.strip :global(.img) {
+    zoom: var(--reader-zoom, 1);
+    /* Keep the decoded ratio as a fallback before the replaced image paints. */
+    aspect-ratio: auto var(--aspect, 0.667);
+  }
   .viewer.strip :global(.fit-width) { width: var(--effective-width, 100%); }
   :global(.img.optimize-contrast) { image-rendering: -webkit-optimize-contrast; }
   :global(.fit-width)    { max-width: var(--effective-width, 100%); width: 100%; height: auto; }
   :global(.fit-height)   { max-height: calc(var(--visual-vh, 100vh) - 80px); width: auto; max-width: var(--effective-width, 100%); height: auto; }
   :global(.fit-screen)   { max-width: var(--effective-width, 100%); max-height: calc(var(--visual-vh, 100vh) - 80px); object-fit: contain; height: auto; }
-  :global(.fit-original) { max-width: 100%; width: auto; height: auto; }
-  .viewer.zoomed :global(.fit-original) { max-width: none; }
+
+  /* Native CSS-pixel size when possible; shrink only when the page is too large. */
+  :global(.viewer.paged .fit-original) {
+    max-width: min(100%, var(--effective-width, 100%));
+    max-height: min(var(--effective-height, calc(var(--visual-vh, 100vh) - 80px)), calc(var(--visual-vh, 100vh) - 80px));
+    width: auto;
+    height: auto;
+    object-fit: contain;
+  }
+  .viewer.zoomed :global(.fit-original) { max-width: none; max-height: none; }
+  .viewer.strip :global(.fit-original) { max-width: 100%; max-height: none; width: auto; height: auto; }
+
+  /* Maximize the available reader box without cropping or changing page ratio. */
+  :global(.fit-fill) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .viewer.strip :global(.fit-fill) {
+    width: var(--effective-width, 100%);
+    height: auto;
+    max-height: none;
+  }
+  .viewer.paged.fit-fill { overflow: hidden; }
+  .viewer.paged.fit-fill .page-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+  }
+  .viewer.paged.fit-fill .page-stage > :global(.inspect-wrap) {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+  .viewer.paged.fit-fill .page-stage :global(.peel-stack) {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+  }
+
+  :global(.fit-window) {
+    width: auto; height: auto; max-width: min(100%, var(--effective-width, 100%));
+    max-height: min(var(--effective-height, calc(var(--visual-vh, 100vh) - 80px)), calc(var(--visual-vh, 100vh) - 80px));
+    object-fit: contain;
+  }
+  .viewer.strip :global(.fit-window) { width: auto; max-width: min(100%, var(--effective-width, 100%)); }
+  .viewer.zoomed :global(.fit-original.fit-window) { max-width: min(100%, var(--effective-width, 100%)); }
   :global(.strip-gap)    { margin-bottom: 8px; }
 
   .center-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
