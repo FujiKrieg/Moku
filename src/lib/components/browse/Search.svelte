@@ -6,26 +6,16 @@
 import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
   import { seriesHref, seriesState } from "#lib/state/series.svelte.ts";
-  import { titleSimilarity } from "#lib/core/titles.ts";
-  import { mergeSourceMigrationCandidates } from "#lib/components/extensions/lib/sourceMigrationCandidates.ts";
-  import {
-    completeBatchMigrationTaskKeys,
-    markBatchMigrationSkipped,
-    nextBatchMigrationIndex,
-  } from "#lib/components/extensions/lib/batchMigrationSearch.ts";
-    import { baseUrl } from "#lib/server-adapters/tsunagu/gql.ts";
-  import { saveSourceMigrationPersistence } from "#lib/core/persistence/sourceMigration.ts";
   import { toCachedManga, toBrowseManga, toSource, runConcurrent, takeFairSourceTasks, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
   import type { Manga, Source } from "#lib/types/index.ts";
   import { normalizeTitle }     from "#lib/core/titles.ts";
-  import { POPULAR_SOURCE_CONCURRENCY, createPopularPageStates, getPopularNextPage, interleavePopularResults, recordPopularPageCheckpoint } from "#lib/components/browse/lib/popularPagination.ts";
+  import { POPULAR_SOURCE_BATCH_SIZE, createPopularPageStates, getPopularNextPage, hasPopularPagesRemaining, interleavePopularPreviewResults, interleavePopularResults, recordPopularPageCheckpoint } from "#lib/components/browse/lib/popularPagination.ts";
   import { readPopularResultsSnapshot, savePopularResultsSnapshot, clearPopularResultsSnapshot } from "#lib/components/browse/lib/searchTabSessions.ts";
-  import { batchMigrationSearchScope, clearKeywordSearchSnapshot, migrationSearchScope } from "#lib/components/browse/lib/keywordSearchSession.ts";
   import { filterEnabledSources, filterSourcesByGlobalLanguages, normalizeGlobalSourceLanguageSettings, orderSourcesByGlobalLanguage } from "#lib/components/browse/lib/sourceParticipation.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
   import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/performance/performanceMetrics.ts";
+  import { popularCoverPriority } from "#lib/components/browse/lib/keywordSearchPolicy.ts";
   import { createActivityGate } from "#lib/components/browse/lib/activityGate.ts";
-  import { shuffleItems } from "#lib/components/browse/lib/shuffle.ts";
 
   import KeywordTab from "#lib/components/browse/KeywordTab.svelte";
   import TagTab     from "#lib/components/browse/TagTab.svelte";
@@ -47,32 +37,9 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
   const migrationSession = $derived(
     seriesState.migrationSession?.mode === "switch" ? seriesState.migrationSession : null
   );
-  const batchMigrationSession = $derived(
-    seriesState.batchMigrationSearchSession?.stage === "search" ? seriesState.batchMigrationSearchSession : null
-  );
-  const activeBatchTitle = $derived(
-    batchMigrationSession?.manga[batchMigrationSession.currentIndex] ?? null
-  );
-  const migrationMode = $derived(!!batchMigrationSession || (!!migrationSession && migrationSession.stage !== "confirm"));
-  const searchScope = $derived(
-    migrationSession
-      ? migrationSearchScope(migrationSession)
-      : batchMigrationSession && activeBatchTitle
-        ? batchMigrationSearchScope(batchMigrationSession.sourceId, activeBatchTitle.id)
-        : "global"
-  );
-  const migrationSourceChapterCount = $derived(
-    migrationSession
-      ? (migrationSession.sourceChapterCount ?? seriesState.chaptersFor(migrationSession.sourceMediaId).length)
-      : activeBatchTitle
-        ? seriesState.chaptersFor(activeBatchTitle.id).length
-        : 0
-  );
-  const migrationSourceTitle = $derived(batchMigrationSession ? activeBatchTitle?.title ?? "" : migrationSession?.query ?? "");
-  const migrationSourceId = $derived(migrationSession?.sourceExtensionId ?? batchMigrationSession?.sourceId ?? null);
+  const migrationMode = $derived(!!migrationSession && migrationSession.stage !== "confirm");
 
   function setTab(next: SearchTab) {
-    if (batchMigrationSession && next !== "keyword") return;
     const u = new URL(page.url.href);
     u.searchParams.set("tab", next);
     if (next !== "source") u.searchParams.delete("source");
@@ -99,10 +66,6 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
   }
 
   function openKeywordResult(manga: Manga) {
-    if (batchMigrationSession) {
-      void selectBatchMigrationCandidate(manga);
-      return;
-    }
     if (migrationMode && migrationSession && manga.sourceEntryId) {
       const extensionId = manga.extensionId ?? manga.sourceId;
       if (extensionId) {
@@ -122,122 +85,7 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
     void goto(seriesHref(manga), { reset: false });
   }
 
-  async function persistBatchMigrationDraft(
-    draft: NonNullable<typeof seriesState.batchMigrationSearchSession>["draft"],
-  ): Promise<void> {
-    await saveSourceMigrationPersistence(baseUrl(), draft, null);
-  }
-
-  async function returnBatchMigrationToReview() {
-    const session = seriesState.batchMigrationSearchSession;
-    if (!session || session.stage !== "search") return;
-    const draft = {
-      ...session.draft,
-      phase: "review" as const,
-      completedTaskKeys: completeBatchMigrationTaskKeys(
-        session.manga.map(item => item.id),
-        session.draft.selectedTargetIds,
-      ),
-    };
-    await persistBatchMigrationDraft(draft);
-    seriesState.batchMigrationSearchSession = {
-      ...session,
-      stage: "return",
-      currentIndex: session.manga.length,
-      draft,
-    };
-    await goto("/extensions", { replaceState: true, reset: false });
-  }
-
-  async function advanceBatchMigration(
-    session: NonNullable<typeof seriesState.batchMigrationSearchSession>,
-    draft: NonNullable<typeof seriesState.batchMigrationSearchSession>["draft"],
-    nextIndex: number,
-  ) {
-    const nextSession = {
-      ...session,
-      draft,
-      currentIndex: nextIndex,
-      stage: nextIndex >= session.manga.length ? "return" as const : "search" as const,
-    };
-    await persistBatchMigrationDraft(draft);
-    seriesState.batchMigrationSearchSession = nextSession;
-    if (nextSession.stage === "return") {
-      await goto("/extensions", { replaceState: true, reset: false });
-    } else {
-      await goto(`/browse?tab=keyword&q=${encodeURIComponent(nextSession.manga[nextIndex].title)}`, {
-        replaceState: true,
-        reset: false,
-      });
-    }
-  }
-
-  async function skipBatchMigrationTitle() {
-    const session = seriesState.batchMigrationSearchSession;
-    const current = activeBatchTitle;
-    if (!session || session.stage !== "search" || !current) return;
-    const draft = {
-      ...markBatchMigrationSkipped(session.draft, current.id),
-      completedTaskKeys: completeBatchMigrationTaskKeys(
-        session.manga.map(item => item.id),
-        session.draft.selectedTargetIds,
-      ),
-    };
-    const nextIndex = nextBatchMigrationIndex(
-      session.manga.map(item => item.id),
-      draft,
-      session.currentIndex + 1,
-    );
-    await advanceBatchMigration(session, draft, nextIndex);
-  }
-
-  async function selectBatchMigrationCandidate(manga: Manga) {
-    const session = seriesState.batchMigrationSearchSession;
-    const current = activeBatchTitle;
-    if (!session || session.stage !== "search" || !current || !manga.sourceEntryId) return;
-    const sourceId = manga.extensionId ?? manga.sourceId;
-    const source = allSources.find(item => item.id === sourceId);
-    if (!source || !session.draft.selectedTargetIds.includes(source.id)) return;
-    const existing = session.draft.entries.find(entry => entry.mediaId === current.id);
-    if (!existing) return;
-
-    const candidate = {
-      manga: { ...manga },
-      similarity: titleSimilarity(current.title, manga.title),
-      source: { ...source },
-    };
-    const options = mergeSourceMigrationCandidates(existing.options, [candidate]);
-    const draft = {
-      ...session.draft,
-      phase: "review" as const,
-      completedTaskKeys: completeBatchMigrationTaskKeys(
-        session.manga.map(item => item.id),
-        session.draft.selectedTargetIds,
-      ),
-      entries: session.draft.entries.map(entry => entry.mediaId === current.id
-        ? {
-            ...entry,
-            options,
-            selectedSourceId: source.id,
-            selectedExternalId: manga.sourceEntryId!,
-            manualSelection: true,
-            excluded: false,
-          }
-        : entry),
-    };
-    const nextIndex = nextBatchMigrationIndex(
-      session.manga.map(item => item.id),
-      draft,
-      session.currentIndex + 1,
-    );
-    await advanceBatchMigration(session, draft, nextIndex);
-  }
-
   function cancelMigrationSearch() {
-    if (batchMigrationSession) {
-      void returnBatchMigrationToReview();
-      return;
-    }
     const session = migrationSession;
     if (!session) return;
     seriesState.migrationSession = null;
@@ -245,9 +93,7 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
       id: session.sourceMediaId,
       extensionId: session.sourceExtensionId,
       sourceEntryId: session.sourceEntryId,
-    }), { replaceState: true, reset: false }).then(() => {
-      clearKeywordSearchSnapshot(migrationSearchScope(session));
-    });
+    }), { replaceState: true, reset: false });
   }
 
   let pendingPrefill = $state("");
@@ -264,7 +110,8 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
 
   $effect(() => { urlTab; if (anims) requestAnimationFrame(() => requestAnimationFrame(updateIndicator)); });
 
-  const SEARCH_PAGES        = 1;
+  const SEARCH_PAGES        = 3;
+  const SEARCH_BATCH        = POPULAR_SOURCE_BATCH_SIZE;
   const POPULAR_CACHE_PAGES = 3;
 
   let allSourcesRaw:  Source[] = $state([]);
@@ -279,10 +126,9 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
   const allSources = $derived(orderSourcesByGlobalLanguage(
     filterSourcesByGlobalLanguages(
       allSourcesRaw.filter((s) =>
-        (!migrationSourceId || s.id !== migrationSourceId) &&
-        (!batchMigrationSession || batchMigrationSession.draft.selectedTargetIds.includes(s.id)) &&
-        ((migrationSession?.contentType ?? batchMigrationSession?.contentType)
-          ? s.contentType === (migrationSession?.contentType ?? batchMigrationSession?.contentType)
+        (!migrationSession || s.id !== migrationSession.sourceExtensionId) &&
+        (migrationSession?.contentType
+          ? s.contentType === migrationSession.contentType
           : s.contentType !== "ANIME" && (contentTypeFilter === "all" || s.contentType === contentTypeFilter))
       ),
       globalSourceLanguages.enabledExtensionLangs,
@@ -293,8 +139,9 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
     filterEnabledSources(allSources, settingsState.settings.disabledPopularSourceIds)
   );
 
-  // Preserve the Popular session even while a temporary global search is active.
-  const restoredPopularSession = urlTab === "keyword" ? readPopularResultsSnapshot() : null;
+  const restoredPopularSession = urlTab === "keyword" && !urlQuery.trim()
+    ? readPopularResultsSnapshot()
+    : null;
   let popular_restoring = restoredPopularSession !== null;
 
   const availableLangs   = $derived(globalSourceLanguages.extensionLanguageOrder.filter((lang) => allSources.some((source) => source.lang === lang)));
@@ -346,6 +193,7 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
 
   const POPULAR_CEILING = 3000;
 
+  const popular_results = $derived(popular_raw.map((m, i) => ({ ...m, _priority: popularCoverPriority(i) })));
 
   function popular_push(incoming: Manga[]) {
     const remaining = POPULAR_CEILING - popular_raw.length;
@@ -369,9 +217,7 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
     popular_batchStartCursor = popular_sourceCursor;
     popular_batchStartPages = new Map(popular_nextPageBySource);
     popular_batchInFlight = true;
-    // Process the complete source pool as one stable round. Publishing each
-    // smaller subset separately lets sparse/failed subsets create long source streaks.
-    const batch = popular_sourcePool.slice(popular_sourceCursor);
+    const batch = popular_sourcePool.slice(popular_sourceCursor, popular_sourceCursor + SEARCH_BATCH);
     if (!batch.length) {
       popular_sourceCursor = popular_sourcePool.length;
       popular_batchInFlight = false;
@@ -381,9 +227,7 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
     const failedSourceIds = new Set<string>();
     for (let request = 0; request < SEARCH_PAGES; request++) {
       if (signal.aborted || popular_raw.length >= POPULAR_CEILING) break;
-      const resultsBySource = new Map<string, Manga[]>(
-        batch.map((source) => [source.id, [...(popular_pendingItemsBySource.get(source.id) ?? [])]]),
-      );
+      const resultsBySource = new Map<string, Manga[]>();
 
       // Use one bounded worker pool for the whole source batch. The old
       // sequential groups of four left idle workers waiting for the slowest
@@ -399,15 +243,25 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
         try {
           const result = await tsunagu.popularManga(src.id, page, signal);
           if (signal.aborted) { sourceStatus = "cancelled"; return; }
-          const pageItems = result.results.map((r) => toBrowseManga(r, src.id, undefined, src.contentType));
-          resultsBySource.set(src.id, [...(resultsBySource.get(src.id) ?? []), ...pageItems]);
+          const items = result.results.map((r) => toBrowseManga(r, src.id, undefined, src.contentType));
+          resultsBySource.set(src.id, items);
+          // Commit each completed source page immediately so navigation only resumes
+          // unfinished pages, even when another source in the batch is slow.
           recordPopularPageCheckpoint({
             nextPageBySource: popular_nextPageBySource,
             pageCountBySource: popular_pageCountBySource,
             pendingItemsBySource: popular_pendingItemsBySource,
-          }, src.id, page, result.hasNextPage, pageItems);
+          }, src.id, page, result.hasNextPage, coverFirst(items));
           popular_batchStartPages = new Map(popular_nextPageBySource);
           sourceStatus = result.results.length > 0 ? "success" : "empty";
+
+          // Publish a small, bounded preview of each completed source page
+          // immediately. With four workers this can fill the first few rows
+          // without waiting for every source in the 20-source batch.
+          popular_push(interleavePopularPreviewResults(batch.map((source) => ({
+            sourceId: source.id,
+            items: coverFirst(resultsBySource.get(source.id) ?? []),
+          }))));
         } catch {
           sourceStatus = signal.aborted ? "cancelled" : "error";
           // Keep the current page for a later load-more attempt, not this same round.
@@ -415,14 +269,13 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
         } finally {
           finishSource(sourceStatus);
         }
-      }, signal, POPULAR_SOURCE_CONCURRENCY);
+      }, signal);
 
       if (signal.aborted) return;
-      // Publish one complete, stable round-robin sample across every source. Preserve each source's
-      // internal result order; only interleave the source queues.
+      // Merge all remaining results in a stable round-robin order once available.
       popular_push(interleavePopularResults(batch.map((source) => ({
         sourceId: source.id,
-        items: resultsBySource.get(source.id) ?? [],
+        items: coverFirst(resultsBySource.get(source.id) ?? []),
       }))));
       // The entire round is now in the visible results; its pending checkpoint
       // can be dropped while per-source page counts carry progress to next round.
@@ -452,9 +305,8 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
       }
     } catch {}
     if (signal.aborted) return;
-    // Popular is a fixed sample for this app session. Scrolling only reveals
-    // already selected works; a new sample requires restart or Shuffle.
-    popular_exhausted = true;
+    popular_exhausted = !hasPopularPagesRemaining(popular_nextPageBySource)
+      || popular_raw.length >= POPULAR_CEILING;
     popular_loading = false;
   }
 
@@ -480,19 +332,24 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
 
   function popularStart(sources: Source[]) {
     const savedSourceIds = popular_sourcePool.map((source) => source.id);
-    const sourceById = new Map(sources.map((source) => [source.id, source]));
-    const refreshedSavedPool = savedSourceIds.map((id) => sourceById.get(id)).filter((source): source is Source => !!source);
-    const sameSourcePool = savedSourceIds.length === sources.length && refreshedSavedPool.length === savedSourceIds.length;
+    const currentSourceIds = sources.map((source) => source.id);
+    const sameSourcePool = savedSourceIds.length === currentSourceIds.length &&
+      savedSourceIds.every((id, index) => id === currentSourceIds[index]);
 
     if (popular_restoring) {
       popular_restoring = false;
       if (sameSourcePool && sources.length > 0) {
         // Refresh Source objects but preserve their original order and per-source page cursors.
-        popular_sourcePool = refreshedSavedPool;
+        popular_sourcePool = sources;
         popular_seenIds = new Set(popular_raw.map((manga) => manga.id));
         popular_seenTitles = new Set(popular_raw.map((manga) => normalizeTitle(manga.title)).filter(Boolean));
-        // Keep completed-but-unpublished pages in their original source queues.
-        // The resumed fan-out combines them with peers before interleaving.
+        // Restore full results from source pages completed before navigation.
+        // The progressive UI may only have exposed their first four items.
+        popular_push(interleavePopularResults(popular_sourcePool.map((source) => ({
+          sourceId: source.id,
+          items: popular_pendingItemsBySource.get(source.id) ?? [],
+        }))));
+        popular_pendingItemsBySource.clear();
         popular_abortCtrl?.abort();
         const ctrl = new AbortController();
         popular_abortCtrl = ctrl;
@@ -509,7 +366,7 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
       }
     } else if (sameSourcePool && popular_sourcePool.length > 0) {
       // No preference changed; keep the current results and page cursors.
-      popular_sourcePool = refreshedSavedPool;
+      popular_sourcePool = sources;
       return;
     }
 
@@ -527,8 +384,8 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
 
     const ctrl = new AbortController();
     popular_abortCtrl = ctrl;
-    popular_sourcePool = shuffleItems(sources);
-    for (const [sourceId, nextPage] of createPopularPageStates(popular_sourcePool.map((source) => source.id))) {
+    popular_sourcePool = sources;
+    for (const [sourceId, nextPage] of createPopularPageStates(sources.map((source) => source.id))) {
       popular_nextPageBySource.set(sourceId, nextPage);
     }
     popular_batchStartPages = new Map(popular_nextPageBySource);
@@ -739,6 +596,7 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
     untrack(() => {
       // Language and content-type changes produce a different set of source variants.
       // Invalidate Popular cursors and rebuild the tag cache from the same global pool.
+      resetPopularState();
       sourceCacheAbort?.abort();
       sourceCache.clear();
       sourceCacheReady   = false;
@@ -763,8 +621,8 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
     if (tab !== "keyword" && sources.length === 0) return;
     untrack(() => {
       if (tab === "keyword" && query) {
-        // Keep the current Popular result set and source order intact while the
-        // user temporarily searches. Returning to an empty query must restore it.
+        // Keyword requests take priority; discard the in-flight Popular batch.
+        resetPopularState();
       } else if (tab === "keyword") {
         popularStart(popular);
       } else if (tab === "tag") {
@@ -775,7 +633,7 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
 
   onDestroy(() => {
     sourcesAbort?.abort();
-    if (popular_sourcePool.length > 0) {
+    if (urlQuery.trim() === "" && popular_sourcePool.length > 0) {
       const pages = popular_batchInFlight ? popular_batchStartPages : popular_nextPageBySource;
       const cursor = popular_batchInFlight ? popular_batchStartCursor : popular_sourceCursor;
       savePopularResultsSnapshot({
@@ -812,13 +670,13 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
         </svg>
         {t("browse.search.tabKeyword")}
       </button>
-      <button class="tab" class:tabActive={urlTab === "tag"} onclick={() => setTab("tag")} disabled={!!batchMigrationSession}>
+      <button class="tab" class:tabActive={urlTab === "tag"} onclick={() => setTab("tag")}>
         <svg width="11" height="11" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
           <path d="M224,104H200l8-48a8,8,0,0,0-15.79-2.67L183.79,104H136l8-48a8,8,0,0,0-15.79-2.67L119.79,104H72a8,8,0,0,0,0,16h45.33L105.6,200H56a8,8,0,0,0,0,16H103l-8,48a8,8,0,0,0,15.79,2.67L119.21,216H168l-8,48a8,8,0,0,0,15.79,2.67L184.21,216H232a8,8,0,0,0,0-16H186.67l11.73-80H224a8,8,0,0,0,0-16Zm-69.33,96H101.6L113.33,120h53.07Z"/>
         </svg>
         {t("browse.search.tabTags")}
       </button>
-      <button class="tab" class:tabActive={urlTab === "source"} onclick={() => setTab("source")} disabled={!!batchMigrationSession}>
+      <button class="tab" class:tabActive={urlTab === "source"} onclick={() => setTab("source")}>
         <svg width="11" height="11" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
           <path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"/>
         </svg>
@@ -827,27 +685,14 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
     </div>
   </div>
 
-  {#if batchMigrationSession && activeBatchTitle}
-    <div class="batch-migration-toolbar" role="status">
-      <div class="batch-migration-copy">
-        <strong>{t("shared.migrate.searchingForMigration", { title: activeBatchTitle.title })}</strong>
-        <span>{t("extensions.migrate.batchProgress", { current: batchMigrationSession.currentIndex + 1, total: batchMigrationSession.manga.length })}</span>
-      </div>
-      <div class="batch-migration-actions">
-        <button type="button" onclick={skipBatchMigrationTitle}>{t("extensions.migrate.skipGlobalTitle")}</button>
-      </div>
-    </div>
-  {/if}
-
   {#if urlTab === "keyword"}
-    {#key searchScope}
     <KeywordTab
       {allSources}
       {availableLangs}
       {hasMultipleLangs}
       {loadingSources}
       {pendingPrefill}
-      popularResults={popular_raw}
+      popularResults={popular_results}
       popularLoading={popular_loading}
       popularExhausted={popular_exhausted}
       onPopularLoadMore={popularLoadMore}
@@ -857,16 +702,12 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
       onPrefillConsumed={() => { pendingPrefill = ""; }}
       onSearchActivity={onInteractiveSearchActivity}
       onPreview={(m) => { seriesState.previewManga = m }}
-      searchScope={searchScope}
       migrationMode={migrationMode}
-      {migrationSourceTitle}
-      migrationSourceChapterCount={migrationSourceChapterCount}
+      migrationSourceTitle={migrationSession?.query ?? ""}
       onCancelMigration={cancelMigrationSearch}
-      migrationReturnLabel={batchMigrationSession ? t("extensions.migrate.reviewGlobalMatches") : t("shared.migrate.cancelMigration")}
       onOpenDetail={openKeywordResult}
       onOpenSource={openSourceSearch}
     />
-    {/key}
   {:else if urlTab === "tag"}
     <TagTab
       {allSources}
@@ -902,15 +743,6 @@ import { loadInstalledExtensions } from "#lib/state/installedExtensions.svelte.t
   .tab-slide-indicator { position: absolute; top: 2px; bottom: 2px; left: 0; border-radius: var(--radius-sm); background: var(--accent-muted); border: 1px solid var(--accent-dim); pointer-events: none; z-index: 0; transition: transform 0.22s cubic-bezier(0.16,1,0.3,1), width 0.22s cubic-bezier(0.16,1,0.3,1); }
   .tab { position: relative; z-index: 1; display: flex; align-items: center; gap: 5px; font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); text-transform: uppercase; padding: 4px 10px; border-radius: var(--radius-sm); color: var(--text-faint); white-space: nowrap; transition: background var(--t-base), color var(--t-base); cursor: pointer; border: 1px solid transparent; }
   .tab:hover { color: var(--text-muted); }
-  .tab:disabled { opacity: 0.42; cursor: not-allowed; }
-  .batch-migration-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: 9px var(--sp-6); border-bottom: 1px solid var(--border-dim); background: var(--bg-raised); flex-shrink: 0; }
-  .batch-migration-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-  .batch-migration-copy strong { color: var(--text-primary); font-size: var(--text-xs); font-weight: var(--weight-semibold); }
-  .batch-migration-copy span { color: var(--text-muted); font-size: var(--text-2xs); }
-  .batch-migration-actions { display: flex; gap: var(--sp-2); flex-shrink: 0; }
-  .batch-migration-actions button { padding: 5px 9px; border-radius: var(--radius-md); border: 1px solid var(--border-dim); background: var(--bg-overlay); color: var(--text-muted); font: inherit; font-size: var(--text-2xs); cursor: pointer; }
-  .batch-migration-actions button:hover { color: var(--text-primary); border-color: var(--border-strong); }
-
   .tabActive { color: var(--accent-fg); background: var(--accent-muted); border-color: var(--accent-dim); }
   .tabs-anims .tabActive { background: transparent; border-color: transparent; }
   .tabActive:hover { color: var(--accent-fg); }
