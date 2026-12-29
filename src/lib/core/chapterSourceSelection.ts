@@ -14,21 +14,22 @@ export interface ChapterSourceRequest {
 
 /** Resolve a chapter to the exact persisted source row that owns it. */
 /**
- * When a saved title no longer has a resolvable extension owner, keep its
- * persisted extension-source inventory readable only when the owner is
- * unambiguous: exactly one detached source is active, or exactly one detached
- * source exists. Never choose a language or row by global preference/order.
+ * When a saved title has no usable extension route, keep persisted extension
+ * chapters readable only when their owner is unambiguous: a single unavailable
+ * active source, or one unavailable extension source total. Never choose a
+ * language or row by global preference/order.
  */
 export function selectPersistedSourceForLocalReading(
   sources: readonly MediaSource[] | null | undefined,
 ): MediaSource | null {
-  const detached = (sources ?? []).filter((source) =>
-    source.kind === "extension" && !source.extensionId
-  );
-  const active = detached.filter((source) => source.active);
-  if (active.length === 1) return active[0];
-  if (active.length === 0 && detached.length === 1) return detached[0];
-  return null;
+  const extensionSources = (sources ?? []).filter((source) => source.kind === "extension");
+  const unavailable = (source: MediaSource) => !source.extensionId || !source.available;
+  const active = extensionSources.filter((source) => source.active);
+  if (active.length === 1) return unavailable(active[0]) ? active[0] : null;
+  if (active.length > 1) return null;
+  return extensionSources.length === 1 && unavailable(extensionSources[0])
+    ? extensionSources[0]
+    : null;
 }
 
 export function chapterSourceRequestForStoredChapter(
