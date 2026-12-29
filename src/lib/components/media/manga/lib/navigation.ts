@@ -1,5 +1,6 @@
 import { readerState } from "#lib/state/mangaReader.svelte.ts";
 import { resolveStripSeekIndex } from "./seekActivation.ts";
+import { isReaderTransitionCurrent, ReaderTransitionEpoch } from "./readerTransitionGuard.ts";
 import { withServerAuth } from "#lib/core/net/serverFetch.ts";
 import type { Chapter } from "#lib/types/index.ts";
 
@@ -34,6 +35,15 @@ function advanceGroup(
 
 // How long the fade back in waits for the new page to load before showing it anyway.
 const TURN_LOAD_WAIT_MS = 400;
+const transitionEpoch = new ReaderTransitionEpoch();
+let timedTurnActive = false;
+
+function cancelTimedTurnForSeek() {
+  if (!timedTurnActive) return;
+  transitionEpoch.invalidate();
+  timedTurnActive = false;
+  readerState.turning = false;
+}
 
 function shownPageUrls(): string[] {
   const urls  = readerState.pageUrls;
@@ -53,24 +63,55 @@ function shownPagesLoaded(maxMs: number): Promise<void> {
 export async function animateTurn(transition: string, dir: 1 | -1, fn: () => void) {
   if (transition === "none" || !transition) { fn(); return; }
   if (readerState.turning) return;
+  const chapterId = readerState.activeChapter?.id;
+  const fromPage = readerState.pageNumber;
+  const token = transitionEpoch.begin();
+  timedTurnActive = true;
   readerState.turnDir = dir;
   readerState.turning = true;
   await new Promise(r => setTimeout(r, 100));
+  if (!transitionEpoch.isCurrent(token) ||
+      !isReaderTransitionCurrent(chapterId, fromPage, readerState.activeChapter?.id, readerState.pageNumber)) {
+    if (transitionEpoch.isCurrent(token)) {
+      timedTurnActive = false;
+      readerState.turning = false;
+    }
+    return;
+  }
   fn();
   await shownPagesLoaded(TURN_LOAD_WAIT_MS);
-  readerState.turning = false;
+  if (transitionEpoch.isCurrent(token)) {
+    timedTurnActive = false;
+    readerState.turning = false;
+  }
 }
 
 async function fadeAcrossBoundary(dir: 1 | -1, fn: () => void) {
   if (readerState.turning) return;
-  readerState.turnDir       = dir;
-  readerState.turning       = true;
+  const chapterId = readerState.activeChapter?.id;
+  const fromPage = readerState.pageNumber;
+  const token = transitionEpoch.begin();
+  timedTurnActive = true;
+  readerState.turnDir        = dir;
+  readerState.turning        = true;
   readerState.boundaryFading = true;
   await new Promise(r => setTimeout(r, 100));
+  if (!transitionEpoch.isCurrent(token) ||
+      !isReaderTransitionCurrent(chapterId, fromPage, readerState.activeChapter?.id, readerState.pageNumber)) {
+    if (transitionEpoch.isCurrent(token)) {
+      timedTurnActive = false;
+      readerState.turning = false;
+      readerState.boundaryFading = false;
+    }
+    return;
+  }
   fn();
   await new Promise(r => setTimeout(r, 20));
-  readerState.turning       = false;
-  readerState.boundaryFading = false;
+  if (transitionEpoch.isCurrent(token)) {
+    timedTurnActive = false;
+    readerState.turning       = false;
+    readerState.boundaryFading = false;
+  }
 }
 
 async function tryPeel(
@@ -162,6 +203,9 @@ export function jumpToPage(
   activeChapterId: string,
   chunks: { chapterId: string; urls: string[] }[],
 ) {
+  // A deliberate seek wins over a delayed fade/slide callback that has not
+  // committed its page change yet.
+  cancelTimedTurnForSeek();
   if (style === "longstrip") {
     if (!scrollToFlatIndex || !chunks.length) return;
     const targetIndex = resolveStripSeekIndex(page, activeChapterId, chunks);
