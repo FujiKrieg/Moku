@@ -576,7 +576,7 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
             {#if statusLabel}
               <span class="badge" class:badge-green={displayManga?.status === "ONGOING"}>{statusLabel}</span>
             {/if}
-             {#if previewSourceDisplayLabel}
+            {#if previewSourceDisplayLabel}
               <span class="badge badge-src">
                 {#if displayManga?.source?.iconUrl}
                   <ExtensionIcon src={displayManga.source.iconUrl} alt="" size={11} class="badge-src-icon" />
