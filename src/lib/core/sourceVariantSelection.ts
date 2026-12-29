@@ -48,17 +48,27 @@ export function routeForSavedLibrarySource(
   sources: readonly MediaSource[] | null | undefined,
   extensionId: string,
   externalId: string,
-): string {
+): string | null {
+  // An explicit variant is already an exact source identity.
   if (extensionId.includes("@")) return extensionId;
+  if (!sources) return null;
 
-  const matching = (sources ?? []).filter((source) =>
+  const matching = sources.filter((source) =>
     source.kind === "extension"
     && source.extensionId === extensionId
     && source.externalId === externalId
   );
-  const selected = matching.find((source) => source.active)
-    ?? (matching.length === 1 ? matching[0] : null);
-  const sourceId = selected?.sourceId?.trim();
+  const active = matching.filter((source) => source.active);
+  // A library route with several source rows is only resolvable when the
+  // persisted media row names exactly one active owner. Never use the APK's
+  // preferred language or the first row to break an ownership ambiguity.
+  const selected = active.length === 1
+    ? active[0]
+    : active.length === 0 && matching.length === 1
+      ? matching[0]
+      : null;
+  if (!selected) return null;
+  const sourceId = selected.sourceId?.trim();
   return sourceId && sourceId !== "0"
     ? extensionId + "@" + sourceId
     : extensionId;
