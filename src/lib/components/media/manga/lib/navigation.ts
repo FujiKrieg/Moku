@@ -1,6 +1,6 @@
 import { readerState } from "#lib/state/mangaReader.svelte.ts";
 import { resolveStripSeekIndex } from "./seekActivation.ts";
-import { isReaderTransitionCurrent, ReaderTransitionEpoch } from "./readerTransitionGuard.ts";
+import { cancelReaderTurnState, isReaderTransitionCurrent, ReaderTransitionEpoch } from "./readerTransitionGuard.ts";
 import { withServerAuth } from "#lib/core/net/serverFetch.ts";
 import type { Chapter } from "#lib/types/index.ts";
 
@@ -42,8 +42,7 @@ function cancelTimedTurnForSeek() {
   if (!timedTurnActive) return;
   transitionEpoch.invalidate();
   timedTurnActive = false;
-  readerState.turning = false;
-  readerState.boundaryFading = false;
+  cancelReaderTurnState(readerState);
 }
 
 function shownPageUrls(): string[] {
