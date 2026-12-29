@@ -3053,3 +3053,9 @@ G3/F3 was corrected after finding the library list query deliberately omits per-
 ## Fail-closed para variantes legadas ambíguas — 29/12/2026
 
 A inferência por package + idioma só aceita um runtime variant único. Sem identidade única, o caminho local mantém `mediaSourceId`, mas o runtime extension ID fica vazio para impedir refresh pela rota-base. A ação explícita reporta erro em vez de sincronizar uma variante padrão. Testes adicionais cobrem base EN com duas variantes PT-BR, package ausente/diferente e agregação ALL.
+
+## G1/F1 — refresh/retry source-scoped e CI concluída (29/12/2026)
+
+Os handlers de atualização e retry agora repassam a lista exata de fontes selecionadas na ficha, sem voltar ao inventário genérico/ativo. O contexto é mantido no componente e a operação de abertura usa sua própria cópia para isolar requests concorrentes.
+
+Validação automatizada: Moku Desktop run `52534993995` e Windows Rust run `52534994000`, ambos success no código SHA `63c0eb06ee0b9584e9c1d1b914116a6fa8817c1d`; Tsunagu PR CI run `52533606128` success no SHA `3508e317a0bb138e153e1a67bf6a2d22c0254472`. Setup integrado e aceite manual no Windows continuam pendentes.
