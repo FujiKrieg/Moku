@@ -12,7 +12,6 @@ export interface ChapterSourceRequest {
   available: boolean;
 }
 
-/** Resolve a chapter to the exact persisted source row that owns it. */
 /**
  * When a saved title has no usable extension route, keep persisted extension
  * chapters readable only when their owner is unambiguous: a single unavailable
@@ -32,6 +31,7 @@ export function selectPersistedSourceForLocalReading(
     : null;
 }
 
+/** Resolve a chapter to the exact persisted source row that owns it. */
 export function chapterSourceRequestForStoredChapter(
   chapter: Pick<Chapter, "sourceId">,
   sources: readonly MediaSource[] = [],
