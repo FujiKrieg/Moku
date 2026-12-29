@@ -122,7 +122,7 @@
     const idx = Math.max(0, resumeTo - 1);
     stripRestoreTimer = setTimeout(() => {
       stripRestoreTimer = null;
-      void scrollToFlatIndex(idx, offset > 0 ? offset : 0.5);
+      void scrollToFlatIndex(idx, offset > 0 ? offset : 0.5, offset > 0);
     }, 0);
   }
 
@@ -778,13 +778,13 @@
   export function captureAnchor()              { stripRef?.captureAnchor(); }
   export function restoreAnchor()              { stripRef?.restoreAnchor(); }
   export function notifyScrollCenter(idx: number)        { stripRef?.notifyScrollCenter(idx); }
-  export async function scrollToFlatIndex(idx: number, pageOffset = 0.5) {
+  export async function scrollToFlatIndex(idx: number, pageOffset = 0.5, holdAfterAlign = true) {
     const token = stripHoldEpoch.begin();
     stopHold?.();
     stopHold = null;
     stripRef?.cancelPendingAnchorRestore();
     await stripRef?.scrollToFlatIndex(idx);
-    if (!stripHoldEpoch.isCurrent(token) || !containerEl) return;
+    if (!stripHoldEpoch.isCurrent(token) || !containerEl || !holdAfterAlign) return;
     const slot = containerEl.getElementsByClassName("strip-slot")[idx];
     if (slot instanceof HTMLElement && stripHoldEpoch.isCurrent(token)) {
       stopHold = holdPosition(containerEl, () => alignStrip(idx, pageOffset));
