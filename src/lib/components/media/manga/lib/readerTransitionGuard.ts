@@ -13,6 +13,26 @@ export function isReaderTransitionCurrent(
     expectedPage === activePage;
 }
 
+/**
+ * A failed asynchronous peel may use its non-animated fallback only while the
+ * exact chapter/page that initiated it is still active. Page numbers alone
+ * are not identities: a newly opened chapter commonly starts at page 1 too.
+ */
+export function canFallbackAfterPeel(
+  expectedChapterId: string | null | undefined,
+  expectedPage: number,
+  activeChapterId: string | null | undefined,
+  activePage: number,
+  turning: boolean,
+): boolean {
+  return !turning && isReaderTransitionCurrent(
+    expectedChapterId,
+    expectedPage,
+    activeChapterId,
+    activePage,
+  );
+}
+
 /** Invalidates delayed navigation callbacks when the reader is explicitly repositioned. */
 export class ReaderTransitionEpoch {
   private value = 0;
