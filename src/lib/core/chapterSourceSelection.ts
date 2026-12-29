@@ -1,12 +1,33 @@
-import type { Extension, MediaSource } from "#lib/server-adapters/types.ts";
+import type { Chapter, Extension, MediaSource } from "#lib/server-adapters/types.ts";
 import { canonicalLang } from "#lib/core/lang.ts";
 
 export interface ChapterSourceRequest {
-  extensionId: string;
+  /** Exact Tsunagu MediaSource row. Null only for legacy server responses without source metadata. */
+  mediaSourceId: string | null;
+  /** Null when the persisted source is detached from its extension repository. */
+  extensionId: string | null;
   externalId: string;
   language: string;
   chaptersSyncedAt: string | null;
   available: boolean;
+}
+
+/** Resolve a chapter to the exact persisted source row that owns it. */
+export function chapterSourceRequestForStoredChapter(
+  chapter: Pick<Chapter, "sourceId">,
+  sources: readonly MediaSource[],
+): ChapterSourceRequest | null {
+  if (!chapter.sourceId) return null;
+  const source = sources.find((candidate) => candidate.id === chapter.sourceId);
+  if (!source) return null;
+  return {
+    mediaSourceId: source.id,
+    extensionId: source.extensionId ?? null,
+    externalId: source.externalId,
+    language: canonicalLang(source.extensionLang ?? "unknown"),
+    chaptersSyncedAt: source.chaptersSyncedAt ?? null,
+    available: source.available,
+  };
 }
 
 export type InstalledLanguageVariant = Pick<Extension, "id" | "lang" | "packageName">;
@@ -104,6 +125,7 @@ function selectedRequest(
     }
   }
   return {
+    mediaSourceId: match?.id ?? null,
     extensionId: resolvedExtensionId,
     externalId,
     language: canonicalLang(language),
@@ -123,6 +145,7 @@ function requestForSource(source: MediaSource, installedVariants: readonly Insta
     ? source.extensionId + "@" + source.sourceId
     : inferred ?? source.extensionId;
   return {
+    mediaSourceId: source.id,
     extensionId: variant,
     externalId: source.externalId,
     language: canonicalLang(source.extensionLang),
@@ -159,14 +182,15 @@ export function buildChapterSourceRequests(
     const request = isSelectedDefault
       ? selectedRequest(rows, selectedExtensionId, selectedExternalId, language, installedVariants)
       : requestForSource(row, installedVariants);
-    if (request) requests.set(`${request.extensionId}\0${request.externalId}`, request);
+    if (request) requests.set(`${request.mediaSourceId ?? ""}\0${request.extensionId ?? ""}\0${request.externalId}`, request);
   }
   const selected = selectedRequest(rows, selectedExtensionId, selectedExternalId, language, installedVariants);
-  requests.set(`${selected.extensionId}\0${selected.externalId}`, selected);
+  requests.set(`${selected.mediaSourceId ?? ""}\0${selected.extensionId ?? ""}\0${selected.externalId}`, selected);
   const order = [...new Set(languageOrder.map(canonicalLang))];
   return [...requests.values()].sort((a, b) => {
     const ai = order.indexOf(a.language), bi = order.indexOf(b.language);
     return (ai < 0 ? Number.MAX_SAFE_INTEGER : ai) - (bi < 0 ? Number.MAX_SAFE_INTEGER : bi)
-      || a.extensionId.localeCompare(b.extensionId) || a.externalId.localeCompare(b.externalId);
+      || (a.mediaSourceId ?? "").localeCompare(b.mediaSourceId ?? "")
+      || (a.extensionId ?? "").localeCompare(b.extensionId ?? "") || a.externalId.localeCompare(b.externalId);
   });
 }
