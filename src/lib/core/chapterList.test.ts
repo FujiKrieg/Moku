@@ -140,3 +140,26 @@ test("reader chapter order preserves scanlator preferences without reordering so
 
   assert.deepEqual(reader.map(c => c.id), ["preferred-copy", "next-chapter"]);
 });
+
+test("resume fails closed when the saved chapter belongs to another source variant", () => {
+  const activeEnglishInventory = [
+    ch(1, { id: "en-chapter-1", sourceOrder: 0 }),
+    ch(2, { id: "en-chapter-2", sourceOrder: 1 }),
+  ];
+
+  assert.equal(
+    pickResume(activeEnglishInventory, { chapterId: "pt-br-chapter-7", pageNumber: 7 }),
+    null,
+  );
+});
+
+test("resume still selects the exact saved chapter when it exists in the selected source inventory", () => {
+  const sourceInventory = [
+    ch(1, { id: "pt-br-chapter-6", sourceOrder: 0 }),
+    ch(2, { id: "pt-br-chapter-7", sourceOrder: 1 }),
+  ];
+
+  const result = pickResume(sourceInventory, { chapterId: "pt-br-chapter-7", pageNumber: 7 });
+  assert.equal(result?.chapter.id, "pt-br-chapter-7");
+  assert.equal(result?.resumePage, 7);
+});

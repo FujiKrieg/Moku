@@ -48,29 +48,31 @@ export function buildChapterList(chapters: Chapter[], prefs: ChapterDisplayPrefs
 
   if (preferredScanlator) {
     // Drop other groups' copies of chapters the preferred group has.
+    const languageNumber = (chapter: Chapter) => `${chapter.sourceLanguage ?? ''}: ${chapter.chapterNumber}`
     const covered = new Set(
-      base.filter(c => c.scanlator === preferredScanlator && c.chapterNumber >= 0).map(c => c.chapterNumber),
+      base.filter(c => c.scanlator === preferredScanlator && c.chapterNumber >= 0).map(languageNumber),
     )
-    base = base.filter(c => c.scanlator === preferredScanlator || c.chapterNumber < 0 || !covered.has(c.chapterNumber))
+    base = base.filter(c => c.scanlator === preferredScanlator || c.chapterNumber < 0 || !covered.has(languageNumber(c)))
   }
 
   if (scanlatorFilter.length > 0) {
-    const seen = new Map<number, Chapter>()
+    const seen = new Map<string, Chapter>()
     const unnumbered: Chapter[] = []
     for (const ch of base) {
       if (ch.chapterNumber < 0) {
         if (!scanlatorForce || scanlatorFilter.includes(ch.scanlator ?? '')) unnumbered.push(ch)
         continue
       }
-      const existing = seen.get(ch.chapterNumber)
+      const chapterKey = `${ch.sourceLanguage ?? ''}:${ch.chapterNumber}`
+      const existing = seen.get(chapterKey)
       if (!existing) {
         if (!scanlatorForce || scanlatorFilter.includes(ch.scanlator ?? '')) {
-          seen.set(ch.chapterNumber, ch)
+          seen.set(chapterKey, ch)
         }
       } else {
         const np = scanlatorFilter.indexOf(ch.scanlator ?? '')
         const op = scanlatorFilter.indexOf(existing.scanlator ?? '')
-        if (np !== -1 && (op === -1 || np < op)) seen.set(ch.chapterNumber, ch)
+        if (np !== -1 && (op === -1 || np < op)) seen.set(chapterKey, ch)
       }
     }
     base = [...seen.values(), ...unnumbered].sort((a, b) => sortByMode(a, b, sortMode))
@@ -95,6 +97,9 @@ export function pickResume(asc: Chapter[], resume?: { chapterId: string; pageNum
   const lastRead = asc.findLastIndex(c => c.read)
   const type = lastRead >= 0 ? 'continue' : 'start'
   const at = resume ? asc.findIndex(c => c.id === resume.chapterId) : -1
+  // A missing chapter may belong to another language/source variant. Never
+  // continue with an unrelated chapter merely because it is first in this list.
+  if (resume && at < 0) return null
   if (at >= 0 && !asc[at].read) return { chapter: asc[at], type, resumePage: resume!.pageNumber || null }
   // Finished where you last were, so carry on after it rather than at an older unfinished chapter.
   const after = at >= 0 ? asc.find((c, i) => i > at && !c.read) : undefined

@@ -1,4 +1,5 @@
 import type { Manga, Chapter }                      from '#lib/types/index.ts'
+import type { SourceMigrationDraft } from '#lib/components/extensions/lib/sourceMigrationDraft.ts'
 import type { BookmarkEntry } from '#lib/types/history.ts'
 import type { MangaPrefs } from '#lib/types/settings.ts'
 import { DEFAULT_MANGA_PREFS }                            from '#lib/types/settings.ts'
@@ -15,10 +16,12 @@ import { loadBookmarks, saveBookmarks }           from '#lib/core/persistence/pe
 import { goto }                                       from '$app/navigation'
 import { t }                                          from '#lib/i18n/index.svelte.ts'
 import { recordPerformanceSample, startPerformanceSpan } from '#lib/core/performance/performanceMetrics.ts'
-import { shouldSyncRemoteChapterInventory, type ChapterSyncMode } from '#lib/core/seriesChapterSync.ts'
+import { shouldSyncRemoteChapterInventory, shouldSyncRemoteSource, type ChapterSyncMode } from '#lib/core/seriesChapterSync.ts'
+import { sameChapterLoadRequest, type ChapterLoadRequest } from '#lib/core/chapterLoadRequest.ts'
 import { readingProgressFromChapters } from '#lib/core/chapterProgress.ts'
 import { findSourceChapterSyncTimestamp } from '#lib/components/browse/lib/sourceChapterStats.ts'
 import { selectSeriesCacheEvictions } from '#lib/core/seriesCache.ts'
+import type { ChapterSourceRequest } from '#lib/core/chapterSourceSelection.ts'
 
 const MAX_CACHED_SERIES_CHAPTERS = 24
 const CHAPTER_TTL_MS = 2 * 60 * 1000
@@ -53,6 +56,27 @@ export interface MigrationSearchSession {
   selectedLang: string;
   resultsScrollTop: number;
   target: { mediaId: string; extensionId: string; sourceEntryId: string; title: string; coverUrl?: string | null } | null;
+  sourceChapterCount?: number;
+}
+
+export interface BatchMigrationSearchTitle {
+  id: string;
+  title: string;
+  thumbnailUrl: string;
+  contentType?: string | null;
+}
+
+/** In-memory handoff between source-library batch review and Global Search. */
+export interface BatchMigrationSearchSession {
+  stage: "search" | "return";
+  sourceId: string;
+  sourceName: string;
+  sourceIconUrl: string;
+  packageName: string;
+  contentType?: string | null;
+  manga: BatchMigrationSearchTitle[];
+  currentIndex: number;
+  draft: SourceMigrationDraft;
 }
 
 // Old links and bookmarks name a title as "extension:sourceId"; the server knows its media id.
@@ -75,13 +99,16 @@ function mapChapter(
 	c: TsunaguChapter,
 	mangaId: string,
 	fallbackOrder: number,
+	sourceLanguage?: string | null,
+	sourceOrderOverride?: number,
 ): Chapter {
 	return {
 		id: c.id,
+		sourceId: c.sourceId ?? null,
 		name: c.title ?? '',
 		chapterNumber: deriveChapterNumber(c.number, c.title ?? ''),
 		sourceChapterNumber: c.number,
-		sourceOrder: c.sourceOrder ?? fallbackOrder,
+		sourceOrder: sourceOrderOverride ?? c.sourceOrder ?? fallbackOrder,
 		read: c.completed ?? false,
 		downloaded: c.downloaded ?? (c.download?.status === 'DONE'),
 		bookmarked: false,
@@ -91,6 +118,7 @@ function mapChapter(
 		mangaId,
 		uploadDate: c.uploadedAt,
 		scanlator: c.scanlator ?? null,
+		sourceLanguage: sourceLanguage && sourceLanguage !== "unknown" ? sourceLanguage : null,
 	}
 }
 
@@ -113,6 +141,7 @@ class SeriesStore {
   activeChapter       = $state<Chapter | null>(null)
   bookmarks           = $state<BookmarkEntry[]>([])
   migrationSession    = $state<MigrationSearchSession | null>(null)
+  batchMigrationSearchSession = $state<BatchMigrationSearchSession | null>(null)
 
   #resume      = $state<Map<string, ResumePoint>>(new Map())
   #rawChapters = $state<Map<string, Chapter[]>>(new Map())
@@ -120,6 +149,9 @@ class SeriesStore {
   #lastUsed    = new Map<string, number>()
   #cacheClock  = 0
   #abortCtrls  = new Map<string, AbortController>()
+  #chapterLoads = new Map<string, { request: ChapterLoadRequest; promise: Promise<boolean> }>()
+  #sourceRequests = new Map<string, readonly ChapterSourceRequest[]>()
+  #sourceSignatures = new Map<string, string>()
   #loading     = $state<Set<string>>(new Set())
   #errors      = $state<Map<string, string>>(new Map())
 
@@ -151,6 +183,11 @@ class SeriesStore {
     if (chapters) this.#touchChapterCache(mediaId)
     return chapters ?? []
   }
+
+  /** Exact source-scoped inventory context used to populate the reader chapter list. */
+  chapterSourceRequestsFor(mediaId: string): readonly ChapterSourceRequest[] {
+    return this.#sourceRequests.get(mediaId) ?? []
+  }
   isLoadingChapters(mediaId: string)      { return this.#loading.has(mediaId) }
   chapterError(mediaId: string)           { return this.#errors.get(mediaId) ?? null }
 
@@ -159,13 +196,48 @@ class SeriesStore {
     force = false,
     syncMode: ChapterSyncMode = 'never',
     chaptersSyncedAt?: string | null,
+    sourceRequests?: readonly ChapterSourceRequest[],
   ): Promise<boolean> {
-    if (!force && this.#isFresh(mediaId)
-      && !shouldSyncRemoteChapterInventory(syncMode, this.chaptersFor(mediaId).length, chaptersSyncedAt)) {
+    if (sourceRequests) this.#sourceRequests.set(mediaId, [...sourceRequests])
+    const effectiveSources = sourceRequests ?? this.#sourceRequests.get(mediaId)
+    const sourceSignature = effectiveSources?.length
+      ? JSON.stringify(effectiveSources.map(({ mediaSourceId, extensionId, externalId, language }) => [mediaSourceId, extensionId, externalId, language]))
+      : ''
+    const previousSourceSignature = this.#sourceSignatures.get(mediaId) ?? ''
+    if (this.#rawChapters.has(mediaId) && previousSourceSignature !== sourceSignature) {
+      // Never leave the previous language visible while the newly selected
+      // source set is still loading. A failed request also stays retryable.
+      this.#rawChapters = new Map(this.#rawChapters).set(mediaId, [])
+      this.#sourceSignatures.set(mediaId, sourceSignature)
+      this.#fetchedAt.delete(mediaId)
+    }
+    const request: ChapterLoadRequest = { force, syncMode, chaptersSyncedAt, sourceSignature }
+    const pending = this.#chapterLoads.get(mediaId)
+    if (pending && sameChapterLoadRequest(pending.request, request)) return pending.promise
+
+    if (!force && this.#isFresh(mediaId, sourceSignature)
+      && (!effectiveSources?.length || !shouldSyncRemoteChapterInventory(syncMode, this.chaptersFor(mediaId).length, chaptersSyncedAt))) {
       recordPerformanceSample('series.chapter_inventory', 0, 'cache_hit')
       return false
     }
 
+    const promise = this.#loadChaptersNow(mediaId, syncMode, chaptersSyncedAt, effectiveSources, sourceSignature)
+    const current = { request, promise }
+    this.#chapterLoads.set(mediaId, current)
+    try {
+      return await promise
+    } finally {
+      if (this.#chapterLoads.get(mediaId) === current) this.#chapterLoads.delete(mediaId)
+    }
+  }
+
+  async #loadChaptersNow(
+    mediaId: string,
+    syncMode: ChapterSyncMode,
+    chaptersSyncedAt?: string | null,
+    sourceRequests?: readonly ChapterSourceRequest[],
+    sourceSignature = '',
+  ): Promise<boolean> {
     let loadedFromBackend = false
     const finishMeasurement = startPerformanceSpan('series.chapter_inventory')
     let measurementStatus: 'success' | 'error' | 'cancelled' | 'partial' = 'success'
@@ -183,6 +255,78 @@ class SeriesStore {
       // Chapter.readingProgress DataLoader. If source metadata explicitly says its
       // inventory is unsynced, call SyncChapters directly instead of first asking
       // SQLite for a list we already know is missing.
+      if (sourceRequests?.length) {
+        const sourceResults = await Promise.all(sourceRequests.map(async (source, sourceIndex) => {
+          let syncError: unknown = null
+          if (syncMode === 'force' && (!source.available || !source.extensionId)) {
+            syncError = new Error(`Source ${source.externalId} is unavailable for remote chapter refresh`)
+          } else if (source.available && source.extensionId && shouldSyncRemoteSource(syncMode, source.chaptersSyncedAt)) {
+            try {
+              const resolved = await tsunagu.resolveMediaEntry(source.extensionId, source.externalId, true)
+              if (!resolved) {
+                throw new Error(`Source ${source.extensionId} returned no media during chapter refresh`)
+              }
+              if (resolved.id !== mediaId) {
+                throw new Error(`Source ${source.extensionId} resolved to a different title`)
+              }
+            } catch (error) {
+              if (ctrl.signal.aborted) throw error
+              syncError = error
+            }
+          }
+          try {
+            const rows = source.mediaSourceId
+              ? await tsunagu.chaptersForSource(mediaId, source.mediaSourceId)
+              : source.extensionId
+                ? await tsunagu.chapters(mediaId, { extensionId: source.extensionId, externalId: source.externalId })
+                : (() => { throw new Error(`Persisted source ${source.externalId} has no exact database identity`) })()
+            return { source, sourceIndex, rows, syncError, fetchError: null as unknown }
+          } catch (fetchError) {
+            return { source, sourceIndex, rows: [] as TsunaguChapter[], syncError, fetchError }
+          }
+        }))
+        if (ctrl.signal.aborted) { measurementStatus = 'cancelled'; return false }
+        const loaded = sourceResults.filter((result) => result.fetchError === null)
+        if (loaded.length === 0) {
+          throw sourceResults.find((result) => result.fetchError)?.fetchError ?? new Error('No source chapters could be loaded')
+        }
+        const combined = loaded.flatMap(({ source, sourceIndex, rows }) => rows.map((chapter, index) => ({
+          chapter,
+          language: source.language,
+          order: sourceIndex * 1_000_000 + (chapter.sourceOrder ?? index),
+        })))
+        const seenChapterIds = new Set<string>()
+        const unique = combined.filter((item) => {
+          if (seenChapterIds.has(item.chapter.id)) return false
+          seenChapterIds.add(item.chapter.id)
+          return true
+        })
+        const rawChapters = unique.map((item) => item.chapter)
+        const readingProgress = readingProgressFromChapters(rawChapters)
+        this.#setChapters(
+          mediaId,
+          applyProgress(unique.map((item, index) => mapChapter(item.chapter, mediaId, index, item.language, item.order)), readingProgress),
+          sourceSignature,
+        )
+        loadedFromBackend = true
+        void this.#loadResumePoint(mediaId)
+
+        const sourceErrors = sourceResults.flatMap((result) => [
+          ...(result.syncError ? [result.syncError] : []),
+          ...(result.fetchError ? [result.fetchError] : []),
+        ])
+        if (sourceErrors.length) {
+          measurementStatus = 'partial'
+          const firstError = sourceErrors[0]
+          const info = sourceErrorInfo(firstError)
+          const message = info
+            ? (info.cloudflare ? t('series.errors.cloudflare') : `${info.label} — ${info.message}`)
+            : (firstError instanceof Error ? firstError.message : String(firstError))
+          this.#errors = new Map(this.#errors).set(mediaId, message)
+        }
+        return true
+      }
+
       let storedChapters: TsunaguChapter[] = []
       let chapters: TsunaguChapter[] = []
       let syncError: unknown = null
@@ -280,6 +424,8 @@ class SeriesStore {
       for (const chapter of nextChapters.get(mediaId) ?? []) clearPageCache(chapter.id)
       nextChapters.delete(mediaId)
       this.#fetchedAt.delete(mediaId)
+      this.#sourceSignatures.delete(mediaId)
+      this.#sourceRequests.delete(mediaId)
       this.#lastUsed.delete(mediaId)
 
       if (nextResume.has(mediaId)) {
@@ -296,15 +442,18 @@ class SeriesStore {
     this.#errors = nextErrors
   }
 
-  #setChapters(mediaId: string, chapters: Chapter[]) {
+  #setChapters(mediaId: string, chapters: Chapter[], sourceSignature = '') {
     this.#rawChapters = new Map(this.#rawChapters).set(mediaId, chapters)
+    this.#sourceSignatures.set(mediaId, sourceSignature)
     this.#fetchedAt.set(mediaId, Date.now())
     this.#touchChapterCache(mediaId)
     this.#pruneChapterCache()
   }
 
-  #isFresh(mediaId: string): boolean {
-    return this.#rawChapters.has(mediaId) && Date.now() - (this.#fetchedAt.get(mediaId) ?? 0) < CHAPTER_TTL_MS
+  #isFresh(mediaId: string, sourceSignature = ''): boolean {
+    return this.#rawChapters.has(mediaId)
+      && (this.#sourceSignatures.get(mediaId) ?? '') === sourceSignature
+      && Date.now() - (this.#fetchedAt.get(mediaId) ?? 0) < CHAPTER_TTL_MS
   }
 
   // The server's resume point holds the exact page, which progress alone can't give.
@@ -312,13 +461,17 @@ class SeriesStore {
     const rp = await tsunagu.resumePoint(mediaId).catch(() => null)
     if (!rp?.page || rp.completed) return
     const page = rp.page
+    // Resume progress is media-wide and can belong to a source variant that is
+    // not in the currently loaded chapter inventory. Keep its exact chapter ID
+    // even when this particular list cannot hydrate lastPageRead for that row.
     const chapter = this.chaptersFor(mediaId).find(c => c.id === rp.chapterId)
-    if (!chapter) return
-    this.patchChapters(mediaId, cs => cs.map(c => c.id === rp.chapterId ? { ...c, lastPageRead: page } : c))
+    if (chapter) {
+      this.patchChapters(mediaId, cs => cs.map(c => c.id === rp.chapterId ? { ...c, lastPageRead: page } : c))
+    }
     const savedAt = Date.parse(rp.updatedAt) || 0
     if ((this.#resume.get(mediaId)?.savedAt ?? 0) >= savedAt) return
     // Progress carries how far into the page you were; older apps sent page / total, which decodes to a whole page.
-    const into = chapter.pageCount ? rp.progress * chapter.pageCount - (page - 1) : 0
+    const into = chapter?.pageCount ? rp.progress * chapter.pageCount - (page - 1) : 0
     const offset = into > 0 && into < 0.995 ? into : 0
     this.#resume = new Map(this.#resume).set(mediaId, { chapterId: rp.chapterId, pageNumber: page, offset, savedAt })
   }
@@ -343,6 +496,9 @@ class SeriesStore {
   reset() {
     for (const c of this.#abortCtrls.values()) c.abort()
     this.#abortCtrls.clear()
+    this.#chapterLoads.clear()
+    this.#sourceRequests.clear()
+    this.#sourceSignatures.clear()
     this.#rawChapters = new Map()
     this.#fetchedAt.clear()
     this.#lastUsed.clear()
@@ -354,6 +510,7 @@ class SeriesStore {
     this.previewManga = null
     this.activeChapter = null
     this.migrationSession = null
+    this.batchMigrationSearchSession = null
   }
 
   invalidateChapters(mediaId: string) {
@@ -365,6 +522,9 @@ class SeriesStore {
   }
 
   ingestEntry(entry: LibraryEntry) {
+    // A source-scoped chapter inventory must not be replaced by the active
+    // source snapshot returned by a generic metadata refresh.
+    if (this.#sourceRequests.get(entry.id)?.length) return
     // libraryEntry intentionally omits chapters; only ingest when a caller has
     // supplied a chapter snapshot explicitly.
     if (!entry.chapters || this.#isFresh(entry.id)) return
@@ -463,25 +623,31 @@ type SeriesRef = Pick<Manga, 'id' | 'extensionId' | 'sourceEntryId' | 'extension
 // Load fast title metadata independently from the remote chapter inventory.
 // Previews can render the title before a slow or protected source finishes syncing chapters.
 export async function loadSeriesMetadata(m: SeriesRef, force = false): Promise<Manga> {
-  const key = CACHE_KEYS.MANGA(m.id)
+  const hasSelectedSource = !!(m.extensionId && m.sourceEntryId)
+  const cacheIdentity = hasSelectedSource ? `${m.id}:source:${m.extensionId}:${m.sourceEntryId}` : m.id
+  const key = CACHE_KEYS.MANGA(cacheIdentity)
   if (force) cache.clear(key)
   const cacheHit = !force && cache.ageOf(key) !== undefined
   const finishMeasurement = startPerformanceSpan("series.metadata")
   try {
     const manga = await cache.get(key, async () => {
-      // Search and Popular results already carry the canonical Tsunagu media ID.
-      // Read the persisted title row first; resolving the source again can take
-      // seconds (or tens of seconds) and repeats data already stored by ForSources.
-      let entry: LibraryEntry | null = await tsunagu.libraryEntry(m.id)
-      // Keep a compatibility fallback for a legacy/remote reference that does
-      // not yet have a stored media row in this Tsunagu database.
-      if (!entry && m.inLibrary !== true && m.extensionId && m.sourceEntryId) {
-        entry = await tsunagu.resolveMediaEntry(m.extensionId, m.sourceEntryId)
+      // Resolve the exact source variant first. A library row may point to another
+      // language variant and must not override the source the user actually opened.
+      let entry: LibraryEntry | null = hasSelectedSource
+        ? await tsunagu.resolveMediaEntry(m.extensionId!, m.sourceEntryId!).catch(() => null)
+        : await tsunagu.libraryEntry(m.id)
+      if ((!entry || entry.id !== m.id) && hasSelectedSource) {
+        entry = await tsunagu.libraryEntry(m.id)
       }
-      if (!entry) throw new Error(`Media ${m.id} not found`)
+      if (!entry && hasSelectedSource && m.inLibrary !== true) {
+        entry = await tsunagu.resolveMediaEntry(m.extensionId!, m.sourceEntryId!).catch(() => null)
+      }
+      if (!entry || entry.id !== m.id) throw new Error(`Media ${m.id} not found`)
       if (entry.extensionId) adoptLegacyKeys([[ `${entry.extensionId}:${entry.externalId}`, entry.id ]])
       if (force) seriesState.invalidateChapters(m.id)
-      seriesState.ingestEntry(entry)
+      // A source route loads its own chapter inventory immediately below;
+      // do not seed it with the active-source chapters returned by resolveMedia.
+      if (!hasSelectedSource) seriesState.ingestEntry(entry)
       return mapEntryToManga(entry)
     }, SERIES_TTL_MS)
     finishMeasurement(cacheHit ? "cache_hit" : "success")
