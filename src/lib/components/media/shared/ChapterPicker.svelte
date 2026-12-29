@@ -2,11 +2,12 @@
   import { onMount, tick } from "svelte";
   import type { Chapter } from "#lib/types/index.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
+  import { centeredListScrollTop } from "./chapterPickerScroll.ts";
 
   interface Props {
     chapters:  Chapter[];
     currentId: string | null;
-    onSelect:  (ch: Chapter) => void;
+    onSelect:  (ch: Chapter, visibleIndex: number) => void;
     onClose?:  () => void;
   }
 
@@ -36,7 +37,14 @@
     tick().then(() => {
       if (!currentId || !listEl) return;
       const el = listEl.querySelector(`[data-ch="${CSS.escape(currentId)}"]`) as HTMLElement | null;
-      el?.scrollIntoView({ block: "center" });
+      if (!el) return;
+      const maxScrollTop = Math.max(0, listEl.scrollHeight - listEl.clientHeight);
+      listEl.scrollTop = centeredListScrollTop(
+        el.offsetTop,
+        el.offsetHeight,
+        listEl.clientHeight,
+        maxScrollTop,
+      );
     });
   });
 
@@ -63,7 +71,7 @@
   {/if}
 
   <div class="list" bind:this={listEl} role="listbox" aria-label={t("media.chapterPicker.label")}>
-    {#each filtered as ch (ch.id)}
+    {#each filtered as ch, visibleIndex (ch.id)}
       <button
         type="button"
         class="row"
@@ -72,7 +80,7 @@
         role="option"
         aria-selected={ch.id === currentId}
         data-ch={ch.id}
-        onclick={() => onSelect(ch)}
+        onclick={() => onSelect(ch, visibleIndex)}
       >
         <span class="num">{chNum(ch.chapterNumber)}</span>
         <span class="name">{ch.name}</span>
@@ -109,6 +117,7 @@
   .filter input::placeholder { color: var(--text-faint); }
 
   .list {
+    position: relative;
     overflow-y: auto;
     flex: 1;
     min-height: 0;

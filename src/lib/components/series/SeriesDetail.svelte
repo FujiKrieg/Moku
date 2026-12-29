@@ -17,6 +17,10 @@
   import { downloadStore }             from '#lib/state/downloads.svelte.ts'
   import { saveScroll, getScroll }     from '#lib/state/app.svelte.ts'
   import { seriesState, seriesHref, loadSeriesMetadata, resolveMediaId } from '#lib/state/series.svelte.ts'
+  import { installedExtensionsState, loadInstalledExtensions } from '#lib/state/installedExtensions.svelte.ts'
+  import { buildChapterSourceRequests, chapterSourceRequestForStoredChapter, hasAvailableRemoteChapterSource, resolveSelectedSourceLanguage, selectPersistedSourceForLocalReading, type ChapterSourceRequest } from '#lib/core/chapterSourceSelection.ts'
+  import { canonicalLang } from '#lib/core/lang.ts'
+  import { applySelectedSourcePresentation, routeForSavedLibrarySource, selectMediaSourceVariant } from '#lib/core/sourceVariantSelection.ts'
   import { readerState } from '#lib/state/mangaReader.svelte.ts'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import { libraryState, loadLibrary, isInLibrary, foldersOf, setInLibrary, setInFolder, createFolder, adoptLegacyKeys } from '#lib/state/library.svelte.ts'
@@ -30,9 +34,9 @@
   import { errorMessage }              from '#lib/core/runBulk.ts'
   import { openMangaFolder }           from '#lib/core/filesystem.ts'
   import { pickResume, readProgress }  from '#lib/core/chapterList.ts'
-  import { analyzeChapterInventory } from '#lib/core/chapterInventory.ts'
+  import { analyzeMissingChapterNumbersBySource } from '#lib/core/chapterGaps.ts'
+  import { langBadge } from '#lib/core/lang.ts'
   import { trackerSyncNeedsChapterRefresh } from '#lib/core/chapterProgress.ts'
-import { findSourceChapterSyncTimestamp } from '#lib/components/browse/lib/sourceChapterStats.ts'
 
   import type { Manga, Chapter } from '#lib/types/index.ts'
   import type { Folder, TrackLink } from '#lib/server-adapters/types.ts'
@@ -41,7 +45,7 @@ import { findSourceChapterSyncTimestamp } from '#lib/components/browse/lib/sourc
   import TrackerPanel     from '#lib/components/series/panels/TrackerPanel.svelte'
   import MetadataMatchPanel from '#lib/components/series/panels/MetadataMatchPanel.svelte'
   import MigrateModal     from '#lib/components/shared/manga/MigrateModal.svelte'
-  import { clearKeywordSearchSnapshot } from '#lib/components/browse/lib/keywordSearchSession.ts'
+  import { clearKeywordSearchSnapshot, migrationSearchScope } from '#lib/components/browse/lib/keywordSearchSession.ts'
   import LibraryFolderPicker from '#lib/components/shared/manga/LibraryFolderPicker.svelte'
   import SeriesLinkPanel  from '#lib/components/shared/manga/SeriesLinkPanel.svelte'
   import SourcesPanel     from '#lib/components/series/panels/SourcesPanel.svelte'
@@ -64,8 +68,13 @@ import { findSourceChapterSyncTimestamp } from '#lib/components/browse/lib/sourc
 
   let mediaId = $state<string | null>(null)
   let manga   = $state<Manga | null>(null)
+  let selectedSourceLabel: string | null = $state(null)
+  // Keep the exact source selection used for this detail route so refresh/retry
+  // cannot fall back to the backend's active or preferred variant.
+  let activeChapterSourceRequests: ChapterSourceRequest[] = []
 
-  const isLocal      = $derived(manga != null && !manga.extensionId)
+  // Detached/removed extension titles are still remote content and must remain migratable.
+  const isLocal      = $derived(manga != null && !manga.extensionId && !manga.extensionRemovedAt)
   const inLibrary    = $derived(manga ? isInLibrary(manga) : false)
   const mangaFolders = $derived(mediaId ? foldersOf(mediaId) : [])
 
@@ -97,20 +106,24 @@ import { findSourceChapterSyncTimestamp } from '#lib/components/browse/lib/sourc
   })
 
   function clearMigrationSession() {
-    if (seriesState.migrationSession?.sourceMediaId === manga?.id) seriesState.migrationSession = null
+    const session = seriesState.migrationSession
+    if (session && session.sourceMediaId === manga?.id) {
+      clearKeywordSearchSnapshot(migrationSearchScope(session))
+      seriesState.migrationSession = null
+    }
   }
 
   function beginMigrationSearch() {
     if (!manga) return
-    clearKeywordSearchSnapshot()
-    seriesState.migrationSession = {
+    const session = {
       sourceMediaId: manga.id,
       sourceExtensionId: extensionId,
       sourceEntryId,
-      mode: 'switch',
+      mode: 'switch' as const,
       query: manga.title,
       contentType: manga.contentType ?? 'MANGA',
-      stage: 'search',
+      sourceChapterCount: seriesState.chaptersFor(manga.id).length,
+      stage: 'search' as const,
       results: [],
       searchErrors: [],
       selectedExtensionId: null,
@@ -118,6 +131,8 @@ import { findSourceChapterSyncTimestamp } from '#lib/components/browse/lib/sourc
       resultsScrollTop: 0,
       target: null,
     }
+    clearKeywordSearchSnapshot(migrationSearchScope(session))
+    seriesState.migrationSession = session
     void goto(`/browse?tab=keyword&q=${encodeURIComponent(manga.title)}`, { reset: false })
   }
 
@@ -164,12 +179,16 @@ import { findSourceChapterSyncTimestamp } from '#lib/components/browse/lib/sourc
     if (!mediaId || loadingManga || loadingChapters) return { state: 'loading' } as const
     const inventory = seriesState.chaptersFor(mediaId)
     if (inventory.length === 0) return { state: 'unavailable' } as const
-    const analysis = analyzeChapterInventory(inventory.map((chapter) => ({
+    const sources = analyzeMissingChapterNumbersBySource(inventory.map((chapter) => ({
       number: chapter.sourceChapterNumber ?? null,
       scanlator: chapter.scanlator,
+      sourceId: chapter.sourceId ?? null,
+      sourceLanguage: chapter.sourceLanguage ?? null,
     })))
-    if (analysis.missingChapterCount === null) return { state: 'inconclusive' } as const
-    return { state: 'ready', missingChapterCount: analysis.missingChapterCount, ranges: analysis.ranges } as const
+    if (sources.length === 0 || sources.every((source) => source.missingChapterCount === null)) {
+      return { state: 'inconclusive' } as const
+    }
+    return { state: 'ready', sources, ranges: sources.flatMap((source) => source.ranges) } as const
   })
   const hasSelection    = $derived(selectedIds.size > 0)
 
@@ -218,25 +237,168 @@ import { findSourceChapterSyncTimestamp } from '#lib/components/browse/lib/sourc
     const ctrl = new AbortController()
     openAbort = ctrl
     loadingManga = !manga
+    selectedSourceLabel = null
+    activeChapterSourceRequests = []
     try {
       const id = await routeMediaId()
       if (ctrl.signal.aborted) return null
       if (!id) throw new Error(t('series.detail.unknownError'))
       if (hasSource) adoptLegacyKeys([[`${extensionId}:${sourceEntryId}`, id]])
       mediaId = id
+      // Reuse the Library row immediately while the authoritative metadata request
+      // refreshes it. The row already owns the cached cover URL that the user just saw.
+      const librarySnapshot = libraryState.items.find(item => item.id === id)
+      if (librarySnapshot) {
+        manga = librarySnapshot
+        seriesState.activeManga = librarySnapshot
+        trackLinks = librarySnapshot.trackLinks ?? []
+        loadingManga = false
+      }
       // An empty library can be fully loaded. Only defer source sync while the load is in progress.
       const inLibrary = libraryState.loading ? undefined : isInLibrary({ id, inLibrary: false })
-      // Render the title as soon as its stored metadata is ready. Remote chapter
-      // synchronization continues independently and updates the list when it finishes.
-      const m = await loadSeriesMetadata({ id, inLibrary, extensionId: hasSource ? extensionId : undefined, sourceEntryId }, force)
+      let selectedSourceRequests: ChapterSourceRequest[] | undefined
+      // A library list row deliberately omits per-source metadata to keep
+      // Library fast. Load the saved media record by ID first, so its persisted
+      // sources can identify the exact owner before any extension resolver runs.
+      // Resolving a base extension route first can silently choose its preferred
+      // (often English) language variant instead of the source saved by Library.
+      let m = await loadSeriesMetadata({
+        id,
+        inLibrary,
+        extensionId: hasSource && !mid ? extensionId : undefined,
+        sourceEntryId: hasSource && !mid ? sourceEntryId : undefined,
+      }, force)
       if (ctrl.signal.aborted) return null
       manga = m
       seriesState.activeManga = m
       trackLinks = m.trackLinks ?? []
+
+      if (hasSource) {
+        const savedSourceExtensionId = hasSource && mid
+          ? routeForSavedLibrarySource(m.sources ?? librarySnapshot?.sources, extensionId, sourceEntryId)
+          : extensionId
+        if (hasSource && mid && !savedSourceExtensionId) {
+          throw new Error("The saved library source is missing or ambiguous. Refusing to resolve a preferred language variant.");
+        }
+        const resolvedSavedSourceExtensionId = savedSourceExtensionId ?? extensionId
+        let installed = installedExtensionsState.items
+        if (!installedExtensionsState.loaded) {
+          try { installed = await loadInstalledExtensions() } catch { /* Source metadata is a fallback when the extension catalog is unavailable. */ }
+          if (ctrl.signal.aborted) return null
+        }
+        const routeExtension = installed.find((extension) => extension.id === resolvedSavedSourceExtensionId)
+        const routeLanguage = routeExtension?.lang ?? "unknown"
+        const enabledExtensionLanguages = settingsState.settings.enabledExtensionLangs ?? ["all", "en", "pt-br"]
+        const extensionLanguageOrder = settingsState.settings.extensionLanguageOrder ?? ["pt-br", "en", "all"]
+        // The language stored on the selected source is part of the library
+        // identity. Global preferences may order source discovery, but must not
+        // switch a saved EN/ALL entry to PT-BR (or mutate its legacy SourceID).
+        let selectedSource = selectMediaSourceVariant(
+          m.sources,
+          resolvedSavedSourceExtensionId,
+          sourceEntryId,
+          routeLanguage,
+          !!mid,
+        )
+        // The Media row is shared by all variants. Present the title fields
+        // reported by the exact selected source instead of leaking the active
+        // variant's language into this route.
+        m = applySelectedSourcePresentation(m, selectedSource)
+        manga = m
+        seriesState.activeManga = m
+        const selectedLanguage = resolveSelectedSourceLanguage(selectedSource ?? undefined, routeLanguage)
+        selectedSourceRequests = buildChapterSourceRequests(
+          m.sources,
+          resolvedSavedSourceExtensionId,
+          sourceEntryId,
+          selectedLanguage,
+          enabledExtensionLanguages,
+          extensionLanguageOrder,
+          installed,
+        )
+        activeChapterSourceRequests = selectedSourceRequests
+        const selectedRequest = selectedLanguage === "all"
+          ? undefined
+          : selectedSourceRequests.find((request) =>
+              canonicalLang(request.language) === canonicalLang(selectedLanguage)
+            )
+        const legacySourceNeedsExactMetadata = !!selectedSource
+          && (!selectedSource.sourceId || selectedSource.sourceId === "0")
+          && !!selectedRequest?.extensionId
+          && selectedRequest.extensionId !== resolvedSavedSourceExtensionId
+        if (legacySourceNeedsExactMetadata && selectedRequest) {
+          // The base route may have returned the APK's preferred language before
+          // the missing legacy SourceID could be inferred. Refresh once through
+          // the exact selected variant; Tsunagu binds that identity as it updates
+          // the listing, so later opens return to the cache path.
+          try {
+            const exactVariant = await loadSeriesMetadata({
+              id,
+              inLibrary,
+              extensionId: selectedRequest.extensionId,
+              sourceEntryId,
+            }, true)
+            if (ctrl.signal.aborted) return null
+            if (exactVariant.id === id) {
+              m = exactVariant
+              selectedSource = selectMediaSourceVariant(
+                exactVariant.sources,
+                selectedRequest.extensionId,
+                sourceEntryId,
+                selectedLanguage,
+              ) ?? selectedSource
+              m = applySelectedSourcePresentation(m, selectedSource)
+              manga = m
+              seriesState.activeManga = m
+              trackLinks = exactVariant.trackLinks ?? trackLinks
+              // The library route keeps the base extension ID. Reuse the
+              // corrected language-specific metadata there on subsequent opens.
+              cache.set(CACHE_KEYS.MANGA(`${id}:source:${extensionId}:${sourceEntryId}`), exactVariant)
+            }
+          } catch (error) {
+            console.warn("series: exact legacy language refresh failed; keeping the available title snapshot", error)
+          }
+        }
+        const selectedInstalledExtension = selectedRequest
+          ? installed.find((extension) =>
+              extension.id === selectedRequest.extensionId
+              && canonicalLang(extension.lang) === canonicalLang(selectedLanguage)
+            )
+          : routeExtension
+        const languageSuffix = selectedLanguage && canonicalLang(selectedLanguage) !== "all"
+          ? ` (${selectedLanguage.toUpperCase()})`
+          : ""
+        selectedSourceLabel = selectedInstalledExtension?.displayName
+          ?? (selectedSource?.extensionName ? `${selectedSource.extensionName}${languageSuffix}` : null)
+      } else if (mid) {
+        // The extension owner may have been detached while the title and its
+        // chapter inventory remain local. Use only an unambiguous persisted
+        // source row, never another installed language or the APK preference.
+        const detachedSource = selectPersistedSourceForLocalReading(m.sources)
+        if (detachedSource) {
+          const localRequest = chapterSourceRequestForStoredChapter(
+            { sourceId: detachedSource.id },
+            m.sources ?? [],
+          )
+          if (localRequest) {
+            selectedSourceRequests = [localRequest]
+            activeChapterSourceRequests = selectedSourceRequests
+            selectedSourceLabel = detachedSource.extensionName
+              ? `${detachedSource.extensionName} (${canonicalLang(detachedSource.extensionLang ?? "unknown").toUpperCase()})`
+              : null
+          }
+        }
+      }
+
       const hasActiveSource = !!m.extensionId && !m.extensionRemovedAt
-      const chaptersSyncedAt = findSourceChapterSyncTimestamp(m.sources, m.extensionId, m.sourceEntryId)
-      const chapterLoad = seriesState.loadChapters(id, false, hasActiveSource ? 'if-empty' : 'never', chaptersSyncedAt)
-      void pullTracker(id, chapterLoad)
+      const chapterLoad = seriesState.loadChapters(
+        id,
+        false,
+        hasSource ? "if-empty" : (hasActiveSource ? "if-empty" : "never"),
+        undefined,
+        selectedSourceRequests ?? [],
+      )
+      void pullTracker(id, chapterLoad, selectedSourceRequests)
       return m
     } catch (e: any) {
       if (e?.name === 'AbortError') return null
@@ -249,7 +411,7 @@ import { findSourceChapterSyncTimestamp } from '#lib/components/browse/lib/sourc
   }
 
   let pulledMediaId: string | null = null
-  async function pullTracker(id: string, initialChapterLoad: Promise<boolean>) {
+  async function pullTracker(id: string, initialChapterLoad: Promise<boolean>, sourceRequests?: readonly ChapterSourceRequest[]) {
     if (pulledMediaId === id || trackLinks.length === 0) return
     pulledMediaId = id
     try {
@@ -258,7 +420,7 @@ import { findSourceChapterSyncTimestamp } from '#lib/components/browse/lib/sourc
       // unless the first request actually refreshed the backend inventory.
       const firstLoadRefreshedBackend = await initialChapterLoad
       if (!firstLoadRefreshedBackend || trackerSyncNeedsChapterRefresh(seriesState.chaptersFor(id), trackLinks)) {
-        await seriesState.loadChapters(id, true)
+        await seriesState.loadChapters(id, true, "never", undefined, sourceRequests)
       }
     } catch (e) {
       console.error('pullTracker', e)
@@ -405,9 +567,16 @@ import { findSourceChapterSyncTimestamp } from '#lib/components/browse/lib/sourc
     refreshing = true
     try {
       // loadChapters already owns the sync + stored-chapter fallback; avoid syncing twice.
-      await seriesState.loadChapters(id, true, manga?.extensionId && !manga.extensionRemovedAt ? 'force' : 'never')
+      const refreshed = await seriesState.loadChapters(
+        id,
+        true,
+        'force',
+        undefined,
+        activeChapterSourceRequests.length ? activeChapterSourceRequests : undefined,
+      )
       const syncError = seriesState.chapterError(id)
       if (syncError) throw new Error(syncError)
+      if (!refreshed) throw new Error('Chapter refresh was cancelled before completion')
       addToast({ kind: 'success', title: t('series.detail.chaptersRefreshed'), body: t('series.detail.chaptersAvailable', { count: seriesState.chaptersFor(id).length }) })
     } catch (e) {
       addToast({ kind: 'error', title: t('series.detail.refreshFailed'), body: errorMessage(e) })
@@ -418,7 +587,17 @@ import { findSourceChapterSyncTimestamp } from '#lib/components/browse/lib/sourc
 
   async function retryChapterLoad() {
     if (!mediaId || loadingChapters) return
-    await seriesState.loadChapters(mediaId, true, manga?.extensionId && !manga.extensionRemovedAt ? 'force' : 'never')
+    const sourceRequests = activeChapterSourceRequests
+    const hasRemoteSource = sourceRequests.length
+      ? hasAvailableRemoteChapterSource(sourceRequests)
+      : !!manga?.extensionId && !manga.extensionRemovedAt
+    await seriesState.loadChapters(
+      mediaId,
+      true,
+      hasRemoteSource ? 'force' : 'never',
+      undefined,
+      sourceRequests.length ? sourceRequests : undefined,
+    )
   }
 
   function buildCtxItems(ch: Chapter, idx: number): MenuEntry[] {
@@ -495,6 +674,7 @@ import { findSourceChapterSyncTimestamp } from '#lib/components/browse/lib/sourc
   <SeriesHeader
     {isLocal}
     {manga}
+    sourceLabelOverride={selectedSourceLabel}
     {loadingManga}
     totalCount={progress.total}
     {readCount}
@@ -588,12 +768,23 @@ import { findSourceChapterSyncTimestamp } from '#lib/components/browse/lib/sourc
         <span>{t('series.chapterList.gapsUnavailable')}</span>
       {:else if chapterGapSummary.state === 'inconclusive'}
         <span>{t('series.chapterList.gapsInconclusive')}</span>
-      {:else if chapterGapSummary.state === 'ready' && chapterGapSummary.missingChapterCount === 0}
-        <span>{t('series.chapterList.gapsNone')}</span>
       {:else if chapterGapSummary.state === 'ready'}
-        <strong>{t('series.chapterList.gapsSummary', { count: chapterGapSummary.missingChapterCount })}</strong>
-        {#each chapterGapSummary.ranges as gap (gap.after + '-' + gap.before)}
-          <span class="chapter-gap-range">{t('series.chapterList.gapRange', { count: gap.missingCount, first: gap.firstMissing, last: gap.lastMissing, after: gap.after, before: gap.before })}</span>
+        {#each chapterGapSummary.sources as source (source.key)}
+          <span class="chapter-gap-source">
+            {#if chapterGapSummary.sources.length > 1}
+              <strong>[{source.sourceLanguage ? langBadge(source.sourceLanguage) : '?'}]</strong>
+            {/if}
+            {#if source.missingChapterCount === null}
+              <span>{t('series.chapterList.gapsInconclusive')}</span>
+            {:else if source.missingChapterCount === 0}
+              <span>{t('series.chapterList.gapsNone')}</span>
+            {:else}
+              <strong>{t('series.chapterList.gapsSummary', { count: source.missingChapterCount })}</strong>
+              {#each source.ranges as gap (source.key + '-' + gap.after + '-' + gap.before)}
+                <span class="chapter-gap-range">{t('series.chapterList.gapRange', { count: gap.missingCount, first: gap.firstMissing, last: gap.lastMissing, after: gap.after, before: gap.before })}</span>
+              {/each}
+            {/if}
+          </span>
         {/each}
       {/if}
     </div>
@@ -666,7 +857,14 @@ import { findSourceChapterSyncTimestamp } from '#lib/components/browse/lib/sourc
     {manga}
     anilistCoverUrl={manga.metadata?.coverUrl ?? null}
     sourceCovers={(manga.sources ?? []).filter(s => !s.active && s.coverUrl).map(s => ({ url: s.coverUrl as string, label: s.extensionName }))}
-    onApplied={(url) => { if (manga) manga.thumbnailUrl = url ?? manga.thumbnailUrl; refreshTitle() }}
+    onApplied={(url) => {
+      if (manga) {
+        const thumbnailUrl = url ?? "";
+        manga.thumbnailUrl = thumbnailUrl;
+        libraryState.patchItem(manga.id, () => ({ thumbnailUrl }));
+      }
+      refreshTitle();
+    }}
     onClose={() => coverPickerOpen = false}
   />
 {/if}
@@ -680,7 +878,7 @@ import { findSourceChapterSyncTimestamp } from '#lib/components/browse/lib/sourc
     onShowEntry={(destination) => { migrateOpen = false; goto(seriesHref(destination)) }}
     onReturnToSearch={returnToMigrationSearch}
     onClose={() => { migrateOpen = false; clearMigrationSession() }}
-    onMigrated={(newManga) => { migrateOpen = false; seriesState.migrationSession = null; goto(seriesHref(newManga), { replaceState: true, invalidateAll: true }) }}
+    onMigrated={(newManga) => { migrateOpen = false; clearMigrationSession(); goto(seriesHref(newManga), { replaceState: true, invalidateAll: true }) }}
   />
 {/if}
 
@@ -711,7 +909,8 @@ import { findSourceChapterSyncTimestamp } from '#lib/components/browse/lib/sourc
 
 <style>
   .root { display: flex; flex-direction: column; height: 100%; overflow: hidden; animation: screenIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
-  .detail-content { display: flex; flex: 1; min-height: 0; min-width: 0; overflow: hidden; }
+  .detail-content { display: flex; flex: 1; min-height: 0; min-width: 0; overflow: hidden; position: relative; }
+  .detail-content.ambience-active .list-wrap { position: relative; z-index: 1; background: transparent; }
   .migration-return-banner { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: 8px var(--sp-4); border-bottom: 1px solid var(--accent-dim); background: var(--accent-muted); color: var(--accent-fg); font-size: var(--text-xs); flex-shrink: 0; }
   .migration-return-banner strong { font-weight: var(--weight-semibold); }
   .migration-return-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
