@@ -196,7 +196,7 @@ class SeriesStore {
     if (sourceRequests) this.#sourceRequests.set(mediaId, [...sourceRequests])
     const effectiveSources = sourceRequests ?? this.#sourceRequests.get(mediaId)
     const sourceSignature = effectiveSources?.length
-      ? JSON.stringify(effectiveSources.map(({ extensionId, externalId, language }) => [extensionId, externalId, language]))
+      ? JSON.stringify(effectiveSources.map(({ mediaSourceId, extensionId, externalId, language }) => [mediaSourceId, extensionId, externalId, language]))
       : ''
     const previousSourceSignature = this.#sourceSignatures.get(mediaId) ?? ''
     if (this.#rawChapters.has(mediaId) && previousSourceSignature !== sourceSignature) {
@@ -253,7 +253,7 @@ class SeriesStore {
       if (sourceRequests?.length) {
         const sourceResults = await Promise.all(sourceRequests.map(async (source, sourceIndex) => {
           let syncError: unknown = null
-          if (source.available && shouldSyncRemoteSource(syncMode, source.chaptersSyncedAt)) {
+          if (source.available && source.extensionId && shouldSyncRemoteSource(syncMode, source.chaptersSyncedAt)) {
             try {
               const resolved = await tsunagu.resolveMediaEntry(source.extensionId, source.externalId, true)
               if (resolved && resolved.id !== mediaId) {
@@ -265,7 +265,11 @@ class SeriesStore {
             }
           }
           try {
-            const rows = await tsunagu.chapters(mediaId, { extensionId: source.extensionId, externalId: source.externalId })
+            const rows = source.mediaSourceId
+              ? await tsunagu.chaptersForSource(mediaId, source.mediaSourceId)
+              : source.extensionId
+                ? await tsunagu.chapters(mediaId, { extensionId: source.extensionId, externalId: source.externalId })
+                : (() => { throw new Error(`Persisted source ${source.externalId} has no exact database identity`) })()
             return { source, sourceIndex, rows, syncError, fetchError: null as unknown }
           } catch (fetchError) {
             return { source, sourceIndex, rows: [] as TsunaguChapter[], syncError, fetchError }
