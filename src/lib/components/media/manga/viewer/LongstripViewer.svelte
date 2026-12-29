@@ -8,6 +8,7 @@
   import { t }                 from "#lib/i18n/index.svelte.ts";
   import { getStripLoadWindow, stripPageLoadPriority } from "#lib/components/media/manga/lib/stripLoadWindow.ts";
   import { resolveWithRetry, PAGE_RETRY_DELAYS } from "#lib/components/media/manga/lib/pageRetry.ts";
+  import { ReaderTransitionEpoch } from "#lib/components/media/manga/lib/readerTransitionGuard.ts";
   import { medianPortraitAspect, shouldNormalizePortraitAspect } from "#lib/components/media/manga/lib/pageNormalization.ts";
 
   export interface StripPage {
@@ -43,6 +44,8 @@
   let revokeQueue: string[] = [];
 
   let centerIdx   = $state(0);
+  // Older seek requests may finish their DOM tick after a newer selection.
+  const stripSeekEpoch = new ReaderTransitionEpoch();
   const aspectMap = new Map<number, number>();
   const normalizedByChapter = new Map<string, number>();
 
@@ -246,6 +249,7 @@
     try { chapterId = readerState.activeChapter?.id ?? ""; } catch { return; }
     if (chapterId === lastChapterId) return;
     lastChapterId = chapterId;
+    stripSeekEpoch.invalidate();
     untrack(() => {
       for (const [i, url] of _loaded) if (resolved[i] !== undefined) scheduleRevoke(url);
       _loaded   = new Map<number, string>();
@@ -260,6 +264,7 @@
   });
 
   $effect(() => () => {
+    stripSeekEpoch.invalidate();
     if (recalcTimer) clearTimeout(recalcTimer);
     if (anchorRestoreRaf) cancelAnimationFrame(anchorRestoreRaf);
     anchorRestoreRaf = 0;
@@ -273,13 +278,15 @@
   }
 
   export async function scrollToFlatIndex(idx: number) {
-    if (!containerEl || !flatPages.length) return;
+    const token = stripSeekEpoch.begin();
+    const container = containerEl;
+    if (!container || !flatPages.length) return;
     centerIdx = idx;
     recalcWindow(idx);
     await tick();
-    if (!containerEl) return;
+    if (!stripSeekEpoch.isCurrent(token) || !container.isConnected || container !== containerEl) return;
     const slot = slotAt(idx);
-    if (slot) alignElementToReadLine(containerEl, slot, 0.5);
+    if (slot && stripSeekEpoch.isCurrent(token)) alignElementToReadLine(container, slot, 0.5);
   }
 
   const scrollAnchors = new ScrollAnchorCoordinator<HTMLElement>();
