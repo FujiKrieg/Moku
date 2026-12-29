@@ -1,3 +1,9 @@
+export function decodedImageAspectRatio(width: number, height: number): number | null {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
+  const aspect = width / height;
+  return Number.isFinite(aspect) && aspect > 0 ? aspect : null;
+}
+
 export function medianPortraitAspect(aspects: readonly number[], minimumSamples = 3): number | null {
   const valid = aspects.filter((aspect) => Number.isFinite(aspect) && aspect > 0 && aspect <= 1).sort((a, b) => a - b);
   if (valid.length < minimumSamples) return null;
