@@ -20,6 +20,7 @@
   import { seriesState }       from "#lib/state/series.svelte.ts";
   import { t }                 from "#lib/i18n/index.svelte.ts";
   import { recordReaderChapterSelectionDiagnostic } from "#lib/core/performance/performanceMetrics.ts";
+  import { selectReaderMediaSource } from "#lib/core/chapterSourceSelection.ts";
 
   interface Props {
     displayChapter:       Chapter | null;
@@ -57,23 +58,45 @@
     perMangaEnabled,
   }: Props = $props();
 
+  const readerChapterSourceRequests = $derived.by(() => {
+    const mediaId = readerState.activeManga?.id;
+    return mediaId ? seriesState.chapterSourceRequestsFor(mediaId) : [];
+  });
+  const readerChapterSource = $derived(displayChapter ?? readerState.activeChapter);
+  const readerHasExactSourceContext = $derived(
+    !!readerChapterSource?.sourceId?.trim()
+    || readerChapterSourceSourceRequests.length > 0
+    || (readerState.activeManga?.sources?.length ?? 0) > 1
+  );
   const readerSource = $derived.by(() =>
-    readerState.activeManga?.sources?.find(s => s.active) ??
-    readerState.activeManga?.sources?.[0] ?? null
+    selectReaderMediaSource(
+      readerChapterSource,
+      readerState.activeManga?.sources,
+      readerChapterSourceRequests,
+    )
   );
   const readerSourceName = $derived(
     readerSource?.kind === "local"
       ? t("series.sources.localLibrary")
-      : readerSource?.extensionName ||
-        readerState.activeManga?.source?.displayName ||
-        readerState.activeManga?.source?.name ||
-        readerState.activeManga?.sourceName ||
-        ""
+      : readerSource
+        ? (readerSource.extensionName || readerSource.packageName || "")
+        : readerHasExactSourceContext
+          ? ""
+          : readerState.activeManga?.source?.displayName ||
+            readerState.activeManga?.source?.name ||
+            readerState.activeManga?.sourceName ||
+            ""
   );
   const readerSourceIcon = $derived(
-    readerSource?.extensionIconUrl ?? readerState.activeManga?.source?.iconUrl ?? null
+    readerSource
+      ? readerSource.extensionIconUrl
+      : readerHasExactSourceContext
+        ? null
+        : readerState.activeManga?.source?.iconUrl ?? null
   );
-  const readerSourceLang = $derived(readerSource?.extensionLang ?? "");
+  const readerSourceLang = $derived(
+    readerSource?.extensionLang ?? (readerHasExactSourceContext ? "" : "")
+  );
   const readerSourceMissing = $derived(
     readerSource?.kind === "extension" && !readerSource.available
   );
