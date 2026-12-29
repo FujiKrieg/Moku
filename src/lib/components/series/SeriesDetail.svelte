@@ -18,7 +18,7 @@
   import { saveScroll, getScroll }     from '#lib/state/app.svelte.ts'
   import { seriesState, seriesHref, loadSeriesMetadata, resolveMediaId } from '#lib/state/series.svelte.ts'
   import { installedExtensionsState, loadInstalledExtensions } from '#lib/state/installedExtensions.svelte.ts'
-  import { buildChapterSourceRequests, resolveSelectedSourceLanguage, type ChapterSourceRequest } from '#lib/core/chapterSourceSelection.ts'
+  import { buildChapterSourceRequests, chapterSourceRequestForStoredChapter, resolveSelectedSourceLanguage, selectPersistedSourceForLocalReading, type ChapterSourceRequest } from '#lib/core/chapterSourceSelection.ts'
   import { canonicalLang } from '#lib/core/lang.ts'
   import { applySelectedSourcePresentation, routeForSavedLibrarySource, selectMediaSourceVariant } from '#lib/core/sourceVariantSelection.ts'
   import { readerState } from '#lib/state/mangaReader.svelte.ts'
@@ -370,6 +370,24 @@
           : ""
         selectedSourceLabel = selectedInstalledExtension?.displayName
           ?? (selectedSource?.extensionName ? `${selectedSource.extensionName}${languageSuffix}` : null)
+      } else if (mid) {
+        // The extension owner may have been detached while the title and its
+        // chapter inventory remain local. Use only an unambiguous persisted
+        // source row, never another installed language or the APK preference.
+        const detachedSource = selectPersistedSourceForLocalReading(m.sources)
+        if (detachedSource) {
+          const localRequest = chapterSourceRequestForStoredChapter(
+            { sourceId: detachedSource.id },
+            m.sources ?? [],
+          )
+          if (localRequest) {
+            selectedSourceRequests = [localRequest]
+            activeChapterSourceRequests = selectedSourceRequests
+            selectedSourceLabel = detachedSource.extensionName
+              ? `${detachedSource.extensionName} (${canonicalLang(detachedSource.extensionLang ?? "unknown").toUpperCase()})`
+              : null
+          }
+        }
       }
 
       const hasActiveSource = !!m.extensionId && !m.extensionRemovedAt
