@@ -116,3 +116,10 @@ Este índice é canônico no repositório Moku. Os documentos do Tsunagu são re
 
 - [docs/READER_RELIABILITY_CONTINUITY_2026-12-29.md](docs/READER_RELIABILITY_CONTINUITY_2026-12-29.md): handoff detalhado da build Moku Test #28, feedback manual de 29/12, bugs de leitura, achados P0/P1 das auditorias, guardrails e critérios de aceite.
 - [docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md — Prompt 6](docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md): prompt de continuidade para corrigir regressões de leitura sem adicionar funcionalidades; exige leitura integral das três auditorias em `docs/audits/`.
+
+
+## Correção de prioridade — continuidade extension-first (29/12/2026)
+
+- O Prompt 7 em docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md é a instrução ativa: fundação de repositórios, extensões, identidade composta e variantes antes de bugs independentes do leitor.
+- O Prompt 6 permanece como tarefa futura de confiabilidade do leitor; não é a prioridade atual.
+- docs/READER_RELIABILITY_CONTINUITY_2026-12-29.md mantém os bugs de leitor como backlog documentado, sem alterar a ordem ativa definida pelo usuário.
