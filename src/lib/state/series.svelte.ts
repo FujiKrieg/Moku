@@ -471,7 +471,7 @@ class SeriesStore {
     const savedAt = Date.parse(rp.updatedAt) || 0
     if ((this.#resume.get(mediaId)?.savedAt ?? 0) >= savedAt) return
     // Progress carries how far into the page you were; older apps sent page / total, which decodes to a whole page.
-    const into = chapter.pageCount ? rp.progress * chapter.pageCount - (page - 1) : 0
+    const into = chapter?.pageCount ? rp.progress * chapter.pageCount - (page - 1) : 0
     const offset = into > 0 && into < 0.995 ? into : 0
     this.#resume = new Map(this.#resume).set(mediaId, { chapterId: rp.chapterId, pageNumber: page, offset, savedAt })
   }
