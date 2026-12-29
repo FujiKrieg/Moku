@@ -22,7 +22,8 @@ export function selectPersistedSourceForLocalReading(
   sources: readonly MediaSource[] | null | undefined,
 ): MediaSource | null {
   const extensionSources = (sources ?? []).filter((source) => source.kind === "extension");
-  const unavailable = (source: MediaSource) => !source.extensionId || !source.available;
+  const unavailable = (source: MediaSource) =>
+    !source.extensionId || !source.available || !!source.extensionRemovedAt;
   const active = extensionSources.filter((source) => source.active);
   if (active.length === 1) return unavailable(active[0]) ? active[0] : null;
   if (active.length > 1) return null;
