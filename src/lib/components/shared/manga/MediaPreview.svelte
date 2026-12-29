@@ -122,6 +122,10 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
 
   let openedFor: string | null = null;
 
+  function previewRequestKey(focal: Manga): string {
+    return `${focal.id}\\u0000${focal.extensionId ?? ""}\\u0000${focal.sourceEntryId ?? ""}`;
+  }
+
   function close() {
     openedFor = null;
     previewSourceLabel = null;
@@ -158,7 +162,7 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
     const extensionId = snapshot.extensionId?.trim();
     const externalId = snapshot.sourceEntryId?.trim();
     if (!extensionId || !externalId || snapshot.extensionRemovedAt) {
-      if (openedFor === focal.id) {
+      if (openedFor === previewRequestKey(focal)) {
         previewSourceLabel = snapshot.sourceName ?? snapshot.source?.displayName ?? null;
         previewSourceLabelResolved = true;
       }
@@ -213,7 +217,7 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
       : selectedLangKey && selectedLangKey !== "unknown"
         ? ` (${selectedLanguage.toUpperCase()})`
         : "";
-    if (openedFor === focal.id) {
+    if (openedFor === previewRequestKey(focal)) {
       previewSourceLabel = selectedInstalledExtension?.displayName
         ?? (selectedSourceBaseName ? `${selectedSourceBaseName}${selectedLanguageSuffix}` : null);
       previewSourceLabelResolved = true;
@@ -233,7 +237,7 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
           extensionId: selectedRequest.extensionId,
           sourceEntryId: externalId,
         }, true);
-        if (openedFor === focal.id && exactVariant.id === focal.id) {
+        if (openedFor === previewRequestKey(focal) && exactVariant.id === focal.id) {
           manga = exactVariant;
           // Keep the library/base-route metadata cache in step with the fixed
           // source row so reopening this preview does not repeat the resolution.
@@ -265,7 +269,7 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
   }
 
   async function loadDetail(focal: Manga) {
-    openedFor = focal.id;
+    openedFor = previewRequestKey(focal);
     previewSourceLabel = null;
     previewSourceLabelResolved = false;
     // Library rows already contain the preview fields. Reuse that in-memory
@@ -295,12 +299,12 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
         void loadPreviewChapterInventory(focal, previewSnapshot, previewSnapshot.chaptersSyncedAt)
           .catch((error) => {
             console.warn("preview: source chapters unavailable", error);
-            if (openedFor === focal.id) previewSourceLabelResolved = true;
+            if (openedFor === previewRequestKey(focal)) previewSourceLabelResolved = true;
           });
         return;
       }
       const full = await loadSeriesMetadata(focal);
-      if (openedFor !== focal.id) { measurementStatus = "cancelled"; return; }
+      if (openedFor !== previewRequestKey(focal)) { measurementStatus = "cancelled"; return; }
       const fullSyncTimestamp = findSourceChapterSyncTimestamp(full.sources, full.extensionId, full.sourceEntryId);
       const chapterSyncTimestamp = fullSyncTimestamp !== undefined ? fullSyncTimestamp : focal.chaptersSyncedAt;
       const loadedManga: Manga = {
@@ -315,16 +319,16 @@ import { startPerformanceSpan, type PerformanceSampleStatus } from "#lib/core/pe
       void loadPreviewChapterInventory(focal, loadedManga, chapterSyncTimestamp)
         .catch((error) => {
           console.warn("preview: source chapters unavailable", error);
-          if (openedFor === focal.id) previewSourceLabelResolved = true;
+          if (openedFor === previewRequestKey(focal)) previewSourceLabelResolved = true;
         });
     } catch (e) {
-      if (openedFor !== focal.id) { measurementStatus = "cancelled"; return; }
+      if (openedFor !== previewRequestKey(focal)) { measurementStatus = "cancelled"; return; }
       measurementStatus = "error";
       console.error("preview: load failed", e);
       fetchError = "shared.preview.detailsFailed";
     } finally {
       finishMeasurement(measurementStatus);
-      if (openedFor === focal.id) loadingDetail = false;
+      if (openedFor === previewRequestKey(focal)) loadingDetail = false;
     }
   }
 
