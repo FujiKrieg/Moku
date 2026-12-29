@@ -461,9 +461,13 @@ class SeriesStore {
     const rp = await tsunagu.resumePoint(mediaId).catch(() => null)
     if (!rp?.page || rp.completed) return
     const page = rp.page
+    // Resume progress is media-wide and can belong to a source variant that is
+    // not in the currently loaded chapter inventory. Keep its exact chapter ID
+    // even when this particular list cannot hydrate lastPageRead for that row.
     const chapter = this.chaptersFor(mediaId).find(c => c.id === rp.chapterId)
-    if (!chapter) return
-    this.patchChapters(mediaId, cs => cs.map(c => c.id === rp.chapterId ? { ...c, lastPageRead: page } : c))
+    if (chapter) {
+      this.patchChapters(mediaId, cs => cs.map(c => c.id === rp.chapterId ? { ...c, lastPageRead: page } : c))
+    }
     const savedAt = Date.parse(rp.updatedAt) || 0
     if ((this.#resume.get(mediaId)?.savedAt ?? 0) >= savedAt) return
     // Progress carries how far into the page you were; older apps sent page / total, which decodes to a whole page.
