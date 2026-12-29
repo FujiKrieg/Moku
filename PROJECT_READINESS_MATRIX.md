@@ -676,3 +676,19 @@ Sem alteração de Library, Popular, Pesquisa Global, schema/migration ou dados 
 | Setup / validação manual | Pendente | Windows Test Installer #187 (52564116409) em build Tauri no último checkpoint; ainda sem manifesto/payload publicado. Após Setup, validar WebView Windows e fontes PT-BR/EN/ALL reais. |
 
 Biblioteca, scroll da Biblioteca, Popular Right Now e Pesquisa Global foram mantidos fora do diff. Sem schema/migration/banco real/dados Suwayomi/extensões de terceiros; PR #1 não foi mesclada; Sync V2 continua desabilitado.
+
+
+## Integrated Windows candidate — Moku Test #29 (29/12/2026)
+
+| Item | Estado | Evidência / limite |
+|---|---|---|
+| Long Strip — stale anchor / seek / resume | Implementado, Moku CI verde | Manual takeover invalida anchor RAF e seek pendente; stale hold/timer não sobrescreve seek/capítulo novo. Testes determinísticos adicionados. |
+| Page N/T | Contrato preservado, testes automatizados | REST 1-based, Moku i+1, `pageUrls[pageNumber-1]`; first/middle/last e páginas 1/7/10 existentes passaram. Manual WebView pendente. |
+| G1/F1–G4 | Implementação existente nos SHAs integrados; CI verde | Refresh source-scoped, exact chapter resume, Library exact-source routing e detached-source local chapters. Manual Home/Recentes/fonte real pendente. |
+| Moku Desktop / Rust | Success | Runs 52564116209 / 52564116368 no workflow SHA 8f9d3407...; código funcional f4a5acc... também passou 52563825565 / 52563823631. |
+| Tsunagu CI | Success | PR run 52541686335 no SHA exato cae1e0ca... |
+| Windows x64 Setup | <badge color="success">Artifact published</badge> | Installer run 52564116409 success; target x86_64-pc-windows-msvc; Artifact 18163692451. |
+| Setup SHA-256 / payload | Verificado | Setup d03f788b...; ZIP 997bc6b...; exatamente Setup + BUILD-MANIFEST + sidecar. |
+| Aceite manual / runtime Windows | Pendente | Não houve instalação/execução no PC do usuário. Validar Long Strip late-load/manual takeover, N/T, Single/Double/Long Strip, capítulo/fronteira e Home/Recentes com fontes PT-BR/EN/ALL/detached. |
+
+Perfil normal, Biblioteca, Popular e Pesquisa Global não foram alterados. Instalar somente com Moku normal/Tsunagu fechados; não executar Moku e Moku Test simultaneamente. Sem migrations/schema/banco real/dados Suwayomi/extensões terceiros; PR #1 sem merge; Sync V2 desabilitado.
