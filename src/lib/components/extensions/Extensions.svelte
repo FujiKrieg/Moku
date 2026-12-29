@@ -456,12 +456,18 @@
     const label = extensions.find((e) => e.id === extensionId)?.name
       ?? browse.find((e) => e.id === extensionId)?.name ?? extensionId;
     try {
+      // The approved #28 backend still accepts packageName for lifecycle
+      // mutations. Keep the UI keyed by the exact extension row ID, and
+      // translate to its unique package name only at this adapter boundary.
+      const target = installedExts.find((extension) => extension.id === extensionId)
+        ?? browse.find((extension) => extension.id === extensionId);
+      if (!target?.packageName) throw new Error(`Extension ${extensionId} is no longer in the catalog`);
       const changed = await measureExtensionPhase(`extensions.${op}.server_mutation`, () =>
         op === "install"
-          ? tsunagu.installExtension(extensionId)
+          ? tsunagu.installExtension(target.packageName)
           : op === "update"
-            ? tsunagu.updateExtension(extensionId)
-            : tsunagu.uninstallExtension(extensionId),
+            ? tsunagu.updateExtension(target.packageName)
+            : tsunagu.uninstallExtension(target.packageName),
       );
       invalidatePreferenceAssessments(extensionId, changed.id);
       applyInstalledExtensionMutation(changed, op);
