@@ -1,6 +1,6 @@
 # Handoff de continuidade — confiabilidade da leitura (29/12/2026)
 
-**Estado:** documentação de continuidade. Nenhum código funcional foi alterado nesta retomada.  
+**Estado:** continuidade ativa. Código do leitor e retomada alterado na rodada de 29/12; ver o registro de implementação, CI e gates ao final deste documento.  
 **Objetivo imediato:** corrigir regressões de leitura já existentes, usando a build Moku Test atualmente em validação como referência de comportamento e as três auditorias em \`docs/audits/\` como especificação técnica. Não adicionar funcionalidades novas.
 
 ## 1. Baseline de runtime escolhido pelo usuário
@@ -137,3 +137,31 @@ Use \`DOCUMENTATION_INDEX.md\` para descobrir os demais Markdown e consultar os 
 - Não há regressão perceptível na rapidez atual de Biblioteca, Popular Right Now ou Pesquisa Global.
 
 **Regra de precedência:** este handoff e o feedback manual de 29/12 prevalecem sobre notas antigas que declaravam seek/Chapter Picker encerrados em builds posteriores. Esses estados devem ser reavaliados na build #28 em uso; não marque como resolvidos até o usuário confirmar a leitura no Windows.
+
+## Atualização da execução — 29/12/2026
+
+O trabalho desta rodada preservou o HEAD pós-auditoria e a referência comportamental #28. Não houve checkout/reset para #28.
+
+### SHAs e CI
+- Moku: 02c6b37205137f16f8fc3e79e6faa9d857f9345c.
+- Tsunagu: 1accbeaf4f958d57e091e884427ebd0afb483c2f (sem alteração de código nesta rodada).
+- Moku Desktop Validation run 52618876754: sucesso; 581/581 testes, build de produção, check Svelte/TypeScript com 0 erros.
+- Moku Windows Rust Validation run 52618876733: sucesso.
+- Tsunagu CI run 52608213405: sucesso em backend e sandbox.
+
+### Correções desta rodada
+- Fallback de peel agora exige mesma identidade de capítulo/página e ausência de outra virada ativa. Double não inicia boundary flip depois de uma tentativa de spread flip obsoleta.
+- Long Strip aplica a razão real decodificada da imagem ao slot antes da troca do placeholder pela imagem.
+- O mapeamento da página física para a posição paginada está centralizado e coberto por testes de início, meio e fim; Long Strip mantém a resolução local dentro do capítulo exato.
+- A retomada não escolhe um capítulo de outra variante quando o ID salvo não está no inventário carregado. Home preserva e abre a rota do capítulo persistido.
+- Refresh cancelado não é reportado como sucesso.
+
+### Estado das prioridades G1–G4
+- G1/F1: o caminho force/source-scoped consulta remotamente e lê o inventário persistido da fonte; cancelamento/falha não pode virar sucesso. Exige teste manual com fonte real.
+- G2/F4: ID exato do capítulo e progresso são preservados entre inventários; exige validação Home/Recentes em variantes diferentes.
+- G3/F3: o código seleciona a origem salva da Biblioteca antes de montar os requests; exige validação PT-BR/EN/ALL real.
+- G4: rota de capítulo e consulta de capítulos usam a linha MediaSource persistida por ID, sem resolver outra extensão; exige validação com extensão indisponível e conteúdo baixado/local.
+
+F2/G6, G5/.tachibk e a implementação de identidade composta ADR-0001 continuam pendentes. Nenhuma migration foi aplicada, nenhum banco real foi modificado, e Sync V2 continua desabilitado/incompleto. Biblioteca, Popular e Pesquisa Global não foram alterados nesta rodada.
+
+**Não declarar o leitor aprovado nem produzir Setup integrado antes da validação manual no Windows** dos modos Single, Double e Long Strip, incluindo seleção N/T, scroll durante carregamentos atrasados, troca de capítulo e retomada por variante.
