@@ -50,6 +50,13 @@ export function chapterSourceRequestForStoredChapter(
     available: false,
   };
 }
+/** True only when the selected inventory contains a source that can be refreshed remotely. */
+export function hasAvailableRemoteChapterSource(
+  sources: readonly ChapterSourceRequest[] | null | undefined,
+): boolean {
+  return !!sources?.some((source) => source.available && source.extensionId.trim().length > 0);
+}
+
 export type InstalledLanguageVariant = Pick<Extension, "id" | "lang" | "packageName">;
 
 function routeParts(extensionId: string): { base: string; variant: string | null } {
