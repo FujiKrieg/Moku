@@ -65,7 +65,7 @@
   const readerChapterSource = $derived(displayChapter ?? readerState.activeChapter);
   const readerHasExactSourceContext = $derived(
     !!readerChapterSource?.sourceId?.trim()
-    || readerChapterSourceSourceRequests.length > 0
+    || readerChapterSourceRequests.length > 0
     || (readerState.activeManga?.sources?.length ?? 0) > 1
   );
   const readerSource = $derived.by(() =>
@@ -95,7 +95,7 @@
         : readerState.activeManga?.source?.iconUrl ?? null
   );
   const readerSourceLang = $derived(
-    readerSource?.extensionLang ?? (readerHasExactSourceContext ? "" : "")
+    readerSource?.extensionLang ?? ""
   );
   const readerSourceMissing = $derived(
     readerSource?.kind === "extension" && !readerSource.available
