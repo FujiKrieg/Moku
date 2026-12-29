@@ -5419,6 +5419,9 @@ Tsunagu HEAD `432afa17a2615903c6d4fafc904d14ff0e47a5ee` adiciona seletor interno
 Moku HEAD `43a6e9d7d8390b59fccf40424ce1f4c1a04ca9dc`: Desktop Validation `52526981284` e Windows Rust Validation `52526981172` passaram no SHA exato. Tsunagu PR CI `52527182932` (#1715) ainda está pendente e sem jobs atribuídos; push duplicado `52527170272` foi cancelado pela concorrência. Não considerar Tsunagu aprovado com base em CI de SHA anterior. Nenhum Setup integrado foi produzido. A validação manual Windows continua obrigatória.
 
 G5 (.tachibk), F2/G6 (trigger legado), identidade composta e Sync V2 permanecem nos gates posteriores; nenhuma migration ou alteração de banco real foi feita e Sync V2 segue desabilitado.
+
+---
+
 ## Complemento — resolução exata da fonte salva na Biblioteca (29/12/2026)
 
 G3/F3 tinha uma lacuna concreta: as linhas de lista da Biblioteca omitem `sources` intencionalmente para não pesar a carga inicial, então usar `librarySnapshot.sources` para determinar a variante salva geralmente recebia `undefined`. Manter a rota base nesse caso permitia ao backend resolver a variante preferida do APK, em vez da origem que o usuário salvou.
@@ -5438,3 +5441,24 @@ A validação manual no Windows ainda deve confirmar leitor e retomada por sourc
 ## Correção adicional — identidade de variantes legadas ambíguas (29/12/2026)
 
 Quando uma linha persistida não tem `SourceID` e o runtime oferece mais de uma variante do mesmo package/idioma, o fluxo anterior recusava inferir uma variante, mas ainda mantinha a rota-base como destino remoto. Um refresh forçado poderia então chamar o resolver default da extensão. Agora, se há uma linha persistida mas não existe uma variante runtime única comprovável, o pedido preserva `mediaSourceId` para leitura local e deixa `extensionId` vazio; a sincronização explícita reporta origem ambígua/não resolvível em vez de escolher o default. Rotas explicitamente qualificadas e variantes únicas continuam funcionando. Regressões incluem base EN com duas variantes PT-BR, package ausente, outra package e ALL.
+
+---
+
+## CI exata aprovada — consulta de capítulos por MediaSource (29/12/2026)
+
+Tsunagu SHA `363c94e04c94870520bb68a70d4d5fd1a1335f0d`, PR CI run `52528577612` (#1721), evento pull_request, concluiu success no SHA exato. Backend build/vet/test e cross-compile passaram; sandbox Gradle passou. Teste de integração cobre inventário de capítulos quando a extensão não está instalada, usando a identidade row ID de MediaSource e impedindo vazamento entre media IDs.
+
+Moku código SHA `db6f02335d573ef58133f9f364532f8369cb9a88` também passou Desktop run `52529394217` e Windows Rust run `52529394442`. Os gates automatizados dos dois forks estão aprovados e permitem iniciar o workflow único do Setup integrado, mas a validação manual no Windows continua pendente. Nenhum merge de PR #1 foi feito.
+## Confirmação de CI do código e gate do HEAD documental (29/12/2026)
+
+- Código funcional Tsunagu `432afa17a2615903c6d4fafc904d14ff0e47a5ee` foi validado como descendente documental `363c94e04c94870520bb68a70d4d5fd1a1335f0d` pelo PR CI run `52528577612` (#1721), concluído success: backend build/vet/test, sandbox Gradle e cross-compile.
+- A documentação de continuidade foi sincronizada sem alterar código de runtime; o HEAD de documentação atual antes deste aditivo é `254b5c5ae67d5c5d87127d71c2986138e0b6203b`. Este aditivo também é documental. A execução PR CI exata para o novo HEAD fica registrada pelo workflow e será exigida pelo workflow do Setup integrado; o instalador não deve prosseguir com SHA pendente ou falho.
+- Moku código SHA `db6f02335d573ef58133f9f364532f8369cb9a88` passou Desktop run `52529394217` e Windows Rust run `52529394442`.
+- Nenhum merge da PR #1; validação manual Windows ainda pendente.
+## Correção adicional — identidade de variantes legadas ambíguas (29/12/2026)
+
+Quando uma linha persistida não tem `SourceID` e o runtime oferece mais de uma variante do mesmo package/idioma, o fluxo anterior recusava inferir uma variante, mas ainda mantinha a rota-base como destino remoto. Um refresh forçado poderia então chamar o resolver default da extensão. Agora, se há uma linha persistida mas não existe uma variante runtime única comprovável, o pedido preserva `mediaSourceId` para leitura local e deixa `extensionId` vazio; a sincronização explícita reporta origem ambígua/não resolvível em vez de escolher o default. Rotas explicitamente qualificadas e variantes únicas continuam funcionando. Regressões incluem base EN com duas variantes PT-BR, package ausente, outra package e ALL.
+
+## Estado da validação integrada — 29/12/2026
+
+Moku código `024d3240e43fea7740348fe32767183978022ee0` passou Desktop Validation `52532233601` e Windows Rust Validation `52532233575`. Tsunagu código `b4c69c987c9be3d8458602093dc3fd417200bffb` passou PR CI `52532320961` (backend build/vet/test, Gradle sandbox e cross-compile). O workflow único do Setup está no run `52532233615`, fixando esses dois SHAs e executando a validação final do instalador, manifesto e checksum. O aceite manual no Windows ainda não foi executado.
