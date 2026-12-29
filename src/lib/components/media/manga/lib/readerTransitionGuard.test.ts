@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cancelReaderTurnState, isReaderTransitionCurrent, ReaderTransitionEpoch } from "#lib/components/media/manga/lib/readerTransitionGuard.ts";
+import { canFallbackAfterPeel, cancelReaderTurnState, isReaderTransitionCurrent, ReaderTransitionEpoch } from "#lib/components/media/manga/lib/readerTransitionGuard.ts";
 
 test("a transition may commit while its original chapter and page remain active", () => {
   assert.equal(isReaderTransitionCurrent("chapter-a", 7, "chapter-a", 7), true);
@@ -68,4 +68,22 @@ test("manual Long Strip input invalidates a seek still waiting for its DOM tick"
   epoch.invalidate();
 
   assert.equal(epoch.isCurrent(pendingSeek), false);
+});
+
+test("a failed peel may fall back only while its exact chapter and page remain active", () => {
+  assert.equal(canFallbackAfterPeel("chapter-a", 7, "chapter-a", 7, false), true);
+});
+
+test("a failed peel cannot advance a different chapter that happens to be on the same page", () => {
+  // A chapter switch resets its page number to 1; the old fallback must not
+  // interpret that matching number as the original turn still being current.
+  assert.equal(canFallbackAfterPeel("chapter-a", 1, "chapter-b", 1, false), false);
+});
+
+test("a failed peel cannot overwrite a page selected while the image was decoding", () => {
+  assert.equal(canFallbackAfterPeel("chapter-a", 3, "chapter-a", 7, false), false);
+});
+
+test("a failed peel cannot commit its fallback while another transition is active", () => {
+  assert.equal(canFallbackAfterPeel("chapter-a", 3, "chapter-a", 3, true), false);
 });
