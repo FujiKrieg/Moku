@@ -644,3 +644,16 @@ Sem alteração de Library list fields/performance, Popular, Pesquisa Global, sc
 | Setup / aceite Windows | Pendente | Próximo passo: build único com SHAs documentais exatos; depois instalar/testar em perfil Moku Test. |
 
 Não alterar Biblioteca, Popular Right Now ou Pesquisa Global nesta rodada. Sem migrations, dados reais, backup ou merge.
+
+## Retry offline e cancelamento de fade — confirmação final (29/12/2026)
+
+| Item | Estado | Evidência |
+|---|---|---|
+| Fonte com extensionRemovedAt | Implementado | Considerada indisponível para seleção local; teste cobre leitura persistida. |
+| Retry de fonte offline | Implementado | Usa never se todas as requests estão offline; force somente quando ao menos uma fonte selecionada está online. Testes cobrem local-only, online e ALL misto. |
+| Fade de fronteira cancelado | Implementado | Seek limpa turning e boundaryFading; teste determinístico de estado visual. |
+| Moku Desktop / Rust | Success | Runs 52540849156 e 52540849173, SHA a9fde5889210b186279dd56a206ec36b8db5012d. |
+| Tsunagu CI | Success | PR run 52539659427, SHA 6d83d6b1c30607ceb390db14e76b296fea3b2e07. |
+| Setup / Windows manual | Pendente | Próximo gate é o Setup integrado único e depois aceite visual no perfil Moku Test. |
+
+Sem alteração de Library, Popular, Pesquisa Global, schema/migration ou dados do usuário.

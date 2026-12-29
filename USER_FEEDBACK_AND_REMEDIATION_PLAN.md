@@ -3071,3 +3071,11 @@ Validação automatizada: Moku Desktop run `52534993995` e Windows Rust run `525
 - G4: fonte extension-backed indisponível pode manter capítulos locais acessíveis por MediaSource row ID quando owner for inequívoco; testes cobrem detached, attached unavailable, ativa/única e ambígua.
 - Moku código SHA a01075b4c7e9306f1ae9ad402e4b0b920ae2da49: Desktop 52538693660 e Windows Rust 52538693642 success. Tsunagu código SHA c8430c6d71618e7be49523044e8847a049344797: PR CI 52535662728 success.
 - Setup integrado ainda não foi entregue nesta etapa; aceite manual no Windows continua pendente. Biblioteca/Popular/Pesquisa Global não tocados; sem migrations, dados Suwayomi, extensão terceiro ou merge PR #1.
+
+## Fechamento final — leitura offline e cancelamento visual (29/12/2026)
+
+G4 considera extensionRemovedAt como source indisponível e preserva leitura por MediaSource row ID quando o owner é inequívoco. O retry não simula refresh remoto quando todas as variantes escolhidas estão offline: usa "never"; se uma ou mais variantes selecionadas ainda estão disponíveis, continua com "force". Em ALL misto, variantes online são atualizadas e as detached continuam locais. Testes cobrem source local, detached, attached unavailable, removed extension, combinação online/offline e ambiguidade.
+
+No leitor, cancelamento por seek limpa turning e boundaryFading para que um fade interrompido não deixe o leitor esmaecido.
+
+Moku código SHA a9fde5889210b186279dd56a206ec36b8db5012d: Desktop 52540849156 e Windows Rust 52540849173 success. Tsunagu HEAD 6d83d6b1c30607ceb390db14e76b296fea3b2e07: PR CI 52539659427 success. Setup integrado único e aceite manual Windows continuam pendentes.
