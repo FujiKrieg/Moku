@@ -252,23 +252,16 @@
       }
       // An empty library can be fully loaded. Only defer source sync while the load is in progress.
       const inLibrary = libraryState.loading ? undefined : isInLibrary({ id, inLibrary: false })
-      // A library media row already records the exact active source. Qualify a
-      // legacy base route with that SourceID before resolving metadata, so the
-      // backend never probes the extension's preferred (often English) variant.
-      const savedSourceExtensionId = hasSource && mid
-        ? routeForSavedLibrarySource(librarySnapshot?.sources, extensionId, sourceEntryId)
-        : extensionId
-      if (hasSource && mid && !savedSourceExtensionId) {
-        throw new Error("The saved library source is missing or ambiguous. Refusing to resolve a preferred language variant.");
-      }
-      const resolvedSavedSourceExtensionId = savedSourceExtensionId ?? extensionId;
-      // Render the title as soon as its stored metadata is ready. Remote chapter
-      // synchronization continues independently and updates the list when it finishes.
+      // A library list row deliberately omits per-source metadata to keep
+      // Library fast. Load the saved media record by ID first, so its persisted
+      // sources can identify the exact owner before any extension resolver runs.
+      // Resolving a base extension route first can silently choose its preferred
+      // (often English) language variant instead of the source saved by Library.
       let m = await loadSeriesMetadata({
         id,
         inLibrary,
-        extensionId: hasSource ? resolvedSavedSourceExtensionId : undefined,
-        sourceEntryId,
+        extensionId: hasSource && !mid ? extensionId : undefined,
+        sourceEntryId: hasSource && !mid ? sourceEntryId : undefined,
       }, force)
       if (ctrl.signal.aborted) return null
       manga = m
@@ -277,6 +270,13 @@
 
       let selectedSourceRequests: ChapterSourceRequest[] | undefined
       if (hasSource) {
+        const savedSourceExtensionId = hasSource && mid
+          ? routeForSavedLibrarySource(m.sources ?? librarySnapshot?.sources, extensionId, sourceEntryId)
+          : extensionId
+        if (hasSource && mid && !savedSourceExtensionId) {
+          throw new Error("The saved library source is missing or ambiguous. Refusing to resolve a preferred language variant.");
+        }
+        const resolvedSavedSourceExtensionId = savedSourceExtensionId ?? extensionId
         let installed = installedExtensionsState.items
         if (!installedExtensionsState.loaded) {
           try { installed = await loadInstalledExtensions() } catch { /* Source metadata is a fallback when the extension catalog is unavailable. */ }
