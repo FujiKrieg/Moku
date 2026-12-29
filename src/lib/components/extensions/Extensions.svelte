@@ -331,9 +331,17 @@
   async function syncRepositoriesAndRefresh(): Promise<void> {
     if (repositoryRefreshInFlight) return repositoryRefreshInFlight;
     const operation = (async () => {
-      await tsunagu.syncRepositories();
+      let syncError: unknown = null;
+      try {
+        await tsunagu.syncRepositories();
+      } catch (error) {
+        // A partial backend sync can still have refreshed some repositories.
+        // Refresh the visible catalog before surfacing the actual sync failure.
+        syncError = error;
+      }
       await load(true);
       if (serverTab) await resetBrowse();
+      if (syncError) throw syncError;
     })();
     repositoryRefreshInFlight = operation;
     try {
@@ -384,6 +392,10 @@
         await resetBrowse();
       } catch (e) { console.error(e); }
     } catch (e: any) {
+      // AddRepository may persist the repository before reporting a catalog
+      // collision. Refresh local state so the saved repository remains visible.
+      await loadRepos();
+      await load(true);
       repoError = e instanceof Error ? e.message : t("extensions.repos.saveFailed");
     } finally { savingRepos = false; }
   }
