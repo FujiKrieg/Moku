@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { MediaSource } from "#lib/server-adapters/types.ts";
-import { applySelectedSourcePresentation, selectMediaSourceVariant } from "#lib/core/sourceVariantSelection.ts";
+import { applySelectedSourcePresentation, routeForSavedLibrarySource, selectMediaSourceVariant } from "#lib/core/sourceVariantSelection.ts";
 
 function source(sourceId: string, extensionLang: string, active = false): MediaSource {
   return {
@@ -32,6 +32,24 @@ test("explicit variant routes always select that exact source", () => {
   assert.equal(selectMediaSourceVariant(variants, "97@2", "berserk", "en", true)?.sourceId, "2");
 });
 
+
+
+test("library base routes are qualified with the active saved source before metadata lookup", () => {
+  assert.equal(routeForSavedLibrarySource(variants, "97", "berserk"), "97@1");
+});
+
+test("library routes keep a sole saved source when no active flag exists", () => {
+  assert.equal(routeForSavedLibrarySource([source("2", "pt-br")], "97", "berserk"), "97@2");
+});
+
+test("ambiguous saved sources without an active owner do not guess a language", () => {
+  const ambiguous = [source("1", "en"), source("2", "pt-br")];
+  assert.equal(routeForSavedLibrarySource(ambiguous, "97", "berserk"), "97");
+});
+
+test("explicit source routes are not rewritten by library source selection", () => {
+  assert.equal(routeForSavedLibrarySource(variants, "97@2", "berserk"), "97@2");
+});
 
 test("selected source presentation replaces shared title metadata without changing identity fields", () => {
   const media = {
