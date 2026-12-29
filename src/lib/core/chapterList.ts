@@ -97,6 +97,9 @@ export function pickResume(asc: Chapter[], resume?: { chapterId: string; pageNum
   const lastRead = asc.findLastIndex(c => c.read)
   const type = lastRead >= 0 ? 'continue' : 'start'
   const at = resume ? asc.findIndex(c => c.id === resume.chapterId) : -1
+  // A missing chapter may belong to another language/source variant. Never
+  // continue with an unrelated chapter merely because it is first in this list.
+  if (resume && at < 0) return null
   if (at >= 0 && !asc[at].read) return { chapter: asc[at], type, resumePage: resume!.pageNumber || null }
   // Finished where you last were, so carry on after it rather than at an older unfinished chapter.
   const after = at >= 0 ? asc.find((c, i) => i > at && !c.read) : undefined
