@@ -3,9 +3,13 @@
   import { readerState }       from "#lib/state/mangaReader.svelte.ts";
   import { settingsState }     from "#lib/state/settings.svelte.ts";
   import { getCachedAspect, clearResolvedUrl, reloadPage } from "#lib/components/media/manga/lib/pageLoader.ts";
+  import { alignElementToReadLine, ScrollAnchorCoordinator, scrollAnchorDelta } from "#lib/components/media/manga/lib/scrollHandler.ts";
   import { revokeBlobUrl }     from "#lib/core/cache/imageCache.ts";
   import { t }                 from "#lib/i18n/index.svelte.ts";
+  import { getStripLoadWindow, stripPageLoadPriority } from "#lib/components/media/manga/lib/stripLoadWindow.ts";
   import { resolveWithRetry, PAGE_RETRY_DELAYS } from "#lib/components/media/manga/lib/pageRetry.ts";
+  import { ReaderTransitionEpoch } from "#lib/components/media/manga/lib/readerTransitionGuard.ts";
+  import { decodedImageAspectRatio, medianPortraitAspect, shouldNormalizePortraitAspect } from "#lib/components/media/manga/lib/pageNormalization.ts";
 
   export interface StripPage {
     chapterId:   string;
@@ -21,14 +25,14 @@
     imgCls:         string;
     effectiveWidth: number | undefined;
     pageGap:        boolean;
+    normalizePageSize: boolean;
     resolveUrl:     (url: string, priority?: number) => Promise<string>;
     barPosition:    "top" | "left" | "right";
   }
 
-  const { containerEl, flatPages, imgCls, effectiveWidth, pageGap, resolveUrl, barPosition }: Props = $props();
+  const { containerEl, flatPages, imgCls, effectiveWidth, pageGap, normalizePageSize, resolveUrl, barPosition }: Props = $props();
 
-  const LOAD_RADIUS   = 5;
-  const UNLOAD_RADIUS = 10;
+
 
   // Loaded index to its page url, so eviction never reads a url from a strip that has since changed.
   let _loaded = new Map<number, string>();
@@ -40,7 +44,10 @@
   let revokeQueue: string[] = [];
 
   let centerIdx   = $state(0);
+  // Older seek requests may finish their DOM tick after a newer selection.
+  const stripSeekEpoch = new ReaderTransitionEpoch();
   const aspectMap = new Map<number, number>();
+  const normalizedByChapter = new Map<string, number>();
 
   let slotList: HTMLCollectionOf<HTMLElement> | null = null;
   let slotListFor: HTMLElement | null = null;
@@ -68,15 +75,85 @@
     if (!page) return;
     _loaded.set(idx, page.url);
     const loaded = _loaded;
-    const priority = (page.localIndex < 8 && page.chapterId === flatPages[0]?.chapterId) ? 8 - page.localIndex : 0;
+    // Prioritize the current read line and the pages ahead of it, regardless of chapter.
+    // A newly appended chapter must receive the same look-ahead priority as the first one.
+    const priority = stripPageLoadPriority(idx, centerIdx);
     const current = () => loaded === _loaded && _loaded.get(idx) === page.url;
-    resolveWithRetry(resolveUrl, page.url, priority, () => !current())
+    let decodedAspect: number | null = null;
+    const resolveAndDecode = async (url: string, requestPriority?: number): Promise<string> => {
+      const src = await resolveUrl(url, requestPriority);
+      try {
+        if (!src) throw new Error("Page image source is empty");
+        const image = new Image();
+        image.decoding = "async";
+        image.src = src;
+        if (typeof image.decode === "function") {
+          await image.decode();
+        } else {
+          await new Promise<void>((resolve, reject) => {
+            image.onload = () => resolve();
+            image.onerror = () => reject(new Error("Page image could not be decoded"));
+          });
+        }
+        decodedAspect = decodedImageAspectRatio(image.naturalWidth, image.naturalHeight);
+        return src;
+      } catch (error) {
+        decodedAspect = null;
+        clearResolvedUrl(url);
+        revokeBlobUrl(url);
+        throw error;
+      }
+    };
+    resolveWithRetry(resolveAndDecode, page.url, priority, () => !current())
       .then(src => {
         if (!src) return;
-        if (current()) resolved[idx] = src;
-        else scheduleRevoke(page.url);
+        if (current()) {
+          // Decode already knows the real dimensions. Reserve that ratio before
+          // replacing the placeholder so a late <img> load cannot resize the
+          // slot after the reader's anchor restoration has finished.
+          captureAnchor();
+          if (decodedAspect !== null) {
+            aspectMap.set(idx, decodedAspect);
+            slotAt(idx)?.style.setProperty("--aspect", String(decodedAspect));
+          }
+          resolved[idx] = src;
+          void tick().then(() => restoreAnchor());
+        } else scheduleRevoke(page.url);
       })
       .catch(() => { if (current()) failed[idx] = true; });
+  }
+
+  function applyNormalizedPageSize(idx: number, targetAspect: number) {
+    const slot = slotAt(idx);
+    const img = slot?.querySelector<HTMLImageElement>("img");
+    const aspect = aspectMap.get(idx);
+    if (!slot || !img || aspect == null || !shouldNormalizePortraitAspect(aspect, targetAspect)) return;
+    img.style.setProperty("height", `calc(var(--effective-width, 100vw) / ${targetAspect})`);
+    img.style.setProperty("width", "auto");
+    img.style.setProperty("max-width", "100%");
+    img.style.setProperty("object-fit", "contain");
+  }
+
+  function maybeNormalizeChapter(chapterId: string, currentIndex: number) {
+    if (!normalizePageSize || !chapterId) return;
+    const existingTarget = normalizedByChapter.get(chapterId);
+    if (existingTarget == null) {
+      const ratios = flatPages
+        .map((page, index) => ({ page, index }))
+        .filter(({ page, index }) => page.chapterId === chapterId && aspectMap.has(index))
+        .sort((a, b) => a.page.localIndex - b.page.localIndex)
+        .slice(0, 9)
+        .map(({ index }) => aspectMap.get(index))
+        .filter((aspect): aspect is number => aspect != null);
+      const detectedTarget = medianPortraitAspect(ratios);
+      if (detectedTarget == null) return;
+      normalizedByChapter.set(chapterId, detectedTarget);
+      flatPages.forEach((page, index) => {
+        if (page.chapterId === chapterId) applyNormalizedPageSize(index, detectedTarget);
+      });
+      return;
+    }
+    applyNormalizedPageSize(currentIndex, existingTarget);
   }
 
   function onImgError(idx: number) {
@@ -130,14 +207,11 @@
 
   // Touches only loaded pages and the window, so cost stays flat however many chapters are appended.
   function recalcWindow(center: number) {
-    const lo      = Math.max(0, center - LOAD_RADIUS);
-    const hi      = Math.min(flatPages.length - 1, center + LOAD_RADIUS);
-    const evictLo = center - UNLOAD_RADIUS;
-    const evictHi = center + UNLOAD_RADIUS;
+    const range = getStripLoadWindow(center, flatPages.length);
     for (const i of [..._loaded.keys()]) {
-      if (i < evictLo || i > evictHi || i >= flatPages.length) unloadPage(i);
+      if (i < range.unloadStart || i > range.unloadEnd || i >= flatPages.length) unloadPage(i);
     }
-    for (let i = lo; i <= hi; i++) loadPage(i);
+    for (let i = range.loadStart; i <= range.loadEnd; i++) loadPage(i);
   }
 
   function scheduleRecalc(center: number) {
@@ -148,22 +222,60 @@
   $effect(() => { const c = centerIdx; untrack(() => recalcWindow(c)); });
   $effect(() => { void flatPages.length; tick().then(() => recalcWindow(untrack(() => centerIdx))); });
 
+  let lastNormalizePageSize = false;
+  $effect(() => {
+    const enabled = normalizePageSize;
+    if (enabled === lastNormalizePageSize) return;
+    lastNormalizePageSize = enabled;
+    captureAnchor();
+    untrack(() => {
+      normalizedByChapter.clear();
+      if (!enabled) {
+        for (const idx of _loaded.keys()) {
+          const img = slotAt(idx)?.querySelector<HTMLImageElement>("img");
+          img?.style.removeProperty("height");
+          img?.style.removeProperty("width");
+          img?.style.removeProperty("max-width");
+          img?.style.removeProperty("object-fit");
+        }
+      } else {
+        const chapters = new Set<string>();
+        for (const idx of aspectMap.keys()) {
+          const page = flatPages[idx];
+          if (page) chapters.add(page.chapterId);
+        }
+        for (const chapterId of chapters) {
+          const index = flatPages.findIndex((page, idx) => page.chapterId === chapterId && aspectMap.has(idx));
+          if (index >= 0) maybeNormalizeChapter(chapterId, index);
+        }
+      }
+    });
+    void tick().then(() => restoreAnchor());
+  });
+
   let lastChapterId = "";
   $effect(() => {
     let chapterId: string;
     try { chapterId = readerState.activeChapter?.id ?? ""; } catch { return; }
     if (chapterId === lastChapterId) return;
     lastChapterId = chapterId;
+    stripSeekEpoch.invalidate();
     untrack(() => {
       for (const [i, url] of _loaded) if (resolved[i] !== undefined) scheduleRevoke(url);
       _loaded   = new Map<number, string>();
       resolved   = {};
       centerIdx  = 0;
       aspectMap.clear();
+      normalizedByChapter.clear();
+      cancelPendingAnchorRestore();
     });
   });
 
-  $effect(() => () => { if (recalcTimer) clearTimeout(recalcTimer); });
+  $effect(() => () => {
+    stripSeekEpoch.invalidate();
+    if (recalcTimer) clearTimeout(recalcTimer);
+    cancelPendingAnchorRestore();
+  });
 
 
   export function notifyScrollCenter(idx: number) {
@@ -172,40 +284,71 @@
   }
 
   export async function scrollToFlatIndex(idx: number) {
-    if (!containerEl || !flatPages.length) return;
+    const token = stripSeekEpoch.begin();
+    const container = containerEl;
+    if (!container || !flatPages.length) return;
+    cancelPendingAnchorRestore();
     centerIdx = idx;
     recalcWindow(idx);
     await tick();
-    if (!containerEl) return;
+    if (!stripSeekEpoch.isCurrent(token) || !container.isConnected || container !== containerEl) return;
     const slot = slotAt(idx);
-    if (slot) slot.scrollIntoView({ block: "start", behavior: "instant" });
+    if (slot && stripSeekEpoch.isCurrent(token)) alignElementToReadLine(container, slot, 0.5);
   }
 
-  let anchorEl: HTMLElement | null = null;
-  let anchorOffset                 = 0;
+  const scrollAnchors = new ScrollAnchorCoordinator<HTMLElement>();
+  let anchorRestoreRaf = 0;
+
+  /** Discard a captured layout anchor when the reader takes manual control. */
+  export function cancelPendingAnchorRestore() {
+    if (anchorRestoreRaf) cancelAnimationFrame(anchorRestoreRaf);
+    anchorRestoreRaf = 0;
+    scrollAnchors.clear();
+  }
+
+  /** Invalidate an alignment that is still waiting for the next DOM tick. */
+  export function cancelPendingStripSeek() {
+    stripSeekEpoch.invalidate();
+    cancelPendingAnchorRestore();
+  }
 
   export function captureAnchor() {
-    if (!containerEl) return;
-    const readY = containerEl.getBoundingClientRect().top + containerEl.clientHeight * 0.5;
-    const imgs  = containerEl.querySelectorAll<HTMLElement>("img[data-local-page]");
-    let best: HTMLElement | null = null;
-    let bestTop = -Infinity;
-    for (const img of imgs) {
-      const top = img.getBoundingClientRect().top;
-      if (top <= readY && top > bestTop) { bestTop = top; best = img; }
+    // A late image decode must not pull the reader back after manual input.
+    if (!containerEl || autoScrollPaused || manualScrollActive || stripDragging || scrollAnchors.current()) return;
+    if (slotListFor !== containerEl) {
+      slotList = containerEl.getElementsByClassName("strip-slot") as HTMLCollectionOf<HTMLElement>;
+      slotListFor = containerEl;
     }
-    anchorEl     = best;
-    anchorOffset = best ? readY - best.getBoundingClientRect().top : 0;
+    const slots = slotList!;
+    const count = slots.length;
+    if (!count) return;
+    const readY = containerEl.getBoundingClientRect().top + containerEl.clientHeight * 0.5;
+
+    // Slots are in reading order. Binary-search the first page beginning below
+    // the read line instead of walking every page in a long chapter on each load.
+    let lo = 0, hi = count;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (slots[mid].getBoundingClientRect().top < readY) lo = mid + 1;
+      else hi = mid;
+    }
+    const anchor = slots[lo] ?? slots[count - 1];
+    scrollAnchors.capture(anchor, anchor.getBoundingClientRect().top, readY);
   }
 
   export function restoreAnchor() {
-    if (!containerEl || !anchorEl) return;
-    requestAnimationFrame(() => {
-      if (!anchorEl || !containerEl) return;
-      const readY = containerEl.getBoundingClientRect().top + containerEl.clientHeight * 0.5;
-      const delta = (readY - anchorEl.getBoundingClientRect().top) - anchorOffset;
-      containerEl.scrollTop -= delta;
-      anchorEl = null;
+    if (!containerEl || anchorRestoreRaf || !scrollAnchors.current()) return;
+    // All image insertions/aspect updates before this frame share one original
+    // anchor. Later captures must not replace it and undo an earlier correction.
+    anchorRestoreRaf = requestAnimationFrame(() => {
+      anchorRestoreRaf = 0;
+      const anchor = scrollAnchors.take();
+      const container = containerEl;
+      if (!anchor || !container || !container.isConnected ||
+          !anchor.element.isConnected || !container.contains(anchor.element)) return;
+      const readY = container.getBoundingClientRect().top + container.clientHeight * 0.5;
+      const delta = scrollAnchorDelta(anchor, anchor.element.getBoundingClientRect().top, readY);
+      container.scrollTop += delta;
     });
   }
 
@@ -216,6 +359,7 @@
 
   export function pauseAutoScroll() {
     autoScrollPaused = true;
+    cancelPendingStripSeek();
     if (autoScrollPauseTimer) clearTimeout(autoScrollPauseTimer);
     autoScrollPauseTimer = manualScrollActive
       ? null
@@ -423,9 +567,14 @@
           const img  = e.currentTarget as HTMLImageElement;
           const slot = img.closest<HTMLElement>(".strip-slot");
           if (slot && img.naturalWidth > 0) {
+            // The provisional 2:3 slot can change height here. Preserve the page
+            // at the read line while applying the real aspect and any normalization.
+            captureAnchor();
             const aspect = img.naturalWidth / img.naturalHeight;
             slot.style.setProperty("--aspect", String(aspect));
             aspectMap.set(gi, aspect);
+            maybeNormalizeChapter(flatPages[gi]?.chapterId ?? "", gi);
+            void tick().then(() => restoreAnchor());
           }
         }}
         onerror={() => onImgError(gi)}
