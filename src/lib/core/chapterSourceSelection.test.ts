@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { MediaSource } from "#lib/server-adapters/types.ts";
-import { buildChapterSourceRequests, chapterSourceRequestForStoredChapter, resolveSelectedSourceLanguage, selectPersistedSourceForLocalReading } from "#lib/core/chapterSourceSelection.ts";
+import { buildChapterSourceRequests, chapterSourceRequestForStoredChapter, hasAvailableRemoteChapterSource, resolveSelectedSourceLanguage, selectPersistedSourceForLocalReading } from "#lib/core/chapterSourceSelection.ts";
 
 function source(overrides: Partial<MediaSource> & Pick<MediaSource, "extensionId" | "sourceId" | "externalId" | "extensionLang">): MediaSource {
  return { id: `${overrides.extensionId}-${overrides.sourceId ?? "default"}`, kind: "extension", extensionName: "Reader", extensionIconUrl: null, packageName: "org.example.reader", title: "Naruto", coverUrl: null, active: false, priority: 0, chapterCount: 0, available: true, extensionRemovedAt: null, chaptersSyncedAt: "2026-12-25T00:00:00Z", addedAt: "2026-12-25T00:00:00Z", ...overrides };
@@ -294,4 +294,44 @@ test("local chapter reading does not guess between one unavailable and one avail
   extensionLang: "en", available: true, active: false,
  });
  assert.equal(selectPersistedSourceForLocalReading([unavailablePt, availableEn]), null);
+});
+
+test("a local-only persisted source retries chapters without requesting an online refresh", () => {
+ const local = chapterSourceRequestForStoredChapter({ sourceId: "103" });
+ assert.ok(local);
+ assert.equal(hasAvailableRemoteChapterSource([local]), false);
+});
+
+test("a source-scoped retry requests refresh when at least one selected source is online", () => {
+ const online = buildChapterSourceRequests(
+  variants, "42@10", "naruto", "pt-br", enabled, order,
+ );
+ assert.equal(hasAvailableRemoteChapterSource(online), true);
+});
+
+test("ALL can refresh online variants while preserving detached sources as local-only", () => {
+ const attached = source({
+  id: "110", extensionId: "42", sourceId: "10", externalId: "naruto-pt",
+  extensionLang: "pt-br", available: true, active: true,
+ });
+ const detached = source({
+  id: "111", extensionId: null, sourceId: "20", externalId: "naruto-en",
+  extensionLang: "en", available: false, active: false,
+ });
+ const requests = [
+  buildChapterSourceRequests([attached], "42@10", "naruto-pt", "pt-br", enabled, order)[0],
+  chapterSourceRequestForStoredChapter({ sourceId: "111" }, [detached]),
+ ].filter((request): request is NonNullable<typeof request> => request !== null);
+ assert.equal(hasAvailableRemoteChapterSource(requests), true);
+ assert.equal(requests.some(request => request.mediaSourceId === "111" && !request.extensionId), true);
+});
+
+test("unavailable extension variants do not cause a retry to report a false remote-sync failure", () => {
+ const unavailable = source({
+  id: "112", extensionId: null, sourceId: "10", externalId: "naruto-pt",
+  extensionLang: "pt-br", available: false, active: true,
+ });
+ const request = chapterSourceRequestForStoredChapter({ sourceId: "112" }, [unavailable]);
+ assert.ok(request);
+ assert.equal(hasAvailableRemoteChapterSource([request]), false);
 });
