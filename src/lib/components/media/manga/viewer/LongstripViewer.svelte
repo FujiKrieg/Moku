@@ -3,7 +3,7 @@
   import { readerState }       from "#lib/state/mangaReader.svelte.ts";
   import { settingsState }     from "#lib/state/settings.svelte.ts";
   import { getCachedAspect, clearResolvedUrl, reloadPage } from "#lib/components/media/manga/lib/pageLoader.ts";
-  import { alignElementToReadLine } from "#lib/components/media/manga/lib/scrollHandler.ts";
+  import { alignElementToReadLine, ScrollAnchorCoordinator, scrollAnchorDelta } from "#lib/components/media/manga/lib/scrollHandler.ts";
   import { revokeBlobUrl }     from "#lib/core/cache/imageCache.ts";
   import { t }                 from "#lib/i18n/index.svelte.ts";
   import { getStripLoadWindow, stripPageLoadPriority } from "#lib/components/media/manga/lib/stripLoadWindow.ts";
@@ -253,10 +253,18 @@
       centerIdx  = 0;
       aspectMap.clear();
       normalizedByChapter.clear();
+      if (anchorRestoreRaf) cancelAnimationFrame(anchorRestoreRaf);
+      anchorRestoreRaf = 0;
+      scrollAnchors.clear();
     });
   });
 
-  $effect(() => () => { if (recalcTimer) clearTimeout(recalcTimer); });
+  $effect(() => () => {
+    if (recalcTimer) clearTimeout(recalcTimer);
+    if (anchorRestoreRaf) cancelAnimationFrame(anchorRestoreRaf);
+    anchorRestoreRaf = 0;
+    scrollAnchors.clear();
+  });
 
 
   export function notifyScrollCenter(idx: number) {
@@ -274,18 +282,18 @@
     if (slot) alignElementToReadLine(containerEl, slot, 0.5);
   }
 
-  let anchorEl: HTMLElement | null = null;
-  let anchorOffset = 0;
+  const scrollAnchors = new ScrollAnchorCoordinator<HTMLElement>();
+  let anchorRestoreRaf = 0;
 
   export function captureAnchor() {
-    if (!containerEl) return;
+    if (!containerEl || scrollAnchors.current()) return;
     if (slotListFor !== containerEl) {
       slotList = containerEl.getElementsByClassName("strip-slot") as HTMLCollectionOf<HTMLElement>;
       slotListFor = containerEl;
     }
     const slots = slotList!;
     const count = slots.length;
-    if (!count) { anchorEl = null; anchorOffset = 0; return; }
+    if (!count) return;
     const readY = containerEl.getBoundingClientRect().top + containerEl.clientHeight * 0.5;
 
     // Slots are in reading order. Binary-search the first page beginning below
@@ -296,18 +304,23 @@
       if (slots[mid].getBoundingClientRect().top < readY) lo = mid + 1;
       else hi = mid;
     }
-    anchorEl = slots[lo] ?? slots[count - 1];
-    anchorOffset = anchorEl.getBoundingClientRect().top - readY;
+    const anchor = slots[lo] ?? slots[count - 1];
+    scrollAnchors.capture(anchor, anchor.getBoundingClientRect().top, readY);
   }
 
   export function restoreAnchor() {
-    if (!containerEl || !anchorEl) return;
-    requestAnimationFrame(() => {
-      if (!anchorEl || !containerEl) return;
-      const readY = containerEl.getBoundingClientRect().top + containerEl.clientHeight * 0.5;
-      const delta = anchorEl.getBoundingClientRect().top - readY - anchorOffset;
-      containerEl.scrollTop += delta;
-      anchorEl = null;
+    if (!containerEl || anchorRestoreRaf || !scrollAnchors.current()) return;
+    // All image insertions/aspect updates before this frame share one original
+    // anchor. Later captures must not replace it and undo an earlier correction.
+    anchorRestoreRaf = requestAnimationFrame(() => {
+      anchorRestoreRaf = 0;
+      const anchor = scrollAnchors.take();
+      const container = containerEl;
+      if (!anchor || !container || !container.isConnected ||
+          !anchor.element.isConnected || !container.contains(anchor.element)) return;
+      const readY = container.getBoundingClientRect().top + container.clientHeight * 0.5;
+      const delta = scrollAnchorDelta(anchor, anchor.element.getBoundingClientRect().top, readY);
+      container.scrollTop += delta;
     });
   }
 
