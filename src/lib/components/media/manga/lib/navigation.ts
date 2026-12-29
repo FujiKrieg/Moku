@@ -1,6 +1,6 @@
 import { readerState } from "#lib/state/mangaReader.svelte.ts";
 import { resolveStripSeekIndex } from "./seekActivation.ts";
-import { cancelReaderTurnState, isReaderTransitionCurrent, ReaderTransitionEpoch } from "./readerTransitionGuard.ts";
+import { canFallbackAfterPeel, cancelReaderTurnState, isReaderTransitionCurrent, ReaderTransitionEpoch } from "./readerTransitionGuard.ts";
 import { withServerAuth } from "#lib/core/net/serverFetch.ts";
 import type { Chapter } from "#lib/types/index.ts";
 
@@ -120,9 +120,16 @@ async function tryPeel(
   fallback: () => void,
 ) {
   if (!playPeel) { fallback(); return; }
-  const from = readerState.pageNumber;
+  const fromChapterId = readerState.activeChapter?.id;
+  const fromPage = readerState.pageNumber;
   const ok = await playPeel(dir);
-  if (!ok && readerState.pageNumber === from && !readerState.turning) fallback();
+  if (!ok && canFallbackAfterPeel(
+    fromChapterId,
+    fromPage,
+    readerState.activeChapter?.id,
+    readerState.pageNumber,
+    readerState.turning,
+  )) fallback();
 }
 
 export function goForward(
