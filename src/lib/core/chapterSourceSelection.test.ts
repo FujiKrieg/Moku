@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { MediaSource } from "#lib/server-adapters/types.ts";
-import { buildChapterSourceRequests, resolveSelectedSourceLanguage } from "#lib/core/chapterSourceSelection.ts";
+import { buildChapterSourceRequests, chapterSourceRequestForStoredChapter, resolveSelectedSourceLanguage } from "#lib/core/chapterSourceSelection.ts";
 
 function source(overrides: Partial<MediaSource> & Pick<MediaSource, "extensionId" | "sourceId" | "externalId" | "extensionLang">): MediaSource {
  return { id: `${overrides.extensionId}-${overrides.sourceId ?? "default"}`, kind: "extension", extensionName: "Reader", extensionIconUrl: null, packageName: "org.example.reader", title: "Naruto", coverUrl: null, active: false, priority: 0, chapterCount: 0, available: true, extensionRemovedAt: null, chaptersSyncedAt: "2026-12-25T00:00:00Z", addedAt: "2026-12-25T00:00:00Z", ...overrides };
@@ -149,4 +149,22 @@ test("legacy library source falls back to the route language only when its langu
   extensionId: "42", sourceId: null, externalId: "naruto", extensionLang: "unknown",
  });
  assert.equal(resolveSelectedSourceLanguage(legacyUnknown, "pt-br"), "pt-br");
+});
+
+test("a persisted chapter keeps its exact database source identity without extension fallback", () => {
+ const request = chapterSourceRequestForStoredChapter({ sourceId: "103" });
+ assert.deepEqual(request, {
+  mediaSourceId: "103",
+  extensionId: null,
+  externalId: "",
+  language: "unknown",
+  chaptersSyncedAt: null,
+  available: false,
+ });
+});
+
+test("a chapter without an exact stored source identity is not reassigned", () => {
+ assert.equal(chapterSourceRequestForStoredChapter({ sourceId: null }), null);
+ assert.equal(chapterSourceRequestForStoredChapter({ sourceId: "0" }), null);
+ assert.equal(chapterSourceRequestForStoredChapter({ sourceId: "97@2" }), null);
 });
