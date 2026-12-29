@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { shouldSyncRemoteChapterInventory } from "#lib/core/seriesChapterSync.ts";
+import { shouldSyncRemoteChapterInventory, shouldSyncRemoteSource } from "#lib/core/seriesChapterSync.ts";
 import { sameChapterLoadRequest } from "#lib/core/chapterLoadRequest.ts";
 
 test("identical in-flight chapter loads can be shared", () => {
@@ -57,3 +57,17 @@ test("explicit refresh still synchronizes even when source metadata says current
   assert.equal(shouldSyncRemoteChapterInventory("force", 20, "2026-12-19T10:00:00Z"), true);
 });
 
+test("source-scoped chapter refresh synchronizes remotely even with an existing timestamp", () => {
+  assert.equal(shouldSyncRemoteSource("force", "2026-12-19T10:00:00Z"), true);
+});
+
+test("source-scoped first sync runs only when the source inventory is explicitly unsynced", () => {
+  assert.equal(shouldSyncRemoteSource("if-empty", null), true);
+  assert.equal(shouldSyncRemoteSource("if-empty", "2026-12-19T10:00:00Z"), false);
+  assert.equal(shouldSyncRemoteSource("if-empty", undefined), false);
+});
+
+test("local-only and unavailable-source loads do not request remote synchronization", () => {
+  assert.equal(shouldSyncRemoteSource("never", null), false);
+  assert.equal(shouldSyncRemoteSource("never", "2026-12-19T10:00:00Z"), false);
+});
