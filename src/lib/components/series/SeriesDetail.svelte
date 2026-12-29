@@ -69,6 +69,9 @@
   let mediaId = $state<string | null>(null)
   let manga   = $state<Manga | null>(null)
   let selectedSourceLabel: string | null = $state(null)
+  // Keep the exact source selection used for this detail route so refresh/retry
+  // cannot fall back to the backend's active or preferred variant.
+  let activeChapterSourceRequests: ChapterSourceRequest[] = []
 
   // Detached/removed extension titles are still remote content and must remain migratable.
   const isLocal      = $derived(manga != null && !manga.extensionId && !manga.extensionRemovedAt)
@@ -235,6 +238,7 @@
     openAbort = ctrl
     loadingManga = !manga
     selectedSourceLabel = null
+    activeChapterSourceRequests = []
     try {
       const id = await routeMediaId()
       if (ctrl.signal.aborted) return null
@@ -268,7 +272,6 @@
       seriesState.activeManga = m
       trackLinks = m.trackLinks ?? []
 
-      let selectedSourceRequests: ChapterSourceRequest[] | undefined
       if (hasSource) {
         const savedSourceExtensionId = hasSource && mid
           ? routeForSavedLibrarySource(m.sources ?? librarySnapshot?.sources, extensionId, sourceEntryId)
@@ -303,7 +306,7 @@
         manga = m
         seriesState.activeManga = m
         const selectedLanguage = resolveSelectedSourceLanguage(selectedSource ?? undefined, routeLanguage)
-        selectedSourceRequests = buildChapterSourceRequests(
+        activeChapterSourceRequests = buildChapterSourceRequests(
           m.sources,
           resolvedSavedSourceExtensionId,
           sourceEntryId,
@@ -314,7 +317,7 @@
         )
         const selectedRequest = selectedLanguage === "all"
           ? undefined
-          : selectedSourceRequests.find((request) =>
+          : activeChapterSourceRequests.find((request) =>
               canonicalLang(request.language) === canonicalLang(selectedLanguage)
             )
         const legacySourceNeedsExactMetadata = !!selectedSource
@@ -373,9 +376,9 @@
         false,
         hasSource ? "if-empty" : (hasActiveSource ? "if-empty" : "never"),
         undefined,
-        selectedSourceRequests ?? [],
+        activeChapterSourceRequests,
       )
-      void pullTracker(id, chapterLoad, selectedSourceRequests)
+      void pullTracker(id, chapterLoad, activeChapterSourceRequests)
       return m
     } catch (e: any) {
       if (e?.name === 'AbortError') return null
@@ -544,7 +547,13 @@
     refreshing = true
     try {
       // loadChapters already owns the sync + stored-chapter fallback; avoid syncing twice.
-      await seriesState.loadChapters(id, true, 'force')
+      await seriesState.loadChapters(
+        id,
+        true,
+        'force',
+        undefined,
+        activeChapterSourceRequests.length ? activeChapterSourceRequests : undefined,
+      )
       const syncError = seriesState.chapterError(id)
       if (syncError) throw new Error(syncError)
       addToast({ kind: 'success', title: t('series.detail.chaptersRefreshed'), body: t('series.detail.chaptersAvailable', { count: seriesState.chaptersFor(id).length }) })
@@ -557,7 +566,13 @@
 
   async function retryChapterLoad() {
     if (!mediaId || loadingChapters) return
-    await seriesState.loadChapters(mediaId, true, 'force')
+    await seriesState.loadChapters(
+      mediaId,
+      true,
+      'force',
+      undefined,
+      activeChapterSourceRequests.length ? activeChapterSourceRequests : undefined,
+    )
   }
 
   function buildCtxItems(ch: Chapter, idx: number): MenuEntry[] {
