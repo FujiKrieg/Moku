@@ -179,7 +179,6 @@ export async function loadChapter(
     if (adjacent.next && nextPrefetch?.urls.length === 0) {
       const nextId = adjacent.next.id;
       getPagesForChapter(mangaId, nextId, useBlob, ctrl.signal)
-        .then(fetched => doublePage ? stripDegenerateEdges(fetched, useBlob) : fetched)
         .then(fetched => {
           if (ctrl.signal.aborted || nextPrefetch?.chapterId !== nextId) return;
           nextPrefetch = { chapterId: nextId, urls: fetched };
