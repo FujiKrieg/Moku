@@ -7,6 +7,7 @@ on:
     branches: [work/windows-desktop, recovery/approved-28-port-extensions-reader-20261229]
     paths:
       - '.github/workflows/windows-test-build.yml'
+      - 'src-tauri/tauri.windows.conf.json'
   workflow_dispatch:
     inputs:
       milestone:
@@ -142,6 +143,17 @@ jobs:
             }
           }
           & (Join-Path $sandboxDir 'runtime/bin/java.exe') -version
+
+      - name: Verify isolated recovery profile identity
+        shell: pwsh
+        run: |
+          $config = Get-Content 'src-tauri/tauri.windows.conf.json' -Raw | ConvertFrom-Json
+          if ($config.identifier -ne 'io.github.MokuProject.Moku.Test.Recovery28') {
+            throw "Unexpected test app identifier: $($config.identifier)"
+          }
+          if ($config.productName -ne 'Moku Test Recovery28') {
+            throw "Unexpected test app name: $($config.productName)"
+          }
 
       - name: Build isolated Windows desktop app
         env:
