@@ -59,3 +59,31 @@ Nenhum banco real, backup, dados do usuário ou dados originais do Suwayomi foi 
 - A Home continua derivada visualmente da #28, mas os testes automatizados não substituem inspeção manual no Windows. Ainda é necessário instalar e testar o Setup em perfil separado Moku Test, verificar Home/ActivityHeatmap, gerenciamento de extensões, fontes indisponíveis e fluxos de leitura/retomada.
 
 **Próxima etapa:** validar manualmente o Setup Windows em perfil Moku Test isolado. Até essa validação, o build está aprovado tecnicamente pelo CI, mas a aceitação visual e funcional no Windows ainda está pendente.
+
+## Regressões encontradas no teste Windows — 30/12/2026
+
+O primeiro instalador de recuperação foi executado pelo usuário em ambiente Moku Test isolado. O servidor iniciou rapidamente e a Home/biblioteca renderizaram, mas o teste identificou:
+- detalhe da obra falhando com `sql: expected 20 destination arguments in Scan, not 18`;
+- nenhuma lista de capítulos carregando pelo caminho de fonte persistida;
+- Popular Right Now sem resultados;
+- engasgos de rolagem no fim da biblioteca.
+
+O diagnóstico do cliente registrou 11/11 falhas em `ChaptersByStoredSource`, 52/62 chamadas de `PopularManga` com falha e uma carga primária de biblioteca que chegou a 89,2 segundos. O log do backend mostrou que o banco aberto tinha 20 colunas na tabela `media_sources`, enquanto o scanner gerado na base #28 espera 18. As colunas adicionais `repository_key` e `repository_name` foram adicionadas em versões posteriores.
+
+### Correções em andamento no Tsunagu recovery
+
+- Consultas de leitura, criação e atualização de `media_sources` agora projetam explicitamente as 18 colunas conhecidas pela base #28, sem `SELECT *` ou `RETURNING *`. Isso cobre a leitura direta de capítulos e o registro/atualização de resultados de busca e Popular.
+- O teste de capítulos por fonte agora simula as duas colunas extras e verifica leitura por identidade, atualização e criação de uma linha de fonte nesse schema mais novo, além de validar que capítulos não vazam entre obras.
+- `CountUnreadChaptersByMediaIDs` foi reescrita como consulta em conjuntos, evitando uma busca correlacionada repetida por capítulo. O cálculo mantém releases duplicadas, capítulos sem número e o escopo da fonte ativa. Não foi adicionada migration nem alterado schema.
+- As consultas SQL e o código sqlc gerado foram atualizados juntos.
+
+### Isolamento do próximo instalador
+
+O identificador do próximo build Windows foi alterado para `io.github.MokuProject.Moku.Test.Recovery28` (nome de produto `Moku Test Recovery28`). A próxima instalação usará um diretório de dados próprio e não abrirá nem migrará o perfil do instalador anterior. O perfil existente do Moku Test permanece intocado. O novo perfil começará vazio; não copiar bancos automaticamente.
+
+### Validação pendente
+
+- CI Tsunagu para o HEAD completo `a5368f21fd0b4681b11aab6df79cd9c09805c3d2`: run [52645124665](https://github.com/mYagoSec/Tsunagu/actions/runs/52645124665) em andamento na última consulta.
+- Build Windows [52643696641](https://github.com/mYagoSec/Moku/actions/runs/52643696641) foi iniciado antes de a correção final SQL chegar ao Tsunagu; não distribuir nem testar esse artefato.
+- A próxima build distribuível só deve ser gerada depois que CI do HEAD completo passar e confirmar o checkout da branch recovery atual.
+- O engasgo visual da biblioteca e as falhas residuais de fontes Popular ainda precisam ser reavaliados no novo instalador. A instrumentação mostrou consultas de métricas de biblioteca com custo elevado; não se deve declarar o scroll corrigido sem um novo teste real no Windows.
