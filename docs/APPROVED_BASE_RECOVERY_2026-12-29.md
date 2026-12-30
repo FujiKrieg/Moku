@@ -77,9 +77,9 @@ O diagnóstico do cliente registrou 11/11 falhas em `ChaptersByStoredSource`, 52
 - `CountUnreadChaptersByMediaIDs` foi reescrita como consulta em conjuntos, evitando uma busca correlacionada repetida por capítulo. O cálculo mantém releases duplicadas, capítulos sem número e o escopo da fonte ativa. Não foi adicionada migration nem alterado schema.
 - As consultas SQL e o código sqlc gerado foram atualizados juntos.
 
-### Isolamento do próximo instalador
+### Isolamento do instalador Windows
 
-O identificador do próximo build Windows foi alterado para `io.github.MokuProject.Moku.Test.Recovery28` (nome de produto `Moku Test Recovery28`). A próxima instalação usará um diretório de dados próprio e não abrirá nem migrará o perfil do instalador anterior. O perfil existente do Moku Test permanece intocado. O novo perfil começará vazio; não copiar bancos automaticamente.
+O pacote de correção usa a identidade `io.github.MokuProject.Moku.Test` e o nome `Moku Test`. O Moku normal usa a identidade separada `io.github.MokuProject.Moku`. Assim, a próxima instalação atualiza somente a instalação de teste usada na validação anterior, preservando o banco e a biblioteca desse perfil para reproduzir e verificar a correção real. Não instalar por cima do Moku normal.
 
 ### Validação pendente
 
