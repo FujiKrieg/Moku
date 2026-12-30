@@ -18,7 +18,7 @@
 | Encontrar todos os documentos | DOCUMENTATION_INDEX.md | Este índice. Use-o para localizar o arquivo adequado e entender sua finalidade. |
 | Iniciar uma nova conversa de continuidade | docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md | Prompt mestre amplo; as prioridades concretas devem vir das documentações vivas e da inspeção dos repositórios. |
 | Consultar o histórico de execução e decisões | docs/EXECUTION_LOG.md | Registro cronológico append-only de investigações relevantes, comandos, alterações, decisões do usuário, testes, falhas, commits e artefatos; as cópias dos dois forks devem ser idênticas. |
-| Conferir a integração do upstream 0.17/0.10 | docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md | Branches experimentais, adaptações, SHAs, CI e itens que ainda não foram portados ou validados. |
+| Conferir a integração do upstream 0.17/0.10 | docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md | Branches experimentais, adaptações, SHAs, CI e itens que ainda não foram portados ou validados. Para o feedback de aceitação manual do usuário, veja docs/UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md. |
 | Recuperar os achados do histórico enviado | docs/CHAT_HISTORY_REVIEW_2026-12-30.md | Revisão do conteúdo enviado pelo usuário; registra também que os dois arquivos eram exportações da mesma conversa. |
 | Conferir a versão do Setup e impedir números repetidos | docs/BUILD_VERSIONING_POLICY.md | Regra obrigatória para versão visível no aplicativo, nome do instalador, manifesto, SHA-256 e histórico de cada build entregue. |
 | Continuar primeiro as extensões e leitura | docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md — Prompt 1 | Prompt atemporal para nova conversa com prioridade em extensões, identidade, idiomas, backup e fluxo de leitura. |
@@ -65,6 +65,7 @@ Repositório: https://github.com/mYagoSec/Moku/tree/work/windows-desktop
 | [docs/EXECUTION_LOG.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/EXECUTION_LOG.md) | Registro cronológico append-only de investigações, comandos, arquivos alterados, decisões, testes, falhas, SHAs, workflows e artefatos; não substitui os documentos especializados. |
 | [docs/CHAT_HISTORY_REVIEW_2026-12-30.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/CHAT_HISTORY_REVIEW_2026-12-30.md) | Revisão do histórico enviado, requisitos e sintomas anteriores; registra que os dois arquivos enviados eram cópias da mesma conversa. |
 | [docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md) | Registro da integração seletiva do Moku 0.17/Tsunagu 0.10 em branches experimentais, com mudanças, SHAs, CI e pendências. |
+| [docs/UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md) | Feedback de teste manual do usuário na versão original 0.17: idiomas, Biblioteca independente por variante, versões de capítulos, capas, Popular, progresso, itens não aprovados e critérios de aceite. |
 | [docs/audits/1 SUWAYOMI_FULL_ARCHITECTURE_AUDIT.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/audits/1%20SUWAYOMI_FULL_ARCHITECTURE_AUDIT.md) | Auditoria somente de leitura do Suwayomi-Server e WebUI: identidade, repositórios, extensões, fontes, idiomas, obras, capítulos, páginas, capas, backup, migração, APIs e cobertura de testes. |
 | [docs/audits/2 MOKU_TSUNAGU_FULL_ARCHITECTURE_AUDIT.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/audits/2%20MOKU_TSUNAGU_FULL_ARCHITECTURE_AUDIT.md) | Auditoria somente de leitura do código publicado do Moku e Tsunagu, incluindo arquitetura, identidade, variantes, sandbox, leitura, backup, Sync, recursos, desempenho e testes; registra também experimentos isolados. |
 | [docs/audits/3 SUWAYOMI_MOKU_TSUNAGU_CORRELATION.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/audits/3%20SUWAYOMI_MOKU_TSUNAGU_CORRELATION.md) | Comparação técnica entre Suwayomi e os forks: equivalências, regressões, bloqueios de leitura, riscos, matriz de paridade, plano de testes e sequência de implementação recomendada. |
@@ -74,7 +75,7 @@ Repositório: https://github.com/mYagoSec/Moku/tree/work/windows-desktop
 | [docs/READER_RELIABILITY_CONTINUITY_2026-12-29.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/READER_RELIABILITY_CONTINUITY_2026-12-29.md) | Continuidade da referência Moku Test #28, feedback manual, problemas de leitura, auditorias e critérios de aceite. |
 | [DOCUMENTATION_INDEX.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/DOCUMENTATION_INDEX.md) | Este catálogo geral dos Markdown presentes nos dois repositórios e regra para mantê-lo atualizado. |
 
-**Total de documentos Markdown na branch Moku work/windows-desktop: 27 arquivos.**
+**Total de documentos Markdown na branch Moku work/windows-desktop: 28 arquivos.**
 
 ---
 
@@ -97,8 +98,9 @@ Repositório: https://github.com/mYagoSec/Tsunagu/tree/work/windows-desktop
 | [USER_FEEDBACK_AND_REMEDIATION_PLAN.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/USER_FEEDBACK_AND_REMEDIATION_PLAN.md) | Cópia compacta do plano de feedback focado sobretudo em pesquisa, filtros, idioma, fontes e comportamento do frontend. Para histórico e feedback completo, consulte a versão mais extensa do Moku. |
 | [docs/adr/0001-repository-scoped-extension-identity.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/docs/adr/0001-repository-scoped-extension-identity.md) | ADR de identidade por repositório no lado backend/sandbox. No snapshot auditado, o texto diverge da cópia do Moku em status e detalhe; compare as duas antes de implementar ou alterar migration. |
 | [docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md) | Cópia idêntica do registro de integração seletiva do Moku 0.17/Tsunagu 0.10 em branches experimentais. |
+| [docs/UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/docs/UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md) | Cópia idêntica do feedback de aceitação manual do usuário sobre o Moku upstream 0.17 e dos critérios para integração seletiva. |
 
-**Total de documentos Markdown na branch Tsunagu work/windows-desktop: 14 arquivos.**
+**Total de documentos Markdown na branch Tsunagu work/windows-desktop: 15 arquivos.**
 
 ---
 
