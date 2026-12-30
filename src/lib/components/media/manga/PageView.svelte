@@ -22,6 +22,7 @@
     PEEL_MS, FLIP_MS, peelGeometry, peelCorner, easeOutCubic, spreadShade,
   } from "#lib/components/media/manga/lib/pagePeel.ts";
   import { spreadLayout, buildPageGroups, clearResolvedUrl, reloadPage } from "#lib/components/media/manga/lib/pageLoader.ts";
+  import { pageGroupSourceKey } from "#lib/components/media/manga/lib/pageGroups.ts";
   import { resolveWithRetry, PAGE_RETRY_DELAYS } from "#lib/components/media/manga/lib/pageRetry.ts";
   import { getPrevPrefetchUrls, getNextPrefetchUrls } from "#lib/components/media/manga/lib/chapterLoader.ts";
   import { t }              from "#lib/i18n/index.svelte.ts";
@@ -287,7 +288,11 @@
     let cancelled = false;
     const fail = () => { if (!cancelled) pageFailed = true; };
     if (style === "double") {
-      const key = group.join(",");
+      const key = pageGroupSourceKey(
+        `${readerState.activeManga?.id ?? ""}:${readerState.activeChapter?.id ?? ""}`,
+        group,
+        urls,
+      );
       if (srcGroupKey === key && currentGroupSrcs.length === group.length && currentGroupSrcs.every(Boolean)) return;
       currentGroupSrcs = group.map(() => null);
       srcGroupKey = "";
@@ -502,7 +507,11 @@
         if (toLay.right === pg) return toRight;
         return toLeft ?? toRight;
       });
-      srcGroupKey = toVis.join(",");
+      srcGroupKey = pageGroupSourceKey(
+        `${readerState.activeManga?.id ?? ""}:${chapterId ?? ""}`,
+        toVis,
+        readerState.pageUrls,
+      );
       readerState.pageNumber = toFile[0];
       spreadFlip = null;
       return true;
