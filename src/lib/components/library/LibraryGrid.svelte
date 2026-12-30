@@ -3,6 +3,8 @@
   import { CheckSquare, Trash, Folder, FolderPlus, FolderMinus, ImageSquare, BookOpenText, FilmSlate } from 'phosphor-svelte'
   import { pressOnKey } from '#lib/core/ui/pressable.ts'
   import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
+  import { onIntent } from '#lib/core/ui/intent.ts'
+  import { prefetchSeries } from '#lib/state/series.svelte.ts'
   import TrackerLogo from '#lib/components/tracking/TrackerLogo.svelte'
   import TrackerPanel from '#lib/components/series/panels/TrackerPanel.svelte'
   import { resolvedCover } from '#lib/core/cover/coverResolver.ts'
@@ -440,11 +442,12 @@
           class:row-selected={isSelected}
           class:select-mode={selectMode}
           onclick={(e) => onCardClick(e, m)}
+          {@attach onIntent(() => prefetchSeries(m))}
           onkeydown={pressOnKey}
           oncontextmenu={(e) => onCardContextMenu(e, m)}
         >
           <div class="thumb" class:cover-contain={!cropCovers}>
-            <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="thumb-img" id={m.id} contentType={m.contentType} loading={i < 12 ? 'eager' : 'lazy'} decoding={i < 12 ? 'auto' : 'async'} priority={i < 12 ? 1 : 0} onimageevent={onLibraryThumbnailImageEvent} />
+            <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="thumb-img" width={40} id={m.id} contentType={m.contentType} loading={i < 12 ? 'eager' : 'lazy'} decoding={i < 12 ? 'auto' : 'async'} priority={i < 12 ? 1 : 0} onimageevent={onLibraryThumbnailImageEvent} />
           </div>
           <div class="info">
             <span class="row-title">{m.title}</span>
@@ -490,11 +493,12 @@
           class:select-mode={selectMode}
           class:stats-always={statsAlways}
           onclick={(e) => onCardClick(e, m)}
+          {@attach onIntent(() => prefetchSeries(m))}
           onkeydown={pressOnKey}
           oncontextmenu={(e) => onCardContextMenu(e, m)}
         >
           <div class="cover-wrap" class:completed={isCompleted} class:cover-contain={!cropCovers}>
-            <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" id={m.id} contentType={m.contentType} loading={i < 12 ? 'eager' : 'lazy'} decoding={i < 12 ? 'auto' : 'async'} priority={i < 12 ? 1 : 0} onimageevent={onLibraryThumbnailImageEvent} />
+            <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" width={290} id={m.id} contentType={m.contentType} loading={i < 12 ? 'eager' : 'lazy'} decoding={i < 12 ? 'auto' : 'async'} priority={i < 12 ? 1 : 0} onimageevent={onLibraryThumbnailImageEvent} />
             {#if showTypeTag && m.contentType}
               <span class="type-tag" title={m.contentType}>
                 {#if m.contentType === 'ANIME'}<FilmSlate size={12} weight="fill" />
