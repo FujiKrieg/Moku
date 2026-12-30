@@ -6,7 +6,7 @@
   import { readerState }        from "#lib/state/mangaReader.svelte.ts";
   import { createPinchTracker } from "#lib/components/media/manga/lib/pinchZoom.ts";
   import type { PinchTracker }  from "#lib/components/media/manga/lib/pinchZoom.ts";
-  import { clampInspectPan, createPageGestures, inspectPanRange, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
+  import { clampInspectPan, createPageGestures, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
   import { createPagePanner } from "#lib/components/media/manga/lib/pagePanner.svelte.ts";
   import { READ_LINE_PCT, alignElementToReadLine, findReadLineSlotIndex, holdPosition } from "#lib/components/media/manga/lib/scrollHandler.ts";
   import { isReaderTransitionCurrent, ReaderTransitionEpoch } from "#lib/components/media/manga/lib/readerTransitionGuard.ts";
