@@ -117,7 +117,7 @@ export function applySelectedSourcePresentation<T extends {
  */
 export function activateReaderSourceVariant<T extends { sources?: MediaSource[] | null }>(
   media: T,
-  mediaSourceId: string,
+  mediaSourceId: string | null | undefined,
 ): T {
   const sources = media.sources ?? [];
   if (!mediaSourceId || !sources.some((source) => source.id === mediaSourceId)) return media;
