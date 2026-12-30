@@ -757,7 +757,7 @@
     const centerFlatIdx = findReadLineSlotIndex(count, readY, index => {
       const bounds = slots[index].getBoundingClientRect();
       return { top: bounds.top, bottom: bounds.bottom };
-    });
+    }, lastCenterIdx);
     if (centerFlatIdx === null) return;
 
     if (centerFlatIdx !== lastCenterIdx) {

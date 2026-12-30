@@ -141,3 +141,29 @@ test("read-line slot selection clamps to the last slot and rejects invalid geome
   assert.equal(findReadLineSlotIndex(-1, 250, boundsAt), null);
   assert.equal(findReadLineSlotIndex(2, 250, () => ({ top: Number.NaN, bottom: Number.NaN })), null);
 });
+
+
+test("Long Strip page tracking ignores small reversals around an adjacent-page boundary", () => {
+  const slots = [
+    { top: 0, bottom: 500 },
+    { top: 500, bottom: 1_000 },
+  ];
+  const boundsAt = (index: number) => slots[index] ?? { top: Number.NaN, bottom: Number.NaN };
+
+  // The midpoint is 500px; the 8% hysteresis band prevents small wheel jitter
+  // from repeatedly changing the active page.
+  assert.equal(findReadLineSlotIndex(2, 520, boundsAt, 0), 0);
+  assert.equal(findReadLineSlotIndex(2, 541, boundsAt, 0), 1);
+  assert.equal(findReadLineSlotIndex(2, 480, boundsAt, 1), 1);
+  assert.equal(findReadLineSlotIndex(2, 459, boundsAt, 1), 0);
+});
+
+test("Long Strip page tracking still accepts deliberate multi-page scroll jumps", () => {
+  const slots = Array.from({ length: 4 }, (_, index) => ({
+    top: index * 500,
+    bottom: (index + 1) * 500,
+  }));
+  const boundsAt = (index: number) => slots[index] ?? { top: Number.NaN, bottom: Number.NaN };
+
+  assert.equal(findReadLineSlotIndex(4, 1_250, boundsAt, 0), 2);
+});

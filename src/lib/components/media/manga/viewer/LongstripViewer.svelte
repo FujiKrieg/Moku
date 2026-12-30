@@ -330,7 +330,7 @@
     const anchorIndex = findReadLineSlotIndex(count, readY, index => {
       const bounds = slots[index].getBoundingClientRect();
       return { top: bounds.top, bottom: bounds.bottom };
-    });
+    }, centerIdx);
     if (anchorIndex === null) return;
     const anchor = slots[anchorIndex];
     scrollAnchors.capture(anchor, anchor.getBoundingClientRect().top, readY);

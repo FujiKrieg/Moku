@@ -16,6 +16,7 @@ export function findReadLineSlotIndex(
   slotCount: number,
   readLineY: number,
   boundsAt: (index: number) => ReadLineSlotBounds,
+  previousIndex: number | null = null,
 ): number | null {
   if (!Number.isSafeInteger(slotCount) || slotCount <= 0 || !Number.isFinite(readLineY)) return null;
 
@@ -37,7 +38,36 @@ export function findReadLineSlotIndex(
   if (![previous.top, previous.bottom].every(Number.isFinite) || previous.bottom < previous.top) return null;
   const currentDistance = Math.abs((current.top + current.bottom) / 2 - readLineY);
   const previousDistance = Math.abs((previous.top + previous.bottom) / 2 - readLineY);
-  return previousDistance < currentDistance ? lo - 1 : lo;
+  const candidate = previousDistance < currentDistance ? lo - 1 : lo;
+
+  // Small trackpad/wheel movements can hover around the midpoint between two
+  // page centers. Keep the currently tracked page until the line clears a
+  // modest margin; this prevents progress from bouncing N -> N-1 -> N.
+  if (
+    Number.isSafeInteger(previousIndex) &&
+    previousIndex !== null &&
+    previousIndex >= 0 &&
+    previousIndex < slotCount &&
+    Math.abs(candidate - previousIndex) === 1
+  ) {
+    const held = boundsAt(previousIndex);
+    const next = boundsAt(candidate);
+    if (
+      [held.top, held.bottom, next.top, next.bottom].every(Number.isFinite) &&
+      held.bottom >= held.top &&
+      next.bottom >= next.top
+    ) {
+      const heldCenter = (held.top + held.bottom) / 2;
+      const nextCenter = (next.top + next.bottom) / 2;
+      const boundary = (heldCenter + nextCenter) / 2;
+      const smallerPage = Math.min(held.bottom - held.top, next.bottom - next.top);
+      const margin = Math.min(32, Math.max(8, smallerPage * 0.08));
+      if (candidate > previousIndex && readLineY <= boundary + margin) return previousIndex;
+      if (candidate < previousIndex && readLineY >= boundary - margin) return previousIndex;
+    }
+  }
+
+  return candidate;
 }
 
 /** Scroll delta that places a fractional point in a page on the reader's progress line. */
