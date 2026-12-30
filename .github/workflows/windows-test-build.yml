@@ -1,5 +1,5 @@
 name: Windows Test Installer
-# Reader-reliability validation (29/12/2026): Moku active-page anchor fix 9e18f35623fddc31be83e721362879994a1a63a2; Tsunagu async page-order test d04c4ee97a8b09855113bb3fa9306524ecdf1b03.
+# Reader reliability (30/12/2026): Moku 90e82e5aebcde6819584aa02c5c4ba7c2f50ccfc (source-scoped spread cache, physical N/T pages, exact-source resume); Tsunagu 04a87e622c118fc32cc24fd289a400cae6592c89 (branch head; backend code e80ae9a3ff5de7e422ad137809a10abeb61cfda4, explicit SQL projections and stored-source/order regression tests).
 # Build one isolated Windows x64 Setup for manual acceptance only after exact-SHA Moku Desktop, Windows Rust and Tsunagu CI gates pass.
 
 on:
