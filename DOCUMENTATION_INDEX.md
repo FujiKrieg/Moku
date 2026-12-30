@@ -16,6 +16,9 @@
 | Retomar o trabalho em uma nova conversa | CURRENT_HANDOFF.md | Estado resumido e decisões/próximos passos registrados no último handoff. Confirme tudo no GitHub: é um snapshot, não uma fonte atemporal. |
 | Entender o projeto e suas regras permanentes | PROJECT_CONTEXT.md | Arquitetura, objetivos, limites de trabalho, requisitos e decisões acumuladas. A cópia de Moku e Tsunagu deve ser idêntica. |
 | Encontrar todos os documentos | DOCUMENTATION_INDEX.md | Este índice. Use-o para localizar o arquivo adequado e entender sua finalidade. |
+| Iniciar uma nova conversa de continuidade | docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md | Prompt mestre amplo; as prioridades concretas devem vir das documentações vivas e da inspeção dos repositórios. |
+| Conferir a integração do upstream 0.17/0.10 | docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md | Branches experimentais, adaptações, SHAs, CI e itens que ainda não foram portados ou validados. |
+| Recuperar os achados do histórico enviado | docs/CHAT_HISTORY_REVIEW_2026-12-30.md | Revisão do conteúdo enviado pelo usuário; registra também que os dois arquivos eram exportações da mesma conversa. |
 | Conferir a versão do Setup e impedir números repetidos | docs/BUILD_VERSIONING_POLICY.md | Regra obrigatória para versão visível no aplicativo, nome do instalador, manifesto, SHA-256 e histórico de cada build entregue. |
 | Continuar primeiro as extensões e leitura | docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md — Prompt 1 | Prompt atemporal para nova conversa com prioridade em extensões, identidade, idiomas, backup e fluxo de leitura. |
 | Retomar recursos adiados depois da fundação | docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md — Prompt 2 | Prompt para inventariar recursos próprios aprovados e recuperar paridade funcional com Suwayomi. |
@@ -57,12 +60,19 @@ Repositório: https://github.com/mYagoSec/Moku/tree/work/windows-desktop
 | [docs/adr/0001-repository-scoped-extension-identity.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/adr/0001-repository-scoped-extension-identity.md) | ADR da identidade isolada por repositório: repository_key, identidade de extensão e runtime, fontes de obras, sandbox, Sync, backup, migrations e gates. É a cópia com status mais atualizado entre as duas no snapshot auditado; compare com a versão Tsunagu antes de qualquer mudança. |
 | [docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md) | Prompts reutilizáveis para continuidade de extensões/leitura e retomada de melhorias; registra também o plano futuro dos três prompts de auditoria profunda do Cloud. |
 | [docs/BUILD_VERSIONING_POLICY.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/BUILD_VERSIONING_POLICY.md) | Regra obrigatória para numerar cada Setup de forma exclusiva e sincronizar a versão do programa, metadados do Windows, nome do arquivo e manifesto. Mantém o histórico dos instaladores entregues. |
+| [docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md) | Prompt mestre simples para novas conversas: aponta para os dois forks e determina que o trabalho seja guiado pelas documentações atuais, pelo código e pelos testes. |
+| [docs/CHAT_HISTORY_REVIEW_2026-12-30.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/CHAT_HISTORY_REVIEW_2026-12-30.md) | Revisão do histórico enviado, requisitos e sintomas anteriores; registra que os dois arquivos enviados eram cópias da mesma conversa. |
+| [docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md) | Registro da integração seletiva do Moku 0.17/Tsunagu 0.10 em branches experimentais, com mudanças, SHAs, CI e pendências. |
 | [docs/audits/1 SUWAYOMI_FULL_ARCHITECTURE_AUDIT.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/audits/1%20SUWAYOMI_FULL_ARCHITECTURE_AUDIT.md) | Auditoria somente de leitura do Suwayomi-Server e WebUI: identidade, repositórios, extensões, fontes, idiomas, obras, capítulos, páginas, capas, backup, migração, APIs e cobertura de testes. |
 | [docs/audits/2 MOKU_TSUNAGU_FULL_ARCHITECTURE_AUDIT.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/audits/2%20MOKU_TSUNAGU_FULL_ARCHITECTURE_AUDIT.md) | Auditoria somente de leitura do código publicado do Moku e Tsunagu, incluindo arquitetura, identidade, variantes, sandbox, leitura, backup, Sync, recursos, desempenho e testes; registra também experimentos isolados. |
 | [docs/audits/3 SUWAYOMI_MOKU_TSUNAGU_CORRELATION.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/audits/3%20SUWAYOMI_MOKU_TSUNAGU_CORRELATION.md) | Comparação técnica entre Suwayomi e os forks: equivalências, regressões, bloqueios de leitura, riscos, matriz de paridade, plano de testes e sequência de implementação recomendada. |
+| [conversa 1.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/conversa%201.md) | Primeira cópia exportada do histórico enviado pelo usuário; contém a conversa que foi revisada. |
+| [conversa 2.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/conversa%202.md) | Segunda cópia exportada; conferida como duplicata integral da conversa 1, exceto o horário de exportação. |
+| [docs/READER_NAVIGATION_REGRESSION_2026-12-30.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/READER_NAVIGATION_REGRESSION_2026-12-30.md) | Requisitos, hipóteses e telemetria para o retorno inesperado de páginas no Long Strip; a causa permanece em investigação. |
+| [docs/READER_RELIABILITY_CONTINUITY_2026-12-29.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/READER_RELIABILITY_CONTINUITY_2026-12-29.md) | Continuidade da referência Moku Test #28, feedback manual, problemas de leitura, auditorias e critérios de aceite. |
 | [DOCUMENTATION_INDEX.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/DOCUMENTATION_INDEX.md) | Este catálogo geral dos Markdown presentes nos dois repositórios e regra para mantê-lo atualizado. |
 
-**Total de documentos Markdown listado no Moku após esta inclusão: 20 arquivos.**
+**Total de documentos Markdown na branch Moku work/windows-desktop: 26 arquivos.**
 
 ---
 
@@ -83,8 +93,9 @@ Repositório: https://github.com/mYagoSec/Tsunagu/tree/work/windows-desktop
 | [README.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/README.md) | Apresentação do backend, seus componentes, WebUI, autenticação, backup, Moku Sync e referências/licenças. |
 | [USER_FEEDBACK_AND_REMEDIATION_PLAN.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/USER_FEEDBACK_AND_REMEDIATION_PLAN.md) | Cópia compacta do plano de feedback focado sobretudo em pesquisa, filtros, idioma, fontes e comportamento do frontend. Para histórico e feedback completo, consulte a versão mais extensa do Moku. |
 | [docs/adr/0001-repository-scoped-extension-identity.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/docs/adr/0001-repository-scoped-extension-identity.md) | ADR de identidade por repositório no lado backend/sandbox. No snapshot auditado, o texto diverge da cópia do Moku em status e detalhe; compare as duas antes de implementar ou alterar migration. |
+| [docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md) | Cópia idêntica do registro de integração seletiva do Moku 0.17/Tsunagu 0.10 em branches experimentais. |
 
-**Total de documentos Markdown listado no Tsunagu após esta inclusão: 11 arquivos.**
+**Total de documentos Markdown na branch Tsunagu work/windows-desktop: 13 arquivos.**
 
 ---
 
@@ -98,6 +109,8 @@ Repositório: https://github.com/mYagoSec/Tsunagu/tree/work/windows-desktop
 - ADR-0001 é uma decisão arquitetural importante, mas as cópias Moku/Tsunagu tinham divergências no snapshot. Não assuma que status ou lista de tarefas são iguais.
 - README dos dois projetos descreve responsabilidades diferentes. Moku é o aplicativo/UX; Tsunagu sustenta backend, dados, APIs, extensões e execução JVM.
 - docs/BUILD_VERSIONING_POLICY.md é a autoridade para qualquer Setup Windows entregue. Não reutilizar números de versão; rollback de código exige versão nova se gerar um novo instalador.
+- docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md é o prompt geral recomendado para novas conversas; os detalhes e prioridades devem ser mantidos no handoff, no contexto, na matriz e nos planos, não duplicados em prompts temporários.
+- docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md registra apenas o experimento. As branches estáveis não recebem essas alterações automaticamente.
 - docs/TRANSLATING.md trata da tradução da interface do Moku. A seleção de idioma das fontes/extensões é outra funcionalidade e deve ser estudada nos documentos de extensão e no código.
 
 ---
