@@ -49,7 +49,9 @@
     onError,
   }: Props = $props();
 
+  const SPREAD_GAP = 4;
   let loadedAspects = $state<Record<string, number>>({});
+  let loadedHeights = $state<Record<string, number>>({});
 
   function aspectForPage(pg: number | null): number {
     if (pg == null) return 2 / 3;
@@ -63,7 +65,10 @@
     if (index < 0 || srcs[index] !== src) return;
     const img = e.currentTarget as HTMLImageElement;
     const url = readerState.pageUrls[pg - 1];
-    if (url && img.naturalHeight > 0) loadedAspects[url] = img.naturalWidth / img.naturalHeight;
+    if (url && img.naturalHeight > 0) {
+      loadedAspects[url] = img.naturalWidth / img.naturalHeight;
+      loadedHeights[url] = img.naturalHeight;
+    }
   }
 
   const idle = $derived.by(() => {
@@ -105,9 +110,19 @@
 
   const spreadHeight = $derived.by(() => {
     if (!effectiveWidth || !effectiveHeight || !spreadAspect) return undefined;
-    if (fitMode === "original") return undefined;
-    return Math.min(effectiveHeight, effectiveWidth / spreadAspect);
+    const pagesWidth = Math.max(0, effectiveWidth - SPREAD_GAP);
+    if (fitMode === "width") return pagesWidth / spreadAspect;
+    if (fitMode === "height") return effectiveHeight;
+    if (fitMode === "original") {
+      const layout = spreadLayout(currentGroup, rtl);
+      const heights = [layout.left, layout.right].map((pg) =>
+        pg == null ? 0 : loadedHeights[readerState.pageUrls[pg - 1]] ?? 0
+      );
+      return Math.max(...heights) || effectiveHeight;
+    }
+    return Math.min(effectiveHeight, pagesWidth / spreadAspect);
   });
+  const uncapped = $derived(fitMode === "width" || fitMode === "original");
 </script>
 
 <div
@@ -121,6 +136,7 @@
       class:fit-original={fitMode === "original"}
       style:width={flip ? `${flip.boxW}px` : undefined}
       style:height={flip ? `${flip.boxH}px` : spreadHeight != null ? `${spreadHeight}px` : undefined}
+      style:max-height={uncapped ? "none" : undefined}
       style:--page-aspect={pageAspect}
     >
       {#if flip}
@@ -248,7 +264,7 @@
     --spread-h: calc(var(--visual-vh, 100vh) - 80px);
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: safe center;
     width: 100%;
     /* Layout zoom repaints page rasters at the requested size; transform is reserved for pan. */
     will-change: transform;
