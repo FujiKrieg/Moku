@@ -16,6 +16,7 @@
 | Retomar o trabalho em uma nova conversa | CURRENT_HANDOFF.md | Estado resumido e decisões/próximos passos registrados no último handoff. Confirme tudo no GitHub: é um snapshot, não uma fonte atemporal. |
 | Entender o projeto e suas regras permanentes | PROJECT_CONTEXT.md | Arquitetura, objetivos, limites de trabalho, requisitos e decisões acumuladas. A cópia de Moku e Tsunagu deve ser idêntica. |
 | Encontrar todos os documentos | DOCUMENTATION_INDEX.md | Este índice. Use-o para localizar o arquivo adequado e entender sua finalidade. |
+| Conferir a versão do Setup e impedir números repetidos | docs/BUILD_VERSIONING_POLICY.md | Regra obrigatória para versão visível no aplicativo, nome do instalador, manifesto, SHA-256 e histórico de cada build entregue. |
 | Continuar primeiro as extensões e leitura | docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md — Prompt 1 | Prompt atemporal para nova conversa com prioridade em extensões, identidade, idiomas, backup e fluxo de leitura. |
 | Retomar recursos adiados depois da fundação | docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md — Prompt 2 | Prompt para inventariar recursos próprios aprovados e recuperar paridade funcional com Suwayomi. |
 | Entender identidade de extensões entre repositórios | docs/adr/0001-repository-scoped-extension-identity.md | Decisões arquiteturais, IDs estáveis, runtime, sandbox, Sync, backup e gates de migration. Compare as duas cópias, pois seu status pode divergir. |
@@ -55,12 +56,13 @@ Repositório: https://github.com/mYagoSec/Moku/tree/work/windows-desktop
 | [docs/TRANSLATING.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/TRANSLATING.md) | Instruções para traduzir a interface do Moku (arquivos i18n, pluralização, uso de strings e validação). Não define a lógica de idioma das fontes. |
 | [docs/adr/0001-repository-scoped-extension-identity.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/adr/0001-repository-scoped-extension-identity.md) | ADR da identidade isolada por repositório: repository_key, identidade de extensão e runtime, fontes de obras, sandbox, Sync, backup, migrations e gates. É a cópia com status mais atualizado entre as duas no snapshot auditado; compare com a versão Tsunagu antes de qualquer mudança. |
 | [docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md) | Prompts reutilizáveis para continuidade de extensões/leitura e retomada de melhorias; registra também o plano futuro dos três prompts de auditoria profunda do Cloud. |
+| [docs/BUILD_VERSIONING_POLICY.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/BUILD_VERSIONING_POLICY.md) | Regra obrigatória para numerar cada Setup de forma exclusiva e sincronizar a versão do programa, metadados do Windows, nome do arquivo e manifesto. Mantém o histórico dos instaladores entregues. |
 | [docs/audits/1 SUWAYOMI_FULL_ARCHITECTURE_AUDIT.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/audits/1%20SUWAYOMI_FULL_ARCHITECTURE_AUDIT.md) | Auditoria somente de leitura do Suwayomi-Server e WebUI: identidade, repositórios, extensões, fontes, idiomas, obras, capítulos, páginas, capas, backup, migração, APIs e cobertura de testes. |
 | [docs/audits/2 MOKU_TSUNAGU_FULL_ARCHITECTURE_AUDIT.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/audits/2%20MOKU_TSUNAGU_FULL_ARCHITECTURE_AUDIT.md) | Auditoria somente de leitura do código publicado do Moku e Tsunagu, incluindo arquitetura, identidade, variantes, sandbox, leitura, backup, Sync, recursos, desempenho e testes; registra também experimentos isolados. |
 | [docs/audits/3 SUWAYOMI_MOKU_TSUNAGU_CORRELATION.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/audits/3%20SUWAYOMI_MOKU_TSUNAGU_CORRELATION.md) | Comparação técnica entre Suwayomi e os forks: equivalências, regressões, bloqueios de leitura, riscos, matriz de paridade, plano de testes e sequência de implementação recomendada. |
 | [DOCUMENTATION_INDEX.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/DOCUMENTATION_INDEX.md) | Este catálogo geral dos Markdown presentes nos dois repositórios e regra para mantê-lo atualizado. |
 
-**Total de documentos Markdown listado no Moku após esta inclusão: 19 arquivos.**
+**Total de documentos Markdown listado no Moku após esta inclusão: 20 arquivos.**
 
 ---
 
@@ -95,6 +97,7 @@ Repositório: https://github.com/mYagoSec/Tsunagu/tree/work/windows-desktop
 - PROJECT_READINESS_MATRIX.md é uma matriz de estado, não substitui a prova no código e nos testes.
 - ADR-0001 é uma decisão arquitetural importante, mas as cópias Moku/Tsunagu tinham divergências no snapshot. Não assuma que status ou lista de tarefas são iguais.
 - README dos dois projetos descreve responsabilidades diferentes. Moku é o aplicativo/UX; Tsunagu sustenta backend, dados, APIs, extensões e execução JVM.
+- docs/BUILD_VERSIONING_POLICY.md é a autoridade para qualquer Setup Windows entregue. Não reutilizar números de versão; rollback de código exige versão nova se gerar um novo instalador.
 - docs/TRANSLATING.md trata da tradução da interface do Moku. A seleção de idioma das fontes/extensões é outra funcionalidade e deve ser estudada nos documentos de extensão e no código.
 
 ---
