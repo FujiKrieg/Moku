@@ -1,7 +1,7 @@
 import { readerState }                                          from "#lib/state/mangaReader.svelte.ts";
 import { seriesState }                          from "#lib/state/series.svelte.ts";
 import { baseUrl }                                             from "#lib/server-adapters/tsunagu/gql.ts";
-import { fetchPages, buildPageGroups }                          from "./pageLoader";
+import { fetchPages }                                         from "./pageLoader";
 import { cancelQueuedFetches, revokeBlobUrl, preloadBlobUrls } from "#lib/core/cache/imageCache.ts";
 import { clearResolvedUrlCache, clearPageCache, cancelMeasureQueue } from "#lib/core/cache/pageCache.ts";
 import { clearPdfChapterCache }                                from "#lib/core/cache/pdfPageUrl.ts";
@@ -67,10 +67,8 @@ export async function loadChapter(
   id: string,
   useBlob: boolean,
   abortCtrl: { current: AbortController | null },
-  startPos: { current: StartPos; exactPage: number },
+  startPos: { current: StartPos },
   markedRead: Set<string>,
-  doublePage: boolean,
-  offsetDoubleSpreads: boolean,
   adjacent: { prev: { id: string } | null; next: { id: string } | null },
 ) {
   abortCtrl.current?.abort();

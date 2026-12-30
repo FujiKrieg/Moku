@@ -462,7 +462,7 @@
   function retryChapter() {
     const ch = readerState.activeChapter, manga = readerState.activeManga;
     if (!ch || !manga) return;
-    loadChapter(manga.id, ch.id, useBlob, abortCtrl, startPosRef, markedRead, style === "double", effectiveReaderSettings.offsetDoubleSpreads ?? false, adjacent);
+    loadChapter(manga.id, ch.id, useBlob, abortCtrl, startPosRef, markedRead, adjacent);
   }
 
   function handleCloseReader() {
@@ -573,7 +573,7 @@
           manga.id, manga.title, manga.thumbnailUrl,
           ch.id, ch.name, readerState.pageNumber,
         );
-        loadChapter(manga.id, ch.id, useBlob, abortCtrl, startPosRef, markedRead, style === "double", effectiveReaderSettings.offsetDoubleSpreads ?? false, adjacent);
+        loadChapter(manga.id, ch.id, useBlob, abortCtrl, startPosRef, markedRead, adjacent);
       });
     }
   });
