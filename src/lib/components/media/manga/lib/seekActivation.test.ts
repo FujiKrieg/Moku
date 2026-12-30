@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { buildPageGroups } from "#lib/components/media/manga/lib/pageGroups.ts";
 import { canCommitSeek, consumePointerGeneratedClick, consumeSeekRootClick, resolvePagedSeekTarget, resolveSeekReleaseSlot, resolveSeekSlotTarget, resolveStripSeekIndex, SeekActivationGuard } from "#lib/components/media/manga/lib/seekActivation.ts";
 
 test("the native click after pointer-up is consumed instead of seeking twice", () => {
@@ -234,4 +235,26 @@ test("page picker rejects invalid pages and keeps Single-equivalent mapping when
   assert.equal(resolvePagedSeekTarget(0, "single", 10, []), null);
   assert.equal(resolvePagedSeekTarget(7, "double", 10, []), 7);
   assert.equal(resolvePagedSeekTarget(11, "double", 10, [[1], [2, 3], [4, 5], [6, 7], [8, 9], [10]]), 10);
+});
+
+test("page selection resolves the original source URL at physical pages 1, 7 and 10 in every reader mode", () => {
+  const urls = Array.from({ length: 10 }, (_, index) => `source-page-${index + 1}`);
+  const groups = buildPageGroups(urls, false);
+  const chunk = [{ chapterId: "chapter-exact", urls }];
+
+  for (const page of [1, 7, 10]) {
+    const single = resolvePagedSeekTarget(page, "single", urls.length, []);
+    assert.ok(single);
+    assert.equal(urls[single - 1], `source-page-${page}`);
+
+    const double = resolvePagedSeekTarget(page, "double", urls.length, groups);
+    assert.ok(double);
+    const spread = groups.find(group => group[0] === double);
+    assert.ok(spread?.includes(page), `Double spread must contain physical page ${page}`);
+    assert.equal(urls[page - 1], `source-page-${page}`);
+
+    const stripIndex = resolveStripSeekIndex(page, "chapter-exact", chunk);
+    assert.notEqual(stripIndex, null);
+    assert.equal(urls[stripIndex!], `source-page-${page}`);
+  }
 });
