@@ -9,7 +9,14 @@ Continue o desenvolvimento dos meus dois forks próprios:
 
 Trabalhe a partir das branches e da prioridade que estiverem registradas na documentação atual. Não presuma que o último commit, Setup ou branch mencionados em uma conversa antiga ainda sejam a referência.
 
-Antes de alterar código, consulte o `DOCUMENTATION_INDEX.md` e siga-o para ler os handoffs, o contexto dos dois projetos, a matriz de prontidão, o plano de feedback, as decisões arquiteturais, as auditorias e os documentos técnicos relevantes. Leia também a política de versionamento e o registro de integração com o upstream, quando existirem. Compare as cópias compartilhadas e confirme que continuam coerentes.
+Antes de alterar código, consulte o `DOCUMENTATION_INDEX.md` e use-o como catálogo completo. Leia, no mínimo, estes documentos:
+
+- `CURRENT_HANDOFF.md`, `PROJECT_CONTEXT.md`, `PROJECT_READINESS_MATRIX.md` e `USER_FEEDBACK_AND_REMEDIATION_PLAN.md` nos dois forks.
+- `docs/adr/0001-repository-scoped-extension-identity.md` nos dois forks.
+- As três auditorias completas em Moku: `docs/audits/1 SUWAYOMI_FULL_ARCHITECTURE_AUDIT.md`, `docs/audits/2 MOKU_TSUNAGU_FULL_ARCHITECTURE_AUDIT.md` e `docs/audits/3 SUWAYOMI_MOKU_TSUNAGU_CORRELATION.md`.
+- Os diagnósticos e planos técnicos atuais listados no índice, incluindo `docs/MOKU_TEST_DIAGNOSTICS_2026-12-30.md`, `docs/EXTENSION_PORTABILITY_AND_MULTILINGUAL_SOURCE_PLAN_2026-12-30.md`, `docs/READER_NAVIGATION_REGRESSION_2026-12-30.md`, `docs/READER_RELIABILITY_CONTINUITY_2026-12-29.md`, `docs/BUILD_VERSIONING_POLICY.md` e `docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md`, quando presentes.
+
+Leia também os READMEs e guias de contribuição pertinentes. Compare as cópias compartilhadas e confirme que continuam coerentes. O índice define a lista completa; se novos documentos forem adicionados, descubra-os por ele em vez de depender de uma lista congelada neste prompt.
 
 Depois, confira diretamente no GitHub os heads das branches, histórico, código, testes e CI. A documentação orienta o trabalho, mas não substitui a verificação do estado real dos repositórios. Quando encontrar informação antiga ou conflitante, investigue e atualize os documentos responsáveis em vez de perpetuar a divergência.
 
