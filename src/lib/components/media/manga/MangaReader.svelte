@@ -566,7 +566,10 @@
         cancelStripAppend();
         hasNavigated = false;
         const chapterStartsAtFirstPage = readerState.consumeChapterStartAtFirstPage(ch.id);
-        if (chapterStartsAtFirstPage) readerState.pageNumber = 1;
+        if (chapterStartsAtFirstPage) {
+          readerState.pageNumber = 1;
+          startPosRef.current = "chapterFirst";
+        }
         const manga = readerState.activeManga;
         if (!manga) return;
         historyState.openSession(
