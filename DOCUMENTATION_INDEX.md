@@ -17,6 +17,7 @@
 | Entender o projeto e suas regras permanentes | PROJECT_CONTEXT.md | Arquitetura, objetivos, limites de trabalho, requisitos e decisões acumuladas. A cópia de Moku e Tsunagu deve ser idêntica. |
 | Encontrar todos os documentos | DOCUMENTATION_INDEX.md | Este índice. Use-o para localizar o arquivo adequado e entender sua finalidade. |
 | Iniciar uma nova conversa de continuidade | docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md | Prompt mestre amplo; as prioridades concretas devem vir das documentações vivas e da inspeção dos repositórios. |
+| Consultar o histórico de execução e decisões | docs/EXECUTION_LOG.md | Registro cronológico append-only de investigações relevantes, comandos, alterações, decisões do usuário, testes, falhas, commits e artefatos; as cópias dos dois forks devem ser idênticas. |
 | Conferir a integração do upstream 0.17/0.10 | docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md | Branches experimentais, adaptações, SHAs, CI e itens que ainda não foram portados ou validados. |
 | Recuperar os achados do histórico enviado | docs/CHAT_HISTORY_REVIEW_2026-12-30.md | Revisão do conteúdo enviado pelo usuário; registra também que os dois arquivos eram exportações da mesma conversa. |
 | Conferir a versão do Setup e impedir números repetidos | docs/BUILD_VERSIONING_POLICY.md | Regra obrigatória para versão visível no aplicativo, nome do instalador, manifesto, SHA-256 e histórico de cada build entregue. |
@@ -60,7 +61,8 @@ Repositório: https://github.com/mYagoSec/Moku/tree/work/windows-desktop
 | [docs/adr/0001-repository-scoped-extension-identity.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/adr/0001-repository-scoped-extension-identity.md) | ADR da identidade isolada por repositório: repository_key, identidade de extensão e runtime, fontes de obras, sandbox, Sync, backup, migrations e gates. É a cópia com status mais atualizado entre as duas no snapshot auditado; compare com a versão Tsunagu antes de qualquer mudança. |
 | [docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md) | Prompts reutilizáveis para continuidade de extensões/leitura e retomada de melhorias; registra também o plano futuro dos três prompts de auditoria profunda do Cloud. |
 | [docs/BUILD_VERSIONING_POLICY.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/BUILD_VERSIONING_POLICY.md) | Regra obrigatória para numerar cada Setup de forma exclusiva e sincronizar a versão do programa, metadados do Windows, nome do arquivo e manifesto. Mantém o histórico dos instaladores entregues. |
-| [docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md) | Prompt mestre simples para novas conversas: aponta para os dois forks e determina que o trabalho seja guiado pelas documentações atuais, pelo código e pelos testes. |
+| [docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md) | Prompt mestre para novas conversas; define consulta obrigatória às fontes, documentação de todas as etapas relevantes e registro de decisões do usuário. |
+| [docs/EXECUTION_LOG.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/EXECUTION_LOG.md) | Registro cronológico append-only de investigações, comandos, arquivos alterados, decisões, testes, falhas, SHAs, workflows e artefatos; não substitui os documentos especializados. |
 | [docs/CHAT_HISTORY_REVIEW_2026-12-30.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/CHAT_HISTORY_REVIEW_2026-12-30.md) | Revisão do histórico enviado, requisitos e sintomas anteriores; registra que os dois arquivos enviados eram cópias da mesma conversa. |
 | [docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md) | Registro da integração seletiva do Moku 0.17/Tsunagu 0.10 em branches experimentais, com mudanças, SHAs, CI e pendências. |
 | [docs/audits/1 SUWAYOMI_FULL_ARCHITECTURE_AUDIT.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/audits/1%20SUWAYOMI_FULL_ARCHITECTURE_AUDIT.md) | Auditoria somente de leitura do Suwayomi-Server e WebUI: identidade, repositórios, extensões, fontes, idiomas, obras, capítulos, páginas, capas, backup, migração, APIs e cobertura de testes. |
@@ -72,7 +74,7 @@ Repositório: https://github.com/mYagoSec/Moku/tree/work/windows-desktop
 | [docs/READER_RELIABILITY_CONTINUITY_2026-12-29.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/READER_RELIABILITY_CONTINUITY_2026-12-29.md) | Continuidade da referência Moku Test #28, feedback manual, problemas de leitura, auditorias e critérios de aceite. |
 | [DOCUMENTATION_INDEX.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/DOCUMENTATION_INDEX.md) | Este catálogo geral dos Markdown presentes nos dois repositórios e regra para mantê-lo atualizado. |
 
-**Total de documentos Markdown na branch Moku work/windows-desktop: 26 arquivos.**
+**Total de documentos Markdown na branch Moku work/windows-desktop: 27 arquivos.**
 
 ---
 
@@ -83,6 +85,7 @@ Repositório: https://github.com/mYagoSec/Tsunagu/tree/work/windows-desktop
 | Caminho | Finalidade |
 |---|---|
 | [CURRENT_HANDOFF.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/CURRENT_HANDOFF.md) | Cópia do resumo de retomada compartilhado entre Moku e Tsunagu. É um snapshot temporal. |
+| [docs/EXECUTION_LOG.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/docs/EXECUTION_LOG.md) | Cópia byte a byte do registro cronológico de execução; preserva investigações, comandos, decisões, testes, falhas, SHAs e artefatos. |
 | [MOKU_TEST_DIAGNOSTICS_2026-12-21.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/MOKU_TEST_DIAGNOSTICS_2026-12-21.md) | Cópia do diagnóstico de desempenho e Backend Log, compartilhada entre os forks. |
 | [docs/MOKU_TEST_DIAGNOSTICS_2026-12-30.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/docs/MOKU_TEST_DIAGNOSTICS_2026-12-30.md) | Cópia do diagnóstico atual de JSON/Backend Log e requisitos de telemetria. |
 | [docs/EXTENSION_PORTABILITY_AND_MULTILINGUAL_SOURCE_PLAN_2026-12-30.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/docs/EXTENSION_PORTABILITY_AND_MULTILINGUAL_SOURCE_PLAN_2026-12-30.md) | Cópia do plano de portabilidade e correção de identidade de variantes. |
@@ -95,13 +98,14 @@ Repositório: https://github.com/mYagoSec/Tsunagu/tree/work/windows-desktop
 | [docs/adr/0001-repository-scoped-extension-identity.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/docs/adr/0001-repository-scoped-extension-identity.md) | ADR de identidade por repositório no lado backend/sandbox. No snapshot auditado, o texto diverge da cópia do Moku em status e detalhe; compare as duas antes de implementar ou alterar migration. |
 | [docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md) | Cópia idêntica do registro de integração seletiva do Moku 0.17/Tsunagu 0.10 em branches experimentais. |
 
-**Total de documentos Markdown na branch Tsunagu work/windows-desktop: 13 arquivos.**
+**Total de documentos Markdown na branch Tsunagu work/windows-desktop: 14 arquivos.**
 
 ---
 
 ## Relações importantes entre documentos
 
-- CURRENT_HANDOFF.md é o ponto de entrada rápido, mas seu conteúdo expira com o tempo. Verifique SHA, branches e CI.
+- CURRENT_HANDOFF.md é o ponto de entrada rápido para o bloco ativo, impedimentos e próximos passos; não é um diário exaustivo. Verifique SHA, branches e CI.
+- docs/EXECUTION_LOG.md é o histórico cronológico append-only das atividades e decisões relevantes. Não substitui handoff, contexto, plano de feedback, matriz ou ADR.
 - PROJECT_CONTEXT.md é o registro técnico ativo compartilhado. As duas cópias devem ser idênticas byte a byte.
 - PROJECT_CONTEXT_ARCHIVE_2026-12-20.md guarda contexto histórico; não substituir o ativo por ele.
 - USER_FEEDBACK_AND_REMEDIATION_PLAN.md descreve feedback e correções; a versão Moku contém mais detalhes que a cópia Tsunagu.
@@ -126,6 +130,7 @@ Sempre que um Markdown for criado, renomeado ou removido em Moku ou Tsunagu:
 5. Não remova documentos arquivados apenas porque deixaram de ser a fonte ativa.
 6. Se houver duas cópias de um documento, registre ambas e diga se precisam ser idênticas ou se possuem funções diferentes.
 7. Se um documento for apenas histórico ou snapshot temporal, indique isso claramente.
+8. Mantenha docs/EXECUTION_LOG.md idêntico nos dois forks; registre ali cada atividade relevante e decisão, sem incluir segredos. Use o handoff para o estado atual, evitando manter um ACTIVE_WORK/TODO_NOW duplicado.
 
 Este índice é canônico no repositório Moku. Os documentos do Tsunagu são referenciados aqui para que o usuário tenha um catálogo único dos dois projetos. Não criar uma segunda versão concorrente do índice sem decisão explícita.
 
