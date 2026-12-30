@@ -3,7 +3,7 @@ import { seriesState }                          from "#lib/state/series.svelte.t
 import { baseUrl }                                             from "#lib/server-adapters/tsunagu/gql.ts";
 import { fetchPages, buildPageGroups }                          from "./pageLoader";
 import { cancelQueuedFetches, revokeBlobUrl, preloadBlobUrls } from "#lib/core/cache/imageCache.ts";
-import { clearResolvedUrlCache, clearPageCache, measureAspect, isDegenerateAspect, cancelMeasureQueue } from "#lib/core/cache/pageCache.ts";
+import { clearResolvedUrlCache, clearPageCache, cancelMeasureQueue } from "#lib/core/cache/pageCache.ts";
 import { clearPdfChapterCache }                                from "#lib/core/cache/pdfPageUrl.ts";
 import { t }                                                   from "#lib/i18n/index.svelte.ts";
 
@@ -50,20 +50,6 @@ export async function getPagesForChapter(
     return contentPages(chapter.pageCount);
   }
   return fetchPages(mangaId, chapterId, useBlob, signal, priorityPage);
-}
-
-// A chapter cannot open until its edge pages are measured, so they jump ahead of spread measuring.
-const EDGE_PRIORITY = 1_000_000;
-
-async function stripDegenerateEdges(urls: string[], useBlob: boolean): Promise<string[]> {
-  if (urls.length < 2) return urls;
-  let out = urls;
-  const lastAspect = await measureAspect(out[out.length - 1], useBlob, EDGE_PRIORITY, "edge");
-  if (isDegenerateAspect(lastAspect)) out = out.slice(0, -1);
-  if (out.length < 2) return out;
-  const firstAspect = await measureAspect(out[0], useBlob, EDGE_PRIORITY, "edge");
-  if (isDegenerateAspect(firstAspect)) out = out.slice(1);
-  return out;
 }
 
 export type StartPos = "first" | "last" | "boundaryForward" | "boundaryBack" | "exact";
@@ -129,7 +115,10 @@ export async function loadChapter(
     const cached = takeIfMatches(prevPrefetch, id) ?? takeIfMatches(nextPrefetch, id) ?? takeIfMatches(outgoing, id);
     const fetched = cached ?? await getPagesForChapter(mangaId, id, useBlob, ctrl.signal, resumeTo > 1 ? resumeTo - 1 : 0);
     if (ctrl.signal.aborted) return;
-    const urls = cached || !doublePage ? fetched : await stripDegenerateEdges(fetched, useBlob);
+    // Preserve the extension's complete source-ordered page list. Tsunagu's page
+    // endpoints are one-based; dropping an extreme-ratio edge would shift every
+    // later physical page number and make N/T target a different source URL.
+    const urls = fetched;
     if (ctrl.signal.aborted) return;
     if (urls.length === 0) throw new Error(t("reader.noPages"));
     readerState.pageUrls = urls;
@@ -178,7 +167,6 @@ export async function loadChapter(
     if (adjacent.prev && prevPrefetch?.urls.length === 0) {
       const prevId = adjacent.prev.id;
       getPagesForChapter(mangaId, prevId, useBlob, ctrl.signal)
-        .then(fetched => doublePage ? stripDegenerateEdges(fetched, useBlob) : fetched)
         .then(fetched => {
           if (ctrl.signal.aborted || prevPrefetch?.chapterId !== prevId) return;
           prevPrefetch = { chapterId: prevId, urls: fetched };
