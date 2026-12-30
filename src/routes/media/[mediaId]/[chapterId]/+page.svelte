@@ -8,7 +8,6 @@
   import { activateReaderSourceVariant, applySelectedSourcePresentation } from "#lib/core/sourceVariantSelection.ts";
   import MediaViewer     from "#lib/components/media/MediaViewer.svelte";
   import { t }           from "#lib/i18n/index.svelte.ts";
-  import { isChapterSwitch } from "#lib/components/media/manga/lib/chapterStartPolicy.ts";
 
   const mediaId   = $derived(page.params.mediaId);
   const chapterId = $derived(page.params.chapterId);
@@ -20,9 +19,6 @@
     const mId = mediaId;
     const cId = chapterId;
     if (!mId || !cId) { error = "Invalid route params"; return; }
-    if (isChapterSwitch(readerState.activeChapter?.id, cId)) {
-      readerState.markChapterStartAtFirstPage(cId);
-    }
 
     const alreadyLoaded =
       readerState.activeChapter?.id      === cId &&
