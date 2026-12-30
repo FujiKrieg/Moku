@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readLineAlignmentDelta } from "#lib/components/media/manga/lib/scrollHandler.ts";
+import { findReadLineSlotIndex, readLineAlignmentDelta, ScrollAnchorCoordinator, scrollAnchorDelta } from "#lib/components/media/manga/lib/scrollHandler.ts";
 
 test("aligns the selected page center with the reader progress line", () => {
   assert.equal(readLineAlignmentDelta(120, 600, 520), -100);
@@ -20,7 +20,6 @@ test("ignores invalid geometry instead of producing a non-finite scroll delta", 
   assert.equal(readLineAlignmentDelta(120, 0, 520), 0);
 });
 
-import { ScrollAnchorCoordinator, scrollAnchorDelta } from "#lib/components/media/manga/lib/scrollHandler.ts";
 
 test("concurrent image layout changes keep the first pending Long Strip anchor", () => {
   const anchors = new ScrollAnchorCoordinator<string>();
@@ -66,4 +65,79 @@ test("manual scroll takeover clears a pending image-reflow anchor", () => {
 
   assert.equal(anchors.current(), null);
   assert.equal(anchors.take(), null);
+});
+
+
+test("the read-line slot is the page currently crossed by the reader, not automatically the next slot", () => {
+  const slots = [
+    { top: 0, bottom: 500 },
+    { top: 500, bottom: 1_000 },
+    { top: 1_000, bottom: 1_500 },
+  ];
+  const indexAt = (readLineY: number) => findReadLineSlotIndex(
+    slots.length,
+    readLineY,
+    index => slots[index] ?? { top: Number.NaN, bottom: Number.NaN },
+  );
+
+  assert.equal(indexAt(250), 0);
+  assert.equal(indexAt(750), 1);
+  assert.equal(indexAt(1_250), 2);
+});
+
+test("read-line selection keeps the existing nearest-center behavior in gaps and on boundaries", () => {
+  const slots = [
+    { top: 0, bottom: 500 },
+    { top: 600, bottom: 1_100 },
+  ];
+  const indexAt = (readLineY: number) => findReadLineSlotIndex(
+    slots.length,
+    readLineY,
+    index => slots[index] ?? { top: Number.NaN, bottom: Number.NaN },
+  );
+
+  assert.equal(indexAt(500), 0);
+  assert.equal(indexAt(525), 0);
+  assert.equal(indexAt(550), 1);
+  assert.equal(indexAt(575), 1);
+});
+
+test("anchoring the page under the read line avoids a false scroll correction when that page grows", () => {
+  const before = [
+    { top: 0, bottom: 500 },
+    { top: 500, bottom: 1_000 },
+  ];
+  const currentIndex = findReadLineSlotIndex(
+    before.length,
+    250,
+    index => before[index] ?? { top: Number.NaN, bottom: Number.NaN },
+  );
+  assert.equal(currentIndex, 0);
+
+  const preservedOffset = before[currentIndex!].top - 250;
+  const after = [
+    { top: 0, bottom: 700 },
+    { top: 700, bottom: 1_200 },
+  ];
+  const correction = after[currentIndex!].top - 250 - preservedOffset;
+  assert.equal(correction, 0);
+
+  // The previous "first slot whose top is below the line" anchor picked slot 1.
+  // Its top moves by the 200px reflow and would incorrectly move the current page.
+  const nextSlotOffset = before[1].top - 250;
+  assert.equal(after[1].top - 250 - nextSlotOffset, 200);
+});
+
+test("read-line slot selection clamps to the last slot and rejects invalid geometry", () => {
+  const slots = [
+    { top: 0, bottom: 500 },
+    { top: 500, bottom: 1_000 },
+  ];
+  const boundsAt = (index: number) => slots[index] ?? { top: Number.NaN, bottom: Number.NaN };
+
+  assert.equal(findReadLineSlotIndex(2, 1_500, boundsAt), 1);
+  assert.equal(findReadLineSlotIndex(2, Number.NaN, boundsAt), null);
+  assert.equal(findReadLineSlotIndex(0, 250, boundsAt), null);
+  assert.equal(findReadLineSlotIndex(-1, 250, boundsAt), null);
+  assert.equal(findReadLineSlotIndex(2, 250, () => ({ top: Number.NaN, bottom: Number.NaN })), null);
 });

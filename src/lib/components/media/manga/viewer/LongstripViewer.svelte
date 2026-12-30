@@ -3,7 +3,7 @@
   import { readerState }       from "#lib/state/mangaReader.svelte.ts";
   import { settingsState }     from "#lib/state/settings.svelte.ts";
   import { getCachedAspect, clearResolvedUrl, reloadPage } from "#lib/components/media/manga/lib/pageLoader.ts";
-  import { alignElementToReadLine, ScrollAnchorCoordinator, scrollAnchorDelta } from "#lib/components/media/manga/lib/scrollHandler.ts";
+  import { alignElementToReadLine, findReadLineSlotIndex, ScrollAnchorCoordinator, scrollAnchorDelta } from "#lib/components/media/manga/lib/scrollHandler.ts";
   import { revokeBlobUrl }     from "#lib/core/cache/imageCache.ts";
   import { t }                 from "#lib/i18n/index.svelte.ts";
   import { getStripLoadWindow, stripPageLoadPriority } from "#lib/components/media/manga/lib/stripLoadWindow.ts";
@@ -324,15 +324,15 @@
     if (!count) return;
     const readY = containerEl.getBoundingClientRect().top + containerEl.clientHeight * 0.5;
 
-    // Slots are in reading order. Binary-search the first page beginning below
-    // the read line instead of walking every page in a long chapter on each load.
-    let lo = 0, hi = count;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (slots[mid].getBoundingClientRect().top < readY) lo = mid + 1;
-      else hi = mid;
-    }
-    const anchor = slots[lo] ?? slots[count - 1];
+    // Use the exact same slot that PageView reports as active at the read line.
+    // Anchoring the following page lets a late resize of the current page pull
+    // the reader up/down within the page they were already reading.
+    const anchorIndex = findReadLineSlotIndex(count, readY, index => {
+      const bounds = slots[index].getBoundingClientRect();
+      return { top: bounds.top, bottom: bounds.bottom };
+    });
+    if (anchorIndex === null) return;
+    const anchor = slots[anchorIndex];
     scrollAnchors.capture(anchor, anchor.getBoundingClientRect().top, readY);
   }
 

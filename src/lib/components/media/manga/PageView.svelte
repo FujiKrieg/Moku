@@ -7,7 +7,7 @@
   import { createPinchTracker } from "#lib/components/media/manga/lib/pinchZoom.ts";
   import type { PinchTracker }  from "#lib/components/media/manga/lib/pinchZoom.ts";
   import { clampInspectPan, createPageGestures, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
-  import { READ_LINE_PCT, alignElementToReadLine, holdPosition } from "#lib/components/media/manga/lib/scrollHandler.ts";
+  import { READ_LINE_PCT, alignElementToReadLine, findReadLineSlotIndex, holdPosition } from "#lib/components/media/manga/lib/scrollHandler.ts";
   import { isReaderTransitionCurrent, ReaderTransitionEpoch } from "#lib/components/media/manga/lib/readerTransitionGuard.ts";
   import { pageMenuTrigger }    from "#lib/components/media/manga/lib/pageMenuTrigger.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
@@ -744,19 +744,12 @@
     const count = Math.min(slots.length, flatPages.length);
     if (!count) return;
 
-    // Slots are stacked in order, so binary search for the first one reaching the read line.
-    let lo = 0, hi = count - 1;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (slots[mid].getBoundingClientRect().bottom < readY) lo = mid + 1;
-      else hi = mid;
-    }
-    let centerFlatIdx = lo;
-    if (lo > 0) {
-      const a = slots[lo].getBoundingClientRect();
-      const b = slots[lo - 1].getBoundingClientRect();
-      if (Math.abs((b.top + b.bottom) / 2 - readY) < Math.abs((a.top + a.bottom) / 2 - readY)) centerFlatIdx = lo - 1;
-    }
+    // Share the exact active-slot rule with Long Strip layout-anchor capture.
+    const centerFlatIdx = findReadLineSlotIndex(count, readY, index => {
+      const bounds = slots[index].getBoundingClientRect();
+      return { top: bounds.top, bottom: bounds.bottom };
+    });
+    if (centerFlatIdx === null) return;
 
     if (centerFlatIdx !== lastCenterIdx) {
       lastCenterIdx = centerFlatIdx;

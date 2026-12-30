@@ -1,5 +1,45 @@
 export const READ_LINE_PCT = 0.50;
 
+/** Slot bounds used to keep the active Long Strip page and its layout anchor in agreement. */
+export interface ReadLineSlotBounds {
+  top: number;
+  bottom: number;
+}
+
+/**
+ * Finds the slot that the reader currently tracks at the progress line.
+ * Uses the same lower-bound + nearest-center rule as page-change detection.
+ * Keeping anchor selection identical prevents a reflow of the page under the
+ * read line from anchoring the following page and moving the current page.
+ */
+export function findReadLineSlotIndex(
+  slotCount: number,
+  readLineY: number,
+  boundsAt: (index: number) => ReadLineSlotBounds,
+): number | null {
+  if (!Number.isSafeInteger(slotCount) || slotCount <= 0 || !Number.isFinite(readLineY)) return null;
+
+  let lo = 0;
+  let hi = slotCount - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    const bounds = boundsAt(mid);
+    if (![bounds.top, bounds.bottom].every(Number.isFinite) || bounds.bottom < bounds.top) return null;
+    if (bounds.bottom < readLineY) lo = mid + 1;
+    else hi = mid;
+  }
+
+  const current = boundsAt(lo);
+  if (![current.top, current.bottom].every(Number.isFinite) || current.bottom < current.top) return null;
+  if (lo === 0) return 0;
+
+  const previous = boundsAt(lo - 1);
+  if (![previous.top, previous.bottom].every(Number.isFinite) || previous.bottom < previous.top) return null;
+  const currentDistance = Math.abs((current.top + current.bottom) / 2 - readLineY);
+  const previousDistance = Math.abs((previous.top + previous.bottom) / 2 - readLineY);
+  return previousDistance < currentDistance ? lo - 1 : lo;
+}
+
 /** Scroll delta that places a fractional point in a page on the reader's progress line. */
 export function readLineAlignmentDelta(
   pageTop: number,
