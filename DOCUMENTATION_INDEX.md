@@ -44,6 +44,7 @@ Repositório: https://github.com/mYagoSec/Moku/tree/work/windows-desktop
 | [CONTRIBUTING.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/CONTRIBUTING.md) | Regras de contribuição para o frontend: setup, PRs, correções, strings, overlays, testes e convenção de commits. |
 | [CURRENT_HANDOFF.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/CURRENT_HANDOFF.md) | Resumo de retomada do projeto Moku + Tsunagu, incluindo os dados mais recentes registrados, limites e etapas seguintes. É temporal e deve ser atualizado nos marcos. |
 | [MOKU_TEST_DIAGNOSTICS_2026-12-21.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/MOKU_TEST_DIAGNOSTICS_2026-12-21.md) | Auditoria de um JSON de desempenho e Backend Log do Moku Test, incluindo latências, erros, hipóteses do leitor, capas, SQLite e ações posteriores. |
+| [docs/MOKU_TEST_DIAGNOSTICS_2026-12-30.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/MOKU_TEST_DIAGNOSTICS_2026-12-30.md) | Diagnóstico atual de JSON/Backend Log, sintomas relatados, erros observados e requisitos de telemetria para leitor/Biblioteca. |
 | [PROJECT_CONTEXT.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/PROJECT_CONTEXT.md) | Contexto técnico ativo e cumulativo do projeto: objetivos, arquitetura, regras permanentes, funcionalidades, regressões e evidências. Deve ser byte a byte idêntico à cópia do Tsunagu. |
 | [PROJECT_CONTEXT_ARCHIVE_2026-12-20.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/PROJECT_CONTEXT_ARCHIVE_2026-12-20.md) | Arquivo histórico do contexto anterior, com decisões, requisitos e etapas antigas preservadas. Não é a fonte primária do estado atual. |
 | [PROJECT_READINESS_MATRIX.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/PROJECT_READINESS_MATRIX.md) | Matriz por área que separa implementação, testes, validação integrada, prioridades, gates arquiteturais e critérios de saída. O snapshot registrado pode estar desatualizado. |
@@ -58,7 +59,7 @@ Repositório: https://github.com/mYagoSec/Moku/tree/work/windows-desktop
 | [docs/audits/3 SUWAYOMI_MOKU_TSUNAGU_CORRELATION.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/docs/audits/3%20SUWAYOMI_MOKU_TSUNAGU_CORRELATION.md) | Comparação técnica entre Suwayomi e os forks: equivalências, regressões, bloqueios de leitura, riscos, matriz de paridade, plano de testes e sequência de implementação recomendada. |
 | [DOCUMENTATION_INDEX.md](https://github.com/mYagoSec/Moku/blob/work/windows-desktop/DOCUMENTATION_INDEX.md) | Este catálogo geral dos Markdown presentes nos dois repositórios e regra para mantê-lo atualizado. |
 
-**Total auditado no Moku após a inclusão dos três relatórios em `docs/audits` e do handoff de leitura: 17 arquivos Markdown.**
+**Total de documentos Markdown listado no Moku após esta inclusão: 18 arquivos.**
 
 ---
 
@@ -70,6 +71,7 @@ Repositório: https://github.com/mYagoSec/Tsunagu/tree/work/windows-desktop
 |---|---|
 | [CURRENT_HANDOFF.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/CURRENT_HANDOFF.md) | Cópia do resumo de retomada compartilhado entre Moku e Tsunagu. É um snapshot temporal. |
 | [MOKU_TEST_DIAGNOSTICS_2026-12-21.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/MOKU_TEST_DIAGNOSTICS_2026-12-21.md) | Cópia do diagnóstico de desempenho e Backend Log, compartilhada entre os forks. |
+| [docs/MOKU_TEST_DIAGNOSTICS_2026-12-30.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/docs/MOKU_TEST_DIAGNOSTICS_2026-12-30.md) | Cópia do diagnóstico atual de JSON/Backend Log e requisitos de telemetria. |
 | [NOTICE.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/NOTICE.md) | Avisos de terceiros, origens e licenças de componentes/adaptações do ecossistema de extensões. |
 | [PROJECT_CONTEXT.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/PROJECT_CONTEXT.md) | Cópia do contexto técnico ativo compartilhado. Deve permanecer byte a byte idêntica à versão no Moku. |
 | [PROJECT_CONTEXT_ARCHIVE_2026-12-20.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/PROJECT_CONTEXT_ARCHIVE_2026-12-20.md) | Arquivo histórico do contexto anterior, preservado no fork do backend. |
@@ -78,7 +80,7 @@ Repositório: https://github.com/mYagoSec/Tsunagu/tree/work/windows-desktop
 | [USER_FEEDBACK_AND_REMEDIATION_PLAN.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/USER_FEEDBACK_AND_REMEDIATION_PLAN.md) | Cópia compacta do plano de feedback focado sobretudo em pesquisa, filtros, idioma, fontes e comportamento do frontend. Para histórico e feedback completo, consulte a versão mais extensa do Moku. |
 | [docs/adr/0001-repository-scoped-extension-identity.md](https://github.com/mYagoSec/Tsunagu/blob/work/windows-desktop/docs/adr/0001-repository-scoped-extension-identity.md) | ADR de identidade por repositório no lado backend/sandbox. No snapshot auditado, o texto diverge da cópia do Moku em status e detalhe; compare as duas antes de implementar ou alterar migration. |
 
-**Total auditado no Tsunagu: 9 arquivos Markdown.**
+**Total de documentos Markdown listado no Tsunagu após esta inclusão: 10 arquivos.**
 
 ---
 
