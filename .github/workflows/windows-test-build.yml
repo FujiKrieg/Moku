@@ -1,5 +1,7 @@
 name: Windows Test Installer
 # Source baseline (30/12/2026): Moku a4ad87cb524716d3f88676484e68f126f517a14d (Long Strip hysteresis, extension-only pack UI, Library overscan 2/4 rows; docs synced through 81507985300e3d307b5c34190aa463c29548319d); Tsunagu 00b7b1fc8d5cf8bf1901c71072fc43201659e752 (same-language empty-page retries, standalone .mokuext and runtime-ID restore; Go/JVM/Gradle/cross-compile CI green).
+# Reader validation round (30/12/2026): chapter-start policy is in Moku 576802baed461adf6aebbd12f47f305fc2b355fc; physical page order and 1-based endpoints are unchanged. Long Strip visual jumps remain a manual acceptance gate.
+# Tsunagu work branch is ddd4ce57ea7a33bd4554c7c9a906f4d381586592 (no backend changes in this reader round).
 # Build one isolated Windows x64 Setup for manual acceptance only after exact-SHA Moku Desktop, Windows Rust and Tsunagu CI gates pass.
 
 on:
