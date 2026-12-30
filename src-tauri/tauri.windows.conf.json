@@ -1,6 +1,6 @@
 {
-  "productName": "Moku Test Recovery28",
-  "identifier": "io.github.MokuProject.Moku.Test.Recovery28",
+  "productName": "Moku Test",
+  "identifier": "io.github.MokuProject.Moku.Test",
   "bundle": {
     "externalBin": [],
     "resources": {
