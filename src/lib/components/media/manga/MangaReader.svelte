@@ -16,7 +16,7 @@
   import { goForward, goBack, jumpToPage }                   from "#lib/components/media/manga/lib/navigation.ts";
   import { clampZoom, captureZoomAnchor, restoreZoomAnchor } from "#lib/components/media/manga/lib/zoomHelpers.ts";
   import { clampInspectPan, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
-  import { loadChapter, teardownReader, getNextPrefetchUrls, getPagesForChapter } from "#lib/components/media/manga/lib/chapterLoader.ts";
+  import { loadChapter, teardownReader, getNextPrefetchUrls, getPagesForChapter, type StartPos } from "#lib/components/media/manga/lib/chapterLoader.ts";
   import { historyState }                                    from "#lib/state/history.svelte.ts";
   import { seriesState } from "#lib/state/series.svelte.ts";
   import { tsunagu }                                         from "#lib/server-adapters/tsunagu/index.ts";
@@ -224,7 +224,7 @@
     appending = false;
   }
   let hasNavigated       = false;
-  let startPosRef        = { current: "first" as "first" | "last" | "boundaryForward" | "boundaryBack" | "exact", exactPage: 1 };
+  let startPosRef        = { current: "first" as StartPos };
   let tickTimer:     ReturnType<typeof setTimeout> | null = null;
   let progressTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -371,15 +371,9 @@
     applySettings({ readerZoom: next });
   }
 
-  const startAtLast          = () => { startPosRef.current = "last"; };
-  const startBoundaryForward = () => { startPosRef.current = "boundaryForward"; };
-  const startBoundaryBack    = () => { startPosRef.current = "boundaryBack"; };
-
-  function crossBoundary(dir: 1 | -1, targetPage: number) {
+  function crossBoundary(dir: 1 | -1, _targetPage: number) {
     const ch = dir === 1 ? adjacent.next : adjacent.prev;
     if (!ch) return;
-    startPosRef.current   = "exact";
-    startPosRef.exactPage = targetPage;
     readerState.openReader(ch, readerState.activeManga);
   }
 
@@ -455,11 +449,11 @@
   const playPeel = (dir: 1 | -1) => pageViewRef?.playPeel(dir) ?? Promise.resolve(false);
 
   const goNext = $derived(rtl
-    ? () => goBack(style, transition, adjacent, startAtLast, startBoundaryBack, playPeel)
-    : () => goForward(style, transition, adjacent, lastPage, maybeMarkCurrentRead, startAtLast, startBoundaryForward, playPeel));
+    ? () => goBack(style, transition, adjacent, playPeel)
+    : () => goForward(style, transition, adjacent, lastPage, maybeMarkCurrentRead, playPeel));
   const goPrev = $derived(rtl
-    ? () => goForward(style, transition, adjacent, lastPage, maybeMarkCurrentRead, startAtLast, startBoundaryForward, playPeel)
-    : () => goBack(style, transition, adjacent, startAtLast, startBoundaryBack, playPeel));
+    ? () => goForward(style, transition, adjacent, lastPage, maybeMarkCurrentRead, playPeel)
+    : () => goBack(style, transition, adjacent, playPeel));
 
   function handleSwipe(forward: boolean) {
     if (forward) goNext(); else goPrev();
@@ -571,6 +565,8 @@
       untrack(() => {
         cancelStripAppend();
         hasNavigated = false;
+        const chapterStartsAtFirstPage = readerState.consumeChapterStartAtFirstPage(ch.id);
+        if (chapterStartsAtFirstPage) readerState.pageNumber = 1;
         const manga = readerState.activeManga;
         if (!manga) return;
         historyState.openSession(

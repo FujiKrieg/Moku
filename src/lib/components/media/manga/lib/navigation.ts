@@ -11,25 +11,16 @@ interface Adjacent {
 
 export type PlayPeel = (dir: 1 | -1) => Promise<boolean>;
 
-function advanceGroup(
-  forward: boolean,
-  adjacent: Adjacent,
-  startBoundaryForward: () => void,
-  startBoundaryBack: () => void,
-) {
+function advanceGroup(forward: boolean, adjacent: Adjacent) {
   if (!readerState.pageGroups.length) return;
   const gi = readerState.pageGroups.findIndex(g => g.includes(readerState.pageNumber));
   if (forward) {
     if (gi < readerState.pageGroups.length - 1) readerState.pageNumber = readerState.pageGroups[gi + 1][0];
-    else if (adjacent.next) {
-      if (readerState.pageGroups[gi].length === 1) startBoundaryForward();
-      readerState.pageNumber = 1;
-      readerState.openReader(adjacent.next);
-    }
+    else if (adjacent.next) readerState.openReader(adjacent.next);
     else readerState.closeReader();
   } else {
     if (gi > 0) readerState.pageNumber = readerState.pageGroups[gi - 1][0];
-    else if (adjacent.prev) { startBoundaryBack(); readerState.openReader(adjacent.prev); }
+    else if (adjacent.prev) readerState.openReader(adjacent.prev);
   }
 }
 
@@ -138,8 +129,6 @@ export function goForward(
   adjacent: Adjacent,
   lastPage: number,
   onMaybeMarkRead: () => void,
-  startAtLastPage: () => void,
-  startBoundaryForward: () => void,
   playPeel?: PlayPeel,
 ) {
   if (readerState.loading) return;
@@ -150,10 +139,10 @@ export function goForward(
   }
   if (style === "double" && readerState.pageGroups.length) {
     if (transition === "flip") {
-      void tryPeel(1, playPeel, () => fadeAcrossBoundary(1, () => advanceGroup(true, adjacent, startBoundaryForward, () => {})));
+      void tryPeel(1, playPeel, () => fadeAcrossBoundary(1, () => advanceGroup(true, adjacent)));
       return;
     }
-    animateTurn(transition, 1, () => advanceGroup(true, adjacent, startBoundaryForward, () => {}));
+    animateTurn(transition, 1, () => advanceGroup(true, adjacent));
     return;
   }
   if (!readerState.pageUrls.length) return;
@@ -165,7 +154,6 @@ export function goForward(
     animateTurn(transition, 1, () => { readerState.pageNumber++; });
   } else if (adjacent.next) {
     onMaybeMarkRead();
-    readerState.pageNumber = 1;
     readerState.openReader(adjacent.next);
   } else readerState.closeReader();
 }
@@ -174,22 +162,20 @@ export function goBack(
   style: string,
   transition: string,
   adjacent: Adjacent,
-  startAtLastPage: () => void,
-  startBoundaryBack: () => void,
   playPeel?: PlayPeel,
 ) {
   if (readerState.loading) return;
   if (readerState.turning) return;
   if (style === "longstrip") {
-    if (adjacent.prev) { startAtLastPage(); readerState.openReader(adjacent.prev); }
+    if (adjacent.prev) readerState.openReader(adjacent.prev);
     return;
   }
   if (style === "double" && readerState.pageGroups.length) {
     if (transition === "flip") {
-      void tryPeel(-1, playPeel, () => fadeAcrossBoundary(-1, () => advanceGroup(false, adjacent, () => {}, startBoundaryBack)));
+      void tryPeel(-1, playPeel, () => fadeAcrossBoundary(-1, () => advanceGroup(false, adjacent)));
       return;
     }
-    animateTurn(transition, -1, () => advanceGroup(false, adjacent, () => {}, startBoundaryBack));
+    animateTurn(transition, -1, () => advanceGroup(false, adjacent));
     return;
   }
   if (!readerState.pageUrls.length) return;
@@ -199,7 +185,7 @@ export function goBack(
       return;
     }
     animateTurn(transition, -1, () => { readerState.pageNumber--; });
-  } else if (adjacent.prev) { startAtLastPage(); readerState.openReader(adjacent.prev); }
+  } else if (adjacent.prev) readerState.openReader(adjacent.prev);
 }
 
 export function jumpToPage(

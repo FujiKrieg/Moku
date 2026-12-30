@@ -688,7 +688,7 @@
     {inLibrary}
     togglingLibrary={togglingLibrary || libraryFolderPickerOpen}
     trackLinkCount={trackLinks.length}
-    onRead={(cc) => { if (manga) seriesState.openReaderForChapter(cc.chapter, manga) }}
+    onRead={(cc) => { if (manga) readerState.openReader(cc.chapter, manga) }}
     onToggleLibrary={toggleLibrary}
     onDeleteAll={deleteAllDownloads}
     onMigrateOpen={beginMigrationSearch}
@@ -749,7 +749,7 @@
       onOpenFolder={openFolderFresh}
       onJumpToChapter={(id) => chapterListRef?.scrollToChapter(id)}
       mediaId={mediaId ?? ""}
-      onOpenBookmark={(ch, page) => { if (!manga) return; readerState.jumpTo = { chapterId: ch.id, page }; seriesState.openReaderForChapter(ch, manga) }}
+      onOpenBookmark={(ch, page) => { if (!manga) return; readerState.jumpTo = { chapterId: ch.id, page }; readerState.openReader(ch, manga) }}
     />
 
     {#if chapterError}
@@ -801,7 +801,7 @@
       {selectedIds}
       {enqueueing}
       {isLocal}
-      onOpen={(ch) => { if (manga) seriesState.openReaderForChapter(ch, manga) }}
+      onOpen={(ch) => { if (manga) readerState.openReader(ch, manga) }}
       onToggleSelect={toggleSelect}
       onEnqueue={enqueue}
       onDeleteDownload={deleteDownloaded}

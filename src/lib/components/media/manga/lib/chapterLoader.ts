@@ -6,6 +6,7 @@ import { cancelQueuedFetches, revokeBlobUrl, preloadBlobUrls } from "#lib/core/c
 import { clearResolvedUrlCache, clearPageCache, cancelMeasureQueue } from "#lib/core/cache/pageCache.ts";
 import { clearPdfChapterCache }                                from "#lib/core/cache/pdfPageUrl.ts";
 import { t }                                                   from "#lib/i18n/index.svelte.ts";
+import { resolveInitialChapterPage } from "./chapterStartPolicy.ts";
 
 function absolutePageUrl(p: string): string {
   if (p.startsWith("http")) return p;
@@ -52,7 +53,7 @@ export async function getPagesForChapter(
   return fetchPages(mangaId, chapterId, useBlob, signal, priorityPage);
 }
 
-export type StartPos = "first" | "last" | "boundaryForward" | "boundaryBack" | "exact";
+export type StartPos = "first" | "chapterFirst";
 
 export function getPrevPrefetchUrls(): string[] | null {
   return prevPrefetch && prevPrefetch.urls.length > 0 ? prevPrefetch.urls : null;
@@ -95,7 +96,6 @@ export async function loadChapter(
   if (outgoing && outgoing.chapterId !== id) clearPdfChapterCache(outgoing.chapterId);
 
   const pos = startPos.current;
-  startPos.current = "first";
   markedRead.clear();
   readerState.resetForChapter();
   readerState.pageUrls = [];
@@ -104,7 +104,13 @@ export async function loadChapter(
   readerState.jumpTo = null;
   const rp = jump ? undefined : seriesState.resumeFor(mangaId);
   const opening = seriesState.chaptersFor(mangaId).find(c => c.id === id);
-  const resumeTo = jump || (rp?.chapterId === id ? rp.pageNumber : (opening && !opening.read ? opening.lastPageRead ?? 0 : 0));
+  const resumeTo = resolveInitialChapterPage(
+    pos === "chapterFirst" ? "first" : "resume",
+    jump,
+    rp?.chapterId === id ? rp.pageNumber : 0,
+    opening && !opening.read ? opening.lastPageRead ?? 0 : 0,
+    !!opening && !opening.read,
+  );
   readerState.resumePage      = pos === "first" && resumeTo > 1 ? resumeTo : 0;
   readerState.resumeOffset    = pos === "first" && rp?.chapterId === id ? rp.offset : 0;
   readerState.resumeDismissed = false;
@@ -128,29 +134,14 @@ export async function loadChapter(
       const hi = Math.min(urls.length, resumeTo + 4);
       preloadBlobUrls(urls.slice(lo, hi), 900);
     }
-    let target: number | null = null;
-    if (pos === "exact") {
-      target = Math.max(1, Math.min(urls.length || 1, startPos.exactPage));
-    } else if (pos === "last") {
-      target = urls.length;
-    } else if (pos === "boundaryForward") {
-      target = doublePage && urls.length > 1 ? 2 : 1;
-    } else if (pos === "boundaryBack") {
-      if (doublePage) {
-        const groups = buildPageGroups(urls, offsetDoubleSpreads);
-        target = groups.length > 1 && groups[groups.length - 1].length === 1
-          ? groups[groups.length - 2][0]
-          : urls.length;
-      } else {
-        target = urls.length;
-      }
-    } else if (resumeTo > 1) {
-      target = Math.min(resumeTo, urls.length || resumeTo);
-    }
+    const target = resumeTo > 1 ? Math.min(resumeTo, urls.length || resumeTo) : null;
     if (target != null) readerState.pageNumber = target;
     readerState.pageReady = true;
     readerState.loading   = false;
     if (pos === "first" && resumeTo > 1 && !jump) readerState.resumeVisible = true;
+    // A failed chapter-first request keeps its intent for retry; once pages are
+    // successfully available, later reloads of this same chapter may resume.
+    startPos.current = "first";
 
     prevPrefetch = adjacent.prev
       ? (outgoing && outgoing.chapterId === adjacent.prev.id ? outgoing : { chapterId: adjacent.prev.id, urls: [] })

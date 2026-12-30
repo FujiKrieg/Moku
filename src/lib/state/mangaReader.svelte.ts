@@ -4,6 +4,7 @@ import { settingsState, updateSettings }                 from "#lib/state/settin
 import { seriesState } from "#lib/state/series.svelte.ts";
 import { chromeState } from "#lib/state/chrome.svelte.ts";
 import { goto }                                          from "$app/navigation";
+import { isChapterSwitch } from "#lib/components/media/manga/lib/chapterStartPolicy.ts";
 
 export const PAGE_STYLES   = ["auto", "paged", "strip"] as const;
 export type  PageStyle     = typeof PAGE_STYLES[number];
@@ -29,6 +30,7 @@ class ReaderState {
 
   pageUrls          = $state<string[]>([]);
   pageNumber        = $state(1);
+  chapterStartPageOneId: string | null = null;
   boundaryPrevSrc   = $state<string | null>(null);
   boundaryNextSrc   = $state<string | null>(null);
   boundaryFading    = $state(false);
@@ -80,8 +82,28 @@ class ReaderState {
 
   get settings() { return settingsState.settings; }
 
+  markChapterStartAtFirstPage(chapterId: string) {
+    this.chapterStartPageOneId = chapterId;
+  }
+
+  consumeChapterStartAtFirstPage(chapterId: string): boolean {
+    if (this.chapterStartPageOneId !== chapterId) return false;
+    this.chapterStartPageOneId = null;
+    return true;
+  }
+
+  clearChapterStartAtFirstPage(chapterId: string) {
+    if (this.chapterStartPageOneId === chapterId) this.chapterStartPageOneId = null;
+  }
+
   openReader(chapter: Chapter, manga?: Manga | null) {
-    const isChapterNav = this.activeChapter !== null;
+    const previousChapterId = this.activeChapter?.id ?? null;
+    const isChapterNav = previousChapterId !== null;
+    if (isChapterSwitch(previousChapterId, chapter.id)) {
+      this.markChapterStartAtFirstPage(chapter.id);
+    } else if (this.chapterStartPageOneId !== chapter.id) {
+      this.chapterStartPageOneId = null;
+    }
     this.activeChapter = chapter;
     if (manga !== undefined) this.activeManga = manga;
     goto(`/media/${encodeURIComponent(this.activeManga!.id)}/${encodeURIComponent(chapter.id)}`, { replace: isChapterNav });
@@ -89,6 +111,7 @@ class ReaderState {
 
   closeReader() {
     this.activeChapter = null;
+    this.chapterStartPageOneId = null;
     history.back();
   }
 
