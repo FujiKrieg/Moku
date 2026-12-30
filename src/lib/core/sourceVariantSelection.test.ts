@@ -114,14 +114,15 @@ test("a library route refuses multiple active owners instead of choosing the fir
 });
 
 test("resuming a stored non-active variant marks only that exact source active in reader state", () => {
-  const resumed = activateReaderSourceVariant({ sources: variants }, "97-2");
+  const savedVariants = variants.map((item, index) => ({ ...item, id: `97-${index + 1}` }));
+  const resumed = activateReaderSourceVariant({ sources: savedVariants }, "97-2");
 
   assert.deepEqual(
     resumed.sources?.map(item => [item.id, item.active]),
     [["97-1", false], ["97-2", true]],
   );
-  assert.equal(variants[0].active, true, "the persisted source fixtures must remain unchanged");
-  assert.equal(variants[1].active, false, "the Library source preference must not be mutated");
+  assert.equal(savedVariants[0].active, true, "the persisted source fixtures must remain unchanged");
+  assert.equal(savedVariants[1].active, false, "the Library source preference must not be mutated");
 });
 
 test("reader source activation refuses an unknown stored source ID instead of guessing", () => {
