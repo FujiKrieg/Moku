@@ -4,7 +4,7 @@ on:
   # Validate every Moku Test branch revision so the installer can require exact-SHA
   # frontend and native Windows Rust checks, including documentation-only heads.
   push:
-    branches: [work/windows-desktop]
+    branches: [work/windows-desktop, experiment/upstream-0.17]
   pull_request:
   workflow_dispatch:
 
