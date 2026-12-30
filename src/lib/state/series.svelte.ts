@@ -665,3 +665,9 @@ export async function loadSeries(m: SeriesRef, force = false): Promise<Manga> {
   await seriesState.loadChapters(m.id, false, m.extensionId && !m.extensionRemovedAt ? 'if-empty' : 'never')
   return manga
 }
+
+// Warm only exact-source metadata while the pointer rests on a card. Chapter synchronization
+// remains deferred until the user opens the series, avoiding needless remote requests.
+export function prefetchSeries(m: SeriesRef): void {
+  void loadSeriesMetadata({ ...m, inLibrary: true }).catch(() => {})
+}
