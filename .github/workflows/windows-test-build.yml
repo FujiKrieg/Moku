@@ -1,5 +1,5 @@
 name: Windows Test Installer
-# Reader reliability (30/12/2026): Moku 90e82e5aebcde6819584aa02c5c4ba7c2f50ccfc (source-scoped spread cache, physical N/T pages, exact-source resume); Tsunagu 04a87e622c118fc32cc24fd289a400cae6592c89 (branch head; backend code e80ae9a3ff5de7e422ad137809a10abeb61cfda4, explicit SQL projections and stored-source/order regression tests).
+# Source baseline (30/12/2026): Moku a4ad87cb524716d3f88676484e68f126f517a14d (Long Strip hysteresis, extension-only pack UI, Library overscan 2/4 rows; docs synced through 81507985300e3d307b5c34190aa463c29548319d); Tsunagu 00b7b1fc8d5cf8bf1901c71072fc43201659e752 (same-language empty-page retries, standalone .mokuext and runtime-ID restore; Go/JVM/Gradle/cross-compile CI green).
 # Build one isolated Windows x64 Setup for manual acceptance only after exact-SHA Moku Desktop, Windows Rust and Tsunagu CI gates pass.
 
 on:
