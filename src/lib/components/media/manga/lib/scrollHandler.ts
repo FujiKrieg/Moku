@@ -32,13 +32,14 @@ export function findReadLineSlotIndex(
 
   const current = boundsAt(lo);
   if (![current.top, current.bottom].every(Number.isFinite) || current.bottom < current.top) return null;
-  if (lo === 0) return 0;
-
-  const previous = boundsAt(lo - 1);
-  if (![previous.top, previous.bottom].every(Number.isFinite) || previous.bottom < previous.top) return null;
-  const currentDistance = Math.abs((current.top + current.bottom) / 2 - readLineY);
-  const previousDistance = Math.abs((previous.top + previous.bottom) / 2 - readLineY);
-  const candidate = previousDistance < currentDistance ? lo - 1 : lo;
+  let candidate = 0;
+  if (lo > 0) {
+    const previous = boundsAt(lo - 1);
+    if (![previous.top, previous.bottom].every(Number.isFinite) || previous.bottom < previous.top) return null;
+    const currentDistance = Math.abs((current.top + current.bottom) / 2 - readLineY);
+    const previousDistance = Math.abs((previous.top + previous.bottom) / 2 - readLineY);
+    candidate = previousDistance < currentDistance ? lo - 1 : lo;
+  }
 
   // Small trackpad/wheel movements can hover around the midpoint between two
   // page centers. Keep the currently tracked page until the line clears a
