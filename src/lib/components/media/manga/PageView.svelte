@@ -6,7 +6,8 @@
   import { readerState }        from "#lib/state/mangaReader.svelte.ts";
   import { createPinchTracker } from "#lib/components/media/manga/lib/pinchZoom.ts";
   import type { PinchTracker }  from "#lib/components/media/manga/lib/pinchZoom.ts";
-  import { clampInspectPan, createPageGestures, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
+  import { clampInspectPan, createPageGestures, inspectPanRange, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
+  import { createPagePanner } from "#lib/components/media/manga/lib/pagePanner.svelte.ts";
   import { READ_LINE_PCT, alignElementToReadLine, findReadLineSlotIndex, holdPosition } from "#lib/components/media/manga/lib/scrollHandler.ts";
   import { isReaderTransitionCurrent, ReaderTransitionEpoch } from "#lib/components/media/manga/lib/readerTransitionGuard.ts";
   import { pageMenuTrigger }    from "#lib/components/media/manga/lib/pageMenuTrigger.ts";
@@ -73,6 +74,7 @@
     onWheel:          (e: WheelEvent) => void;
     onToggleUi:       () => void;
     onSwipe:          (forward: boolean) => void;
+    onTurn:           (dir: 1 | -1) => void;
     bindContainer:    (el: HTMLDivElement) => void;
     onPageChange:     (page: number) => void;
     onChapterChange:  (chapterId: string) => void;
@@ -109,7 +111,7 @@
     style, imgCls, effectiveWidth, effectiveHeight, fitMode, zoom, pageGap, offsetDoubleSpreads, loading, error, pageReady,
     pageGroups, currentGroup, turning, turnDir, transition, rtl,
     tapToToggleBar, pinchZoomEnabled, useBlob, barPosition, normalizePageSize,
-    onGetZoom, onSetZoom, resolveUrl, onTap, onWheel, onToggleUi, onSwipe, bindContainer,
+    onGetZoom, onSetZoom, resolveUrl, onTap, onWheel, onToggleUi, onSwipe, onTurn, bindContainer,
     onPageChange, onChapterChange, onCenterIdxChange, onMarkRead, onAppend, onCrossBoundary, onRetry, onPageMenu,
   }: Props = $props();
 
@@ -175,6 +177,7 @@
     stopHold?.();
     const el = containerEl;
     if (!el || offset <= 0) return;
+    heldOffsetFor = `${readerState.activeChapter?.id ?? ""}:${readerState.pageNumber}`;
     stopHold = holdPosition(el, () => { el.scrollTop = offset * (el.scrollHeight - el.clientHeight); });
   }
 
@@ -823,6 +826,7 @@
   function handlePageWheel(e: WheelEvent) {
     if (style === "longstrip" && !e.ctrlKey) cancelStripRestore();
     if (e.ctrlKey) e.preventDefault();
+    else if (style !== "longstrip") panner.wheel(e);
     handleWheel(e);
   }
 
@@ -839,6 +843,45 @@
   export function beginManualScroll()           { stripRef?.beginManualScroll(); }
   export function endManualScroll()             { stripRef?.endManualScroll(); }
   export function focusViewer()                { containerEl?.focus({ preventScroll: true }); }
+
+  const panner = createPagePanner({
+    getContainer: () => containerEl,
+    getZoom:      () => zoom,
+    isPaged:      () => style !== "longstrip",
+    isRtl:        () => rtl,
+    onMove:       () => stopHold?.(),
+    onTurn:       (dir) => onTurn(dir),
+  });
+  $effect(() => () => panner.destroy());
+
+  export const panReading = panner.reading;
+  export const panVertical = panner.vertical;
+
+  let enterBack = false;
+  let entered = { chapter: "", page: 0 };
+  let heldOffsetFor = "";
+
+  // The next paged turn is backward, so the incoming page starts at its last corner.
+  export function enterAtEnd(back = true) { enterBack = back; }
+
+  $effect(() => {
+    const page = readerState.pageNumber;
+    const chapter = readerState.activeChapter?.id ?? "";
+    if (style === "longstrip" || !containerEl || !pageReady) return;
+    untrack(() => {
+      if (entered.chapter === chapter && entered.page === page) return;
+      const atEnd = enterBack && (entered.chapter !== chapter || page < entered.page);
+      entered = { chapter, page };
+      enterBack = false;
+      const key = `${chapter}:${page}`;
+      // A resumed page already has its own saved scroll offset; don't replace it with a corner.
+      if (heldOffsetFor === key) return;
+      heldOffsetFor = "";
+      const el = containerEl!;
+      stopHold?.();
+      stopHold = holdPosition(el, () => panner.enter(atEnd));
+    });
+  });
 
   const gestures = createPageGestures({
     getContainer:    () => containerEl,
