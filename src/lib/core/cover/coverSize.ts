@@ -10,7 +10,7 @@ export function coverWidth(cssWidth: number, scale: number): number | null {
 
 // Only local Tsunagu image proxies support resizing; external image URLs are unchanged.
 export function withCoverWidth(url: string, width: number | null): string {
-  if (width == null || !/\\/proxy\\/(?:cover|img)\\//.test(url)) return url
+  if (width == null || !/\/proxy\/(?:cover|img)\//.test(url)) return url
   const hash = url.indexOf('#')
   const [head, tail] = hash < 0 ? [url, ''] : [url.slice(0, hash), url.slice(hash)]
   return `${head}${head.includes('?') ? '&' : '?'}w=${width}${tail}`
