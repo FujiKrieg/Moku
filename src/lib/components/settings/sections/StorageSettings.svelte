@@ -5,6 +5,7 @@
   import { addToast as toast } from '#lib/state/notifications.svelte.ts'
   import { settingsState, updateSettings, flushSettings } from '#lib/state/settings.svelte.ts'
   import { exportAppData, importAppData, exportPortableMokuBackup } from '#lib/core/backup.ts'
+  import { loadInstalledExtensions } from '#lib/state/installedExtensions.svelte.ts'
   import { showExitCountdown } from '#lib/core/ui/exitCountdown.ts'
   import { loadBackups, saveBackups, saveSettings } from '#lib/core/persistence/persist.ts'
   import { DEFAULT_SETTINGS } from '#lib/types/settings.ts'
@@ -300,6 +301,8 @@
   let deletingBk       = $state<string | null>(null)
   let exportingMihon   = $state(false)
   let exportingFullBackup = $state(false)
+  let exportingExtensionPack = $state(false)
+  let importingExtensionPack = $state(false)
   let importingMihon   = $state<string | null>(null)
   let importingFile    = $state(false)
 
@@ -408,6 +411,63 @@
     } catch (e) {
       toast({ kind: 'error', title: t('settings.storage.exportFailedToast'), body: e instanceof Error ? e.message : String(e) })
     } finally { exportingFullBackup = false }
+  }
+
+  async function exportExtensionPack() {
+    if (exportingExtensionPack) return
+    exportingExtensionPack = true
+    try {
+      const response = await serverFetch('/api/extensions/export-pack', { method: 'POST' })
+      if (!response.ok) throw new Error((await response.text()).trim() || `HTTP ${response.status}`)
+      const bytes = new Uint8Array(await response.arrayBuffer())
+      if (bytes.length < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x4b) {
+        throw new Error('The server returned an invalid extension pack.')
+      }
+      const name = `moku-extensions-${Math.floor(Date.now() / 1000)}.mokuext`
+      if (await platformService.saveAppBackup(name, bytes)) {
+        toast({ kind: 'success', title: t('settings.storage.extensionPackExportedToast') })
+      }
+    } catch (e) {
+      toast({ kind: 'error', title: t('settings.storage.exportFailedToast'), body: e instanceof Error ? e.message : String(e) })
+    } finally { exportingExtensionPack = false }
+  }
+
+  async function importExtensionPack() {
+    if (importingExtensionPack) return
+    importingExtensionPack = true
+    try {
+      const selectedPath = await platformService.pickFile(['mokuext'])
+      if (!selectedPath) return
+      if (!window.confirm(t('settings.storage.restoreExtensionCodeConfirm'))) return
+      const bytes = await platformService.readFile(selectedPath)
+      const fileName = selectedPath.split(/[\\/]/).pop() || 'extensions.mokuext'
+      const form = new FormData()
+      form.append('file', new Blob([bytes as Uint8Array<ArrayBuffer>]), fileName)
+      const response = await serverFetch('/api/extensions/import-pack', { method: 'POST', body: form })
+      if (!response.ok) throw new Error((await response.text()).trim() || `HTTP ${response.status}`)
+      const result = await response.json() as {
+        repositoriesImported?: number
+        extensionsInstalled?: number
+        extensionsFailed?: number
+        warnings?: string[]
+      }
+      const parts = [
+        t('settings.storage.extensionPackRepositoriesCount', { count: result.repositoriesImported ?? 0 }),
+        t('settings.storage.extensionsRestored', { count: result.extensionsInstalled ?? 0 }),
+      ]
+      if (result.extensionsFailed) parts.push(t('settings.storage.extensionsFailed', { count: result.extensionsFailed }))
+      toast({
+        kind: result.extensionsFailed ? 'error' : 'success',
+        title: t('settings.storage.extensionPackImportedToast'),
+        body: parts.join(' · '),
+      })
+      for (const warning of (result.warnings ?? []).slice(0, 5)) {
+        toast({ kind: 'error', title: t('settings.storage.importWarningToast'), body: warning })
+      }
+      await loadInstalledExtensions(true)
+    } catch (e) {
+      toast({ kind: 'error', title: t('settings.storage.importFailedToast'), body: e instanceof Error ? e.message : String(e) })
+    } finally { importingExtensionPack = false }
   }
 
   async function exportMihon() {
@@ -919,6 +979,28 @@
         {#if restoreStaged}
           <div class="s-banner s-banner-info">{t('settings.storage.restoreStagedNote')}</div>
         {/if}
+
+        <p class="s-subsection-title">{t('settings.storage.extensionPackTitle')}</p>
+
+        <div class="s-row">
+          <div class="s-row-info">
+            <span class="s-label">{t('settings.storage.exportExtensionPack')}</span>
+            <span class="s-desc">{t('settings.storage.exportExtensionPackDesc')}</span>
+          </div>
+          <button class="s-btn s-btn-accent" onclick={exportExtensionPack} disabled={exportingExtensionPack}>
+            {exportingExtensionPack ? t('settings.storage.exporting') : t('settings.storage.export')}
+          </button>
+        </div>
+
+        <div class="s-row">
+          <div class="s-row-info">
+            <span class="s-label">{t('settings.storage.importExtensionPack')}</span>
+            <span class="s-desc">{t('settings.storage.importExtensionPackDesc')}</span>
+          </div>
+          <button class="s-btn s-btn-accent" onclick={importExtensionPack} disabled={importingExtensionPack}>
+            {importingExtensionPack ? t('settings.storage.importing') : t('settings.storage.importFile')}
+          </button>
+        </div>
 
         <p class="s-subsection-title">{t('settings.storage.libraryBackupTitle')}</p>
 
