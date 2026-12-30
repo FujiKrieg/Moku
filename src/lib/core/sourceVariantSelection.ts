@@ -107,3 +107,22 @@ export function applySelectedSourcePresentation<T extends {
     artist: nonBlank(source.artist) ?? media.artist,
   };
 }
+
+/**
+ * The reader may be opened from Home/Recent on a chapter whose source is not
+ * the title's currently active source. Mark the exact persisted chapter owner
+ * active only in the reader's in-memory media snapshot so its source label and
+ * presentation match the chapter being read; this does not persist a source
+ * preference or change the Library's active variant.
+ */
+export function activateReaderSourceVariant<T extends { sources?: MediaSource[] | null }>(
+  media: T,
+  mediaSourceId: string,
+): T {
+  const sources = media.sources ?? [];
+  if (!mediaSourceId || !sources.some((source) => source.id === mediaSourceId)) return media;
+  return {
+    ...media,
+    sources: sources.map((source) => ({ ...source, active: source.id === mediaSourceId })),
+  };
+}
