@@ -2,9 +2,9 @@ name: Moku Desktop Validation
 
 on:
   push:
-    branches: [work/windows-desktop]
+    branches: [work/windows-desktop, experiment/upstream-0.17]
   pull_request:
-    branches: [work/windows-desktop]
+    branches: [work/windows-desktop, experiment/upstream-0.17]
   workflow_dispatch:
 
 permissions:
