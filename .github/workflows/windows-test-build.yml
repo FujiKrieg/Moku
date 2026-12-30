@@ -1,5 +1,6 @@
 name: Windows Test Installer
-# Post-Test #29 repair: restore Home and Global Search/Popular to Test #28; resolve source-library groups and preview labels by exact MediaSource variant; make reader chrome follow the exact Chapter.sourceId (or one unambiguous legacy source request); preserve validated Long Strip guards and G1-G4. Build isolated Windows x64 Setup only after exact-SHA CI on both forks.
+# Reader-reliability validation (29/12/2026): Moku active-page anchor fix 9e18f35623fddc31be83e721362879994a1a63a2; Tsunagu async page-order test d04c4ee97a8b09855113bb3fa9306524ecdf1b03.
+# Build one isolated Windows x64 Setup for manual acceptance only after exact-SHA Moku Desktop, Windows Rust and Tsunagu CI gates pass.
 
 on:
   # Build only when this installer workflow is deliberately changed on the

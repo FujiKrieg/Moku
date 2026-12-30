@@ -165,3 +165,14 @@ O trabalho desta rodada preservou o HEAD pós-auditoria e a referência comporta
 F2/G6, G5/.tachibk e a implementação de identidade composta ADR-0001 continuam pendentes. Nenhuma migration foi aplicada, nenhum banco real foi modificado, e Sync V2 continua desabilitado/incompleto. Biblioteca, Popular e Pesquisa Global não foram alterados nesta rodada.
 
 **Não declarar o leitor aprovado nem produzir Setup integrado antes da validação manual no Windows** dos modos Single, Double e Long Strip, incluindo seleção N/T, scroll durante carregamentos atrasados, troca de capítulo e retomada por variante.
+
+
+## Addendum — leitor corrigido e Setup para aceite manual (29/12/2026)
+
+A divergência de âncora Long Strip foi corrigida em Moku `9e18f35623fddc31be83e721362879994a1a63a2`: PageView e LongstripViewer compartilham `findReadLineSlotIndex`. Os testes cobrem slots inicial/intermediário/final, gaps, limites, geometria inválida e late reflow de 200 px. Moku Desktop e Windows Rust passaram nos runs `52648158485` e `52648158509`.
+
+O contrato 1-based de página e a ordem da source foram preservados; não se alterou offset ou array sem reprodução. Tsunagu adicionou `PageResolutionTest` para concorrência fora de ordem e URL já presente. Na primeira CI do teste, sandbox/Gradle e Go build/vet/test passaram; cross-compile ainda estava ativo, portanto a documentação final exige CI verde no SHA que a contém.
+
+O usuário solicita um único Setup integrado depois dos gates exatos de CI, para realizar o aceite manual no Windows. Setup pode ser produzido antes da confirmação visual desde que Moku Desktop, Windows Rust e Tsunagu CI estejam verdes nos SHAs exatos consumidos. A geração do Setup não significa que leitor ou G1–G4 tenham sido aceitos.
+
+Continuam pendentes: Single/Double/Long Strip, páginas 1/7/última, late decode/reflow, troca de capítulo, retomada por fonte/capítulo/progresso e testes reais G1–G4. F2/G6, G5, ADR-0001 e Sync V2 permanecem inalterados.
