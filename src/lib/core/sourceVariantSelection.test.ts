@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { MediaSource } from "#lib/server-adapters/types.ts";
-import { applySelectedSourcePresentation, routeForSavedLibrarySource, selectMediaSourceVariant } from "#lib/core/sourceVariantSelection.ts";
+import { activateReaderSourceVariant, applySelectedSourcePresentation, routeForSavedLibrarySource, selectMediaSourceVariant } from "#lib/core/sourceVariantSelection.ts";
 
 function source(sourceId: string, extensionLang: string, active = false): MediaSource {
   return {
@@ -111,4 +111,20 @@ test("a library base route refuses to resolve when source metadata is missing", 
 test("a library route refuses multiple active owners instead of choosing the first", () => {
   const ambiguous = [source("1", "en", true), source("2", "pt-br", true)];
   assert.equal(routeForSavedLibrarySource(ambiguous, "97", "berserk"), null);
+});
+
+test("resuming a stored non-active variant marks only that exact source active in reader state", () => {
+  const resumed = activateReaderSourceVariant({ sources: variants }, "97-2");
+
+  assert.deepEqual(
+    resumed.sources?.map(item => [item.id, item.active]),
+    [["97-1", false], ["97-2", true]],
+  );
+  assert.equal(variants[0].active, true, "the persisted source fixtures must remain unchanged");
+  assert.equal(variants[1].active, false, "the Library source preference must not be mutated");
+});
+
+test("reader source activation refuses an unknown stored source ID instead of guessing", () => {
+  const media = { sources: variants };
+  assert.equal(activateReaderSourceVariant(media, "missing-source"), media);
 });
