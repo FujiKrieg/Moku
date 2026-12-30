@@ -1,6 +1,8 @@
 <script lang="ts">
   import { ImageSquare, BookOpenText, FilmSlate } from "phosphor-svelte";
-  import { serverImageUrl } from "#lib/core/net/serverFetch.ts";
+  import { serverImageUrl, isServerUrl } from "#lib/core/net/serverFetch.ts";
+  import { coverWidth, withCoverWidth } from "#lib/core/cover/coverSize.ts";
+  import { settingsState } from "#lib/state/settings.svelte.ts";
   import { appState } from "#lib/state/app.svelte.ts";
   import { coverBustToken } from "#lib/core/cover/coverBust.svelte.ts";
   import { withCoverBust } from "#lib/core/cover/coverBustUrl.ts";
@@ -19,6 +21,8 @@
     // Above zero: one of the first covers on screen, fetched ahead of the rest.
     priority    = 0,
     contentType = undefined,
+    // Widest rendered CSS size; server-generated covers are reduced to a cached target width.
+    width       = undefined,
     onerror     = undefined,
     onimageevent = undefined,
     ...rest
@@ -32,6 +36,7 @@
     decoding?: "async" | "auto" | "sync";
     priority?: number;
     contentType?: string | null;
+    width?:    number;
     onerror?:  ((e: Event) => void) | undefined;
     onimageevent?: ((e: Event, succeeded: boolean) => void) | undefined;
     [key: string]: any;
@@ -68,9 +73,14 @@
     return key == null ? url : withCoverBust(url, key, coverBustToken(key));
   }
 
+  // Device scale and Moku UI zoom both affect the useful image resolution.
+  const coverScale = $derived((typeof window === "undefined" ? 1 : window.devicePixelRatio || 1) * (settingsState.settings.uiZoom ?? 1));
+
   function plainThumbUrl(path: string | null | undefined): string {
     const url = serverImageUrl(path);
-    return url ? withBust(url) : "";
+    if (!url) return "";
+    const sized = isServerUrl(url) ? withCoverWidth(url, coverWidth(width ?? 0, coverScale)) : url;
+    return withBust(sized);
   }
 
   const plainUrl = $derived(plainThumbUrl(usedAlt && fallbackSrc ? fallbackSrc : src));
