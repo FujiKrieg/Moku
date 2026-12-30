@@ -55,9 +55,10 @@
 
   const isFolderTab = $derived(tab !== 'library' && tab !== 'downloaded')
 
-  // Grid rows contain many image-heavy cards; use a smaller buffer to reduce
-  // mounted thumbnails. List mode retains its wider buffer for rapid scrolling.
-  const overscanRows = $derived(viewMode === 'grid' ? 4 : 6)
+  // Keep the mounted thumbnail window deliberately small on ultrawide displays,
+  // where each overscan row can contain many cards. The visible rows are always
+  // included; this only trims the off-screen pre-mount buffer.
+  const overscanRows = $derived(viewMode === 'grid' ? 2 : 4)
 
   let movePanelOpen = $state(false)
   let trackManga = $state<Manga | null>(null)
