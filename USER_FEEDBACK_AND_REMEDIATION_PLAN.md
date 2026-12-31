@@ -83,3 +83,12 @@ Primeira fatia funcional do novo ciclo:
 - O Long Strip usa a página física resultante do carregamento para posicionar o strip.
 - CI Moku SHA 4a9e831be97571f8553667944e3bb91a25e46963: Desktop run 52951181030 success (629/629 testes, 0 erros Svelte/TS, 41 warnings, traduções e build); Windows Rust run 52951180999 success (13/13).
 - Sem Setup e sem teste manual; comportamento ainda precisa de confirmação visual na build Windows.
+
+
+## Retomada de novel e cache com progresso nulo (31/12/2026)
+
+- Ao inicializar a retomada, um registro de capítulo presente na cache atual é autoritativo mesmo quando readingProgress é null. Isso evita recuperar um progresso obsoleto do objeto activeChapter que permaneceu na memória.
+- O fallback para activeChapter só ocorre enquanto a linha do capítulo exato ainda não está no cache. Correspondência sempre pelo ID persistido do capítulo, não por número ou nome da obra.
+- Três testes novos cobrem: cached null sobrepõe snapshot antigo; variantes com mesmo número selecionam apenas o ID exato; fallback quando o capítulo não está cacheado.
+- CI Moku SHA 8582b32f233442347651f5d21c4b5ecc1780d778: Desktop run 52951799153 success (632/632 testes, 0 erros Svelte/TS, 41 warnings, traduções e build); Windows Rust run 52951799167 success (13/13).
+- Sem Setup e sem aceite manual; a Etapa 1 continua em progresso.

@@ -7,7 +7,7 @@
 | Item | Estado |
 |---|---|
 | Branch Moku | integration/upstream-017-reader-port-20261230 |
-| HEAD atual Moku (reader port + Double seek + chapter boundary fixes + CI) | 4a9e831be97571f8553667944e3bb91a25e46963 |
+| HEAD atual Moku (reader port + navigation + novel cache consistency + CI) | 8582b32f233442347651f5d21c4b5ecc1780d778 |
 | Commit de limpeza documental Moku | c65841e1cd29f36c2f1476fbcd84a472d0be2f34 |
 | SHA do código Moku no Setup 0.17.2 | ec582d6fda1347aca4c7f9a31cb616e6e88227d7 |
 | Branch Tsunagu | integration/upstream-017-reader-port-20261230 |
@@ -16,7 +16,7 @@
 | Setup | Moku-Test_0.17.2_x64-setup.exe |
 | Workflow Setup | 52924743080 — success |
 | SHA-256 | b0e4f4dc3847c39abdb3bab6753992f5d7a9ea5edb76b788fd6ac816a7f995c3 |
-| Aceite funcional | Setup 0.17.2 sem aceite presumido; port, seletor Double e posição nas bordas entre capítulos passaram CI até SHA 4a9e831b, mas ainda não foram instalados/testados manualmente |
+| Aceite funcional | Setup 0.17.2 sem aceite presumido; port, seletor Double, posição nas bordas e retomada de novel passaram CI até SHA 8582b32f, mas ainda não foram instalados/testados manualmente |
 | Próximo PATCH | 0.17.3; 0.17.2 já foi consumido |
 
 Os commits de limpeza acima foram aplicados nas branches de integração. Os SHAs funcionais empacotados no Setup são distintos dos commits documentais. Revalidar os heads antes de agir.
@@ -100,3 +100,13 @@ Trabalhar somente nas branches indicadas; não tocar em main/upstream, dados loc
 - Windows Rust Validation run 52951180999 (#481), mesmo SHA: success; 13 passed; 0 failed.
 - Os quatro testes novos cobrem última página Single/Long Strip, avanço Double, retorno Double com/sem offset e alvo exato da virada animada.
 - Sem Setup 0.17.3, sem teste visual/funcional no PC e sem aceite manual. PATCH 0.17.3 permanece reservado/não consumido. Etapa 1 continua em progresso.
+
+
+## Atualização de execução — consistência do progresso de novels (31/12/2026)
+
+- Moku HEAD de código: 8582b32f233442347651f5d21c4b5ecc1780d778; PR #2 continua open/draft, base work/windows-desktop, sem merge.
+- A seleção do progresso inicial de novel agora usa o registro atual do capítulo no cache como autoritativo. Se o capítulo existe no cache e readingProgress é null, um snapshot antigo de activeChapter não pode ressuscitar progresso obsoleto. Só usa activeChapter como fallback enquanto o capítulo ainda não está no cache.
+- A regra foi centralizada em readingProgressForChapter() e ganhou três testes: null atual vence snapshot stale, seleção por chapter ID exato entre variantes com mesmo número, e fallback apenas quando a linha não está cacheada.
+- Moku Desktop Validation run 52951799153 (#1583), SHA 8582b32f233442347651f5d21c4b5ecc1780d778: success; Svelte/TypeScript 0 erros, 41 warnings em 14 arquivos; traduções passaram; unit tests 632 passed; 0 failed; build frontend de produção passou.
+- Windows Rust Validation run 52951799167 (#482), mesmo SHA: success; 13 passed; 0 failed.
+- Sem Setup 0.17.3, sem teste visual/funcional do PC e sem aceite manual. PATCH 0.17.3 permanece reservado/não consumido. Etapa 1 continua em progresso.

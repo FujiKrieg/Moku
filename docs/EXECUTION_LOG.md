@@ -646,3 +646,24 @@ No momento desta entrada, a mudança de versão/workflow está sendo preparada p
 - Código e CI aprovados; não houve Setup 0.17.3 nem teste manual/visual no Windows. Não declarar aceite.
 - O leitor oficial 0.17 continua sendo Etapa 1 parcial até concluir a paridade de viewers/controles/loading/lifecycle e receber confirmação manual. PR #2 continua open/draft, base work/windows-desktop, sem merge.
 - PATCH 0.17.3 permanece reservado/não consumido. Nenhum dado local, instalação normal, banco real, backup, branch estável, main, upstream ou extensão de terceiros foi alterado.
+
+
+## 31/12/2026 — progresso atual de novel prevalece sobre snapshot antigo
+
+### Diagnóstico
+- O primeiro ajuste de novels escolhia chaptersFor(mediaId).find(chapterId)?.readingProgress ?? activeChapter.readingProgress. Esse fallback nullish era ambíguo: se a linha atual existia e dizia null, um activeChapter antigo podia recuperar um valor obsoleto.
+- A cache source-scoped de chaptersFor(mediaId) é o estado atual quando há uma linha com o mesmo ID. Seu null explícito significa que não há progresso atual.
+
+### Alteração
+- Moku commit 8582b32f233442347651f5d21c4b5ecc1780d778, parent a9c85a7f9f938cce93be59af96f5dc8f98905f0c.
+- chapterProgress.ts: novo helper readingProgressForChapter(chapters, activeChapter). Encontra o ID exato; se a linha existe retorna readingProgress ou null, e só recorre ao activeChapter quando a linha está ausente.
+- NovelReader.svelte: loadInitial usa o helper em vez do nullish fallback direto.
+- chapterProgress.test.ts: três testes cobrem cache null autoritativo, variantes com o mesmo número/IDs diferentes e fallback sem linha cacheada.
+
+### CI no SHA exato 8582b32f233442347651f5d21c4b5ecc1780d778
+- Moku Desktop Validation run 52951799153 (#1583): success. Svelte/TypeScript: 0 erros e 41 warnings em 14 arquivos; traduções passaram; unit tests 632 passed; 0 failed; build de produção passou.
+- Windows Rust Validation run 52951799167 (#482): success; 13 passed; 0 failed.
+
+### Resultado e limites
+- A consistência de retomada/cache do novel está coberta por código e testes; ainda não houve Setup 0.17.3 nem teste manual/visual no Windows.
+- Etapa 1 continua em andamento; PR #2 open/draft, base work/windows-desktop, sem merge. Sem alterações funcionais no Tsunagu ou dados locais.

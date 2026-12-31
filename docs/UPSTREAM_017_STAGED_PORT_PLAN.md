@@ -93,3 +93,12 @@ Global Search, edição de capas, Migration, In Library/folder picker e Popular 
 - Long Strip monta com o readerState.pageNumber efetivamente resolvido pelo loader para manter a posição de início.
 - CI exato: Desktop run 52951181030 (#1582) success — 629/629 unit tests, Svelte/TS 0 erros (41 warnings), traduções e build; Windows Rust run 52951180999 (#481) success — 13/13.
 - Sem Setup 0.17.3 nem teste manual. Continuar paridade e validação de runtime antes de avançar à Etapa 2.
+
+
+## Registro de execução — cache atual de progresso novel (31/12/2026)
+
+- Moku integration HEAD: 8582b32f233442347651f5d21c4b5ecc1780d778.
+- NovelReader.loadInitial() agora chama readingProgressForChapter() em vez de usar nullish fallback simples. Se a linha do capítulo existe na cache atual, seu progresso (inclusive null) prevalece; o objeto activeChapter serve apenas de fallback quando a linha não foi carregada.
+- Três testes asseguram null autoritativo, correspondência por chapter ID entre variantes de mesmo número e fallback sem cache.
+- CI exato: Desktop run 52951799153 (#1583) success — 632/632 unit tests, Svelte/TS 0 erros (41 warnings), traduções e build; Windows Rust run 52951799167 (#482) success — 13/13.
+- Sem Setup 0.17.3 nem teste manual. Continuar paridade e validação de runtime antes da Etapa 2.

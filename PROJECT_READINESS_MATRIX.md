@@ -6,7 +6,7 @@
 |---|---|---|
 | Organização documental | Concluída nesta etapa | Validar commits e manter a fonte única no Moku. |
 | Moku Test 0.17.2 | Build e checksum verificados; aceite funcional não presumido | Registrar resultado do teste manual quando ocorrer. |
-| Leitor upstream 0.17 | **Port parcial em andamento**; PageTurn/NovelPages, progresso source-scoped, badges, seletor Double e posição das bordas entre capítulos foram alinhados. CI verde no SHA `4a9e831be97571f8553667944e3bb91a25e46963` (Desktop `52951181030`, Rust `52951180999`); 629 testes frontend e 13 Rust. | Concluir paridade funcional de viewers, controles, loading e lifecycle; depois Setup 0.17.3 e teste manual. Seletor e viradas de capítulo têm cobertura automatizada, mas ainda falta confirmação visual. |
+| Leitor upstream 0.17 | **Port parcial em andamento**; PageTurn/NovelPages, progresso source-scoped, badges, seletor Double, bordas de capítulo e retomada de novel/cache alinhados. CI verde no SHA `8582b32f233442347651f5d21c4b5ecc1780d778` (Desktop `52951799153`, Rust `52951799167`); 632 testes frontend e 13 Rust. | Concluir paridade funcional de viewers, controles, loading e lifecycle; depois Setup 0.17.3 e teste manual. Seletor, bordas e cache têm cobertura automatizada, mas ainda falta confirmação visual. |
 | Biblioteca | Planejada após o leitor | Trazer carregamento/renderização preservando Migration, pastas, In Library e edição de capas. |
 | Página da obra | Planejada | Progresso por obra/capítulo e agrupamento de versões alternativas; preservar idioma e contagem. |
 | Extensions / Sources | Planejada | Carga rápida com obras salvas, configuração individual e filtros de idioma. |
@@ -71,3 +71,12 @@ O artefato foi gerado e verificado; isso não comprova aceite funcional em runti
 - Testes novos de política aprovados: última página, primeira página da borda Double, último spread com/sem grupo isolado e alvo exato.
 - CI SHA 4a9e831be97571f8553667944e3bb91a25e46963: Desktop run 52951181030 success — 629/629 testes, 0 erros Svelte/TypeScript (41 warnings), traduções e build; Rust run 52951180999 success — 13/13.
 - Sem Setup 0.17.3 e sem teste manual. A Etapa 1 permanece aberta.
+
+
+## Atualização de execução — consistência do progresso novel (31/12/2026)
+
+- Moku integration HEAD: 8582b32f233442347651f5d21c4b5ecc1780d778; PR #2 open/draft e sem merge.
+- A escolha de progresso inicial em NovelReader diferencia um registro cacheado com null de ausência de registro. Cached null é autoritativo e não permite fallback para um snapshot antigo de activeChapter.
+- Helper readingProgressForChapter() cobre seleção por capítulo exato, null autoritativo e fallback quando a linha ainda não foi carregada.
+- CI SHA 8582b32f233442347651f5d21c4b5ecc1780d778: Desktop run 52951799153 success — 632/632 testes, 0 erros Svelte/TypeScript (41 warnings), traduções e build; Rust run 52951799167 success — 13/13.
+- Sem Setup 0.17.3 e sem teste manual. Etapa 1 permanece em andamento.
