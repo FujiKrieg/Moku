@@ -48,8 +48,12 @@
       }, 100)
     }).then(u => { unlistenResize = u })
 
-    win.listen('tauri://close-requested', handleCloseRequested)
-      .then(u => { unlistenClose = u })
+    win.onCloseRequested((event) => {
+      // Native close must be intercepted before the webview can be destroyed.
+      // The shared close flow then decides whether to hide or flush and exit.
+      event.preventDefault()
+      void handleCloseRequested()
+    }).then(u => { unlistenClose = u })
     listen('tray-quit', doQuit).then(u => { unlistenTrayQuit = u })
 
     return () => {
