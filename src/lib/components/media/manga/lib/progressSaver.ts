@@ -1,4 +1,12 @@
-import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
+export interface ProgressPayload {
+  libraryEntryId: string;
+  chapterId: string;
+  progress: number;
+  completed: boolean;
+  page: number;
+}
+
+export type SaveReadingProgress = (payload: ProgressPayload) => Promise<unknown>;
 
 export interface ReadPosition {
   mediaId: string;
@@ -9,9 +17,6 @@ export interface ReadPosition {
   completed: boolean;
 }
 
-type ProgressPayload = Parameters<typeof tsunagu.updateReadingProgress>[0];
-export type SaveReadingProgress = (payload: ProgressPayload) => Promise<unknown>;
-
 const SAVE_AFTER_MS = 2_000;
 
 // Debounces a settled reading position, but never lets a new chapter replace
@@ -21,7 +26,7 @@ export class ProgressSaver {
   #timer: ReturnType<typeof setTimeout> | null = null;
   #save: SaveReadingProgress;
 
-  constructor(save: SaveReadingProgress = (payload) => tsunagu.updateReadingProgress(payload)) {
+  constructor(save: SaveReadingProgress) {
     this.#save = save;
   }
 
