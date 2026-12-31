@@ -6,7 +6,7 @@
 |---|---|---|
 | Organização documental | Concluída nesta etapa | Validar commits e manter a fonte única no Moku. |
 | Moku Test 0.17.2 | Build e checksum verificados; aceite funcional não presumido | Registrar resultado do teste manual quando ocorrer. |
-| Leitor upstream 0.17 | **Port parcial em andamento**; PageTurn/NovelPages, progresso source-scoped, badges e correção do seletor Double estão integrados. CI verde no SHA `584356444f21452001d97ab0c631b835db163f8d` (Desktop `52949944103`, Rust `52949944183`); 625 testes frontend e 13 Rust. | Concluir paridade funcional de viewers, controles, carregamento e lifecycle; gerar Setup 0.17.3 só após etapa completa, depois teste manual. Seletor 18/40 está coberto por testes, mas falta confirmação visual. |
+| Leitor upstream 0.17 | **Port parcial em andamento**; PageTurn/NovelPages, progresso source-scoped, badges, seletor Double e posição das bordas entre capítulos foram alinhados. CI verde no SHA `4a9e831be97571f8553667944e3bb91a25e46963` (Desktop `52951181030`, Rust `52951180999`); 629 testes frontend e 13 Rust. | Concluir paridade funcional de viewers, controles, loading e lifecycle; depois Setup 0.17.3 e teste manual. Seletor e viradas de capítulo têm cobertura automatizada, mas ainda falta confirmação visual. |
 | Biblioteca | Planejada após o leitor | Trazer carregamento/renderização preservando Migration, pastas, In Library e edição de capas. |
 | Página da obra | Planejada | Progresso por obra/capítulo e agrupamento de versões alternativas; preservar idioma e contagem. |
 | Extensions / Sources | Planejada | Carga rápida com obras salvas, configuração individual e filtros de idioma. |
@@ -61,3 +61,13 @@ O artefato foi gerado e verificado; isso não comprova aceite funcional em runti
 - Testes específicos 18/40 e URL física selecionada passaram.
 - CI no SHA exato `584356444f21452001d97ab0c631b835db163f8d`: Desktop run `52949944103` success — 625/625 testes, Svelte/TypeScript 0 erros (41 warnings), traduções e build passaram; Windows Rust run `52949944183` success — 13/13.
 - Sem Setup 0.17.3 e sem teste manual; etapa 1 permanece parcial.
+
+
+## Atualização de execução — bordas entre capítulos (31/12/2026)
+
+- Moku integration HEAD: 4a9e831be97571f8553667944e3bb91a25e46963; PR #2 open/draft e sem merge.
+- navigation.goBack voltou a distinguir a última página/último spread do capítulo anterior, em Single/Double/Long Strip. goForward Double preserva a regra de offset de borda e PageView.onCrossBoundary pode passar o alvo exato do spread adjacente.
+- A política de início de capítulo foi estendida sem alterar seleção manual: as viradas usam intenção explícita; chapter picker e setas de escolha direta continuam iniciando pela página 1; reabertura do mesmo capítulo mantém a retomada.
+- Testes novos de política aprovados: última página, primeira página da borda Double, último spread com/sem grupo isolado e alvo exato.
+- CI SHA 4a9e831be97571f8553667944e3bb91a25e46963: Desktop run 52951181030 success — 629/629 testes, 0 erros Svelte/TypeScript (41 warnings), traduções e build; Rust run 52951180999 success — 13/13.
+- Sem Setup 0.17.3 e sem teste manual. A Etapa 1 permanece aberta.

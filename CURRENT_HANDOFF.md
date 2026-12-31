@@ -7,7 +7,7 @@
 | Item | Estado |
 |---|---|
 | Branch Moku | integration/upstream-017-reader-port-20261230 |
-| HEAD atual Moku (reader port + Double seek correction + CI) | 584356444f21452001d97ab0c631b835db163f8d |
+| HEAD atual Moku (reader port + Double seek + chapter boundary fixes + CI) | 4a9e831be97571f8553667944e3bb91a25e46963 |
 | Commit de limpeza documental Moku | c65841e1cd29f36c2f1476fbcd84a472d0be2f34 |
 | SHA do código Moku no Setup 0.17.2 | ec582d6fda1347aca4c7f9a31cb616e6e88227d7 |
 | Branch Tsunagu | integration/upstream-017-reader-port-20261230 |
@@ -16,7 +16,7 @@
 | Setup | Moku-Test_0.17.2_x64-setup.exe |
 | Workflow Setup | 52924743080 — success |
 | SHA-256 | b0e4f4dc3847c39abdb3bab6753992f5d7a9ea5edb76b788fd6ac816a7f995c3 |
-| Aceite funcional | Setup 0.17.2 sem aceite presumido; port e correção do seletor passaram CI até SHA 58435644, mas ainda não foram instalados/testados manualmente |
+| Aceite funcional | Setup 0.17.2 sem aceite presumido; port, seletor Double e posição nas bordas entre capítulos passaram CI até SHA 4a9e831b, mas ainda não foram instalados/testados manualmente |
 | Próximo PATCH | 0.17.3; 0.17.2 já foi consumido |
 
 Os commits de limpeza acima foram aplicados nas branches de integração. Os SHAs funcionais empacotados no Setup são distintos dos commits documentais. Revalidar os heads antes de agir.
@@ -24,7 +24,7 @@ Os commits de limpeza acima foram aplicados nas branches de integração. Os SHA
 ## Decisão principal
 A primeira substituição funcional continua sendo o **leitor completo do Moku oficial 0.17**. O port está em andamento: `PageTurn` oficial controla animações Single/Double; `NovelPages` oficial controla paginação e geometria de novels; a retenção limitada de capítulos do novel foi portada; o progresso e rótulos de fonte/idioma foram alinhados à identidade exata do capítulo. O Long Strip mantém guards source/chapter-aware do fork. Isso ainda é um port parcial, não a substituição completa. Não continuar corrigindo o leitor antigo como estratégia principal; concluir a comparação funcional do restante.
 
-**Defeito relatado no leitor oficial 0.17 — correção de código aplicada:** ao digitar uma página física par (por exemplo, 18 ou 40) em Double com spreads deslocados, o seek convertia a seleção para o primeiro número do spread (17 ou 39). Agora preserva o número físico solicitado enquanto o viewer mostra o spread que o contém; não altera a semântica da barra de progresso por spread. CI e testes passaram; a confirmação visual no aplicativo continua pendente. Não atribuir ao oficial os relatos antigos do leitor do fork sem reprodução.
+**Defeito relatado no leitor oficial 0.17 — correção de código aplicada:** ao digitar uma página física par (por exemplo, 18 ou 40) em Double com spreads deslocados, o seek convertia a seleção para o primeiro número do spread (17 ou 39). Agora preserva o número físico solicitado enquanto o viewer mostra o spread que o contém; não altera a semântica da barra de progresso por spread. CI e testes passaram; a confirmação visual no aplicativo continua pendente. Também foi restaurada a posição de início de capítulo nas viradas de borda: retroceder abre o capítulo anterior no fim/último spread, e o avanço respeita a página de borda Double. A confirmação manual continua pendente.
 
 ## Ordem
 1. Leitor oficial 0.17.
@@ -88,3 +88,15 @@ Trabalhar somente nas branches indicadas; não tocar em main/upstream, dados loc
 - Moku Desktop Validation run `52949944103` (#1580), SHA `584356444f21452001d97ab0c631b835db163f8d`: success; Svelte/TypeScript 0 erros e 41 warnings/14 arquivos; traduções passaram; testes unitários `625 passed; 0 failed`; build de produção passou.
 - Windows Rust Validation run `52949944183` (#479), mesmo SHA: success; `13 passed; 0 failed`.
 - Não foi gerado Setup 0.17.3 nem houve teste manual. O seletor está corrigido e validado por código/CI, mas a Etapa 1 permanece parcial até a paridade restante do leitor e o aceite manual. Próximo PATCH segue 0.17.3 (não consumido).
+
+
+## Atualização de execução — posição nas bordas entre capítulos (31/12/2026)
+
+- Moku HEAD de código: 4a9e831be97571f8553667944e3bb91a25e46963; PR #2 continua open/draft, base work/windows-desktop, sem merge.
+- A rotina de navegação agora preserva intenção explícita ao cruzar capítulos: last, boundaryForward, boundaryBack e exact. O capítulo escolhido manualmente continua usando a política chapterFirst (página 1); reabrir o mesmo capítulo pode continuar retomando.
+- Single e Long Strip, ao voltar do início, carregam o capítulo anterior pela última página. Double volta para o último spread válido do capítulo anterior; em spreads deslocados, quando a última página é um grupo isolado, usa o grupo completo imediatamente anterior, conforme a lógica upstream. No avanço Double, quando o capítulo atual termina com grupo isolado, o novo capítulo começa na página 2 se tiver mais de uma página; caso contrário, página 1. A virada animada transfere o alvo físico exato.
+- A montagem do Long Strip usa a página física efetivamente selecionada após o carregamento, para alinhar a posição do viewer com a intenção de navegação.
+- Moku Desktop Validation run 52951181030 (#1582), SHA 4a9e831be97571f8553667944e3bb91a25e46963: success; Svelte/TypeScript 0 erros, 41 warnings em 14 arquivos; traduções passaram; unit tests 629 passed; 0 failed; build frontend de produção passou.
+- Windows Rust Validation run 52951180999 (#481), mesmo SHA: success; 13 passed; 0 failed.
+- Os quatro testes novos cobrem última página Single/Long Strip, avanço Double, retorno Double com/sem offset e alvo exato da virada animada.
+- Sem Setup 0.17.3, sem teste visual/funcional no PC e sem aceite manual. PATCH 0.17.3 permanece reservado/não consumido. Etapa 1 continua em progresso.

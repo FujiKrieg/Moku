@@ -73,3 +73,13 @@ Primeira fatia funcional do novo ciclo:
 - Testes cobrindo página física exata, spread e URL foram aprovados.
 - CI no Moku SHA `584356444f21452001d97ab0c631b835db163f8d`: Desktop run `52949944103` success (625/625 testes, 0 erros Svelte/TS, 41 warnings, traduções e build); Rust run `52949944183` success (13/13).
 - A correção não foi confirmada visualmente no aplicativo; Setup 0.17.3 e aceite manual continuam pendentes.
+
+
+## Navegação entre capítulos — posição correta na borda (31/12/2026)
+
+- Restauradas as intenções explícitas de início em transições de capítulo. Ao voltar do início de Single ou Long Strip, abre a última página do capítulo anterior; em Double, abre o último spread utilizável, inclusive quando a última página isolada precisa agrupar com a anterior.
+- Ao avançar em Double, se o capítulo atual termina com grupo singleton, o próximo capítulo começa na página 2 quando tem múltiplas páginas, ou página 1 quando só tem uma. Viradas animadas usam o target físico calculado pelo viewer.
+- A mudança de capítulo manual por ChapterPicker/setas continua começando na página 1. Reabrir o mesmo capítulo continua respeitando a retomada. Assim, voltar fisicamente e selecionar manualmente um capítulo seguem intenções distintas.
+- O Long Strip usa a página física resultante do carregamento para posicionar o strip.
+- CI Moku SHA 4a9e831be97571f8553667944e3bb91a25e46963: Desktop run 52951181030 success (629/629 testes, 0 erros Svelte/TS, 41 warnings, traduções e build); Windows Rust run 52951180999 success (13/13).
+- Sem Setup e sem teste manual; comportamento ainda precisa de confirmação visual na build Windows.

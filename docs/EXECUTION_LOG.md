@@ -620,3 +620,29 @@ No momento desta entrada, a mudança de versão/workflow está sendo preparada p
 - A barra inferior continua representando spreads, enquanto o campo numérico e seek por número mantêm a página física exata. O mapeamento Long Strip/source-aware não foi alterado.
 - HEAD de código registrado: `584356444f21452001d97ab0c631b835db163f8d`; PR #2 continua open/draft, base `work/windows-desktop`, sem merge. Nenhum Setup 0.17.3 foi produzido; PATCH 0.17.3 permanece reservado e não consumido.
 - A Etapa 1 continua aberta: resta completar a comparação funcional do reader/viewers/controls/loading/lifecycle e realizar teste manual antes de avançar à Biblioteca.
+
+
+## 31/12/2026 — restauração das posições de início na navegação entre capítulos
+
+### Diagnóstico
+- Comparação com upstream 0.17 confirmou que navigation.goBack usa intenção last para Single/Long Strip e boundaryBack para Double. A transição Double também precisa tratar o último spread singleton do capítulo anterior, pois o spread correto pode incluir a página anterior.
+- O upstream goForward Double usa boundaryForward quando o último grupo do capítulo atual é uma página singleton: o novo capítulo começa em page 2 se tiver mais de uma página, evitando uma página vazia na borda. Viradas animadas usam onCrossBoundary(dir,targetPage) para transmitir o alvo exato já calculado pelo viewer.
+- O fork tinha reduzido StartPos a first/chapterFirst, ignorava targetPage em crossBoundary e abria capítulo anterior no início. A seleção manual e a navegação física estavam usando o mesmo default.
+
+### Alteração
+- Moku commit 4a9e831be97571f8553667944e3bb91a25e46963, parent 73c751cdfe08e460a2b0187074e3074e702f84f4.
+- chapterStartPolicy.ts: adicionou ChapterNavigationStart e resolver puro para last, boundaryForward, boundaryBack e exact, mantendo first/chapterFirst.
+- chapterLoader.ts: calcula grupos Double com o mesmo buildPageGroups do viewer e resolve a posição física inicial depois de receber a lista completa de páginas; o preloader usa o target resolvido.
+- navigation.ts: Single/Long Strip backward chama last; Double backward sinaliza boundaryBack; Double forward sinaliza boundaryForward quando a última página/grupo é singleton; o fallback das animações mantém a mesma intenção.
+- MangaReader.svelte: transmite os callbacks de início; crossBoundary preserva targetPage em exact; callback físico apaga apenas o marcador automático chapterFirst do novo capítulo. ChapterPicker e navegação manual permanecem first. As chamadas de loadChapter passam estilo e offset; o Long Strip monta na página física resolvida em readerState.pageNumber.
+- A alteração não mexeu na API GraphQL, no backend Tsunagu nem no contrato de identidade de capítulo/source.
+
+### Testes e CI no SHA exato 4a9e831be97571f8553667944e3bb91a25e46963
+- Moku Desktop Validation run 52951181030 (#1582): success. Svelte/TypeScript: 0 erros, 41 warnings em 14 arquivos; traduções passaram; unit tests 629 passed; 0 failed; build de produção passou.
+- Windows Rust Validation run 52951180999 (#481): success; 13 passed; 0 failed.
+- Quatro testes novos confirmam last page para Single/Long Strip, boundaryForward Double, boundaryBack Double com offset e exact target clamp.
+
+### Resultado e limites
+- Código e CI aprovados; não houve Setup 0.17.3 nem teste manual/visual no Windows. Não declarar aceite.
+- O leitor oficial 0.17 continua sendo Etapa 1 parcial até concluir a paridade de viewers/controles/loading/lifecycle e receber confirmação manual. PR #2 continua open/draft, base work/windows-desktop, sem merge.
+- PATCH 0.17.3 permanece reservado/não consumido. Nenhum dado local, instalação normal, banco real, backup, branch estável, main, upstream ou extensão de terceiros foi alterado.

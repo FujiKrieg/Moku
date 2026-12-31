@@ -82,3 +82,14 @@ Global Search, edição de capas, Migration, In Library/folder picker e Popular 
 - Testes novos/atualizados cobrem 18 e 40 em offset spreads, preservação da URL física e rejeição de grupo indisponível.
 - CI exato: Desktop run `52949944103` (#1580) success — 625/625 unit tests, 0 erros Svelte/TS (41 warnings), traduções e build de produção; Windows Rust run `52949944183` (#479) success — 13/13.
 - Sem Setup/manual acceptance. A correção de código está automatizada, mas o usuário ainda precisa confirmar o comportamento visual na build Windows. O resto da paridade do leitor permanece em andamento.
+
+
+## Registro de execução — posições de borda entre capítulos (31/12/2026)
+
+- Moku integration HEAD: 4a9e831be97571f8553667944e3bb91a25e46963.
+- A política explícita ChapterNavigationStart estende first/chapterFirst com last, boundaryForward, boundaryBack e exact. O helper resolve alvo físico após o loader obter a contagem completa e os grupos do capítulo.
+- Single e Long Strip ao voltar abrem no fim. Double para trás usa o grupo final completo se a página final for singleton; caso contrário, última página/grupo. Double para frente respeita page 2 quando o último grupo do capítulo anterior estava isolado e o próximo capítulo tem mais páginas. A virada animada fornece alvo exato para o capítulo adjacente.
+- As chamadas de seleção manual permanecem em chapterFirst; reabrir o mesmo capítulo continua no fluxo normal de resume. O callback de borda limpa somente o marcador automático de primeira página associado a openReader.
+- Long Strip monta com o readerState.pageNumber efetivamente resolvido pelo loader para manter a posição de início.
+- CI exato: Desktop run 52951181030 (#1582) success — 629/629 unit tests, Svelte/TS 0 erros (41 warnings), traduções e build; Windows Rust run 52951180999 (#481) success — 13/13.
+- Sem Setup 0.17.3 nem teste manual. Continuar paridade e validação de runtime antes de avançar à Etapa 2.
