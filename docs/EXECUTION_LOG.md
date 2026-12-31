@@ -690,3 +690,35 @@ No momento desta entrada, a mudança de versão/workflow está sendo preparada p
 - Não houve Setup 0.17.3 nem teste visual/manual no Windows. Não declarar aceite do leitor ou da Etapa 1.
 - Moku branch segue integration/upstream-017-reader-port-20261230; PR #2 permanece open/draft, base work/windows-desktop, sem merge. PATCH 0.17.3 continua reservado/não consumido.
 - Nenhum backend Tsunagu, main, upstream, stable, dado local, banco, backup, instalação normal ou extensão de terceiros foi alterado.
+
+## 31/12/2026 — conclusão do candidato leitor 0.17.3 e verificação do Setup
+
+### Revisão final do port
+- Branch Moku: integration/upstream-017-reader-port-20261230; SHA do candidato/Setup 2b4887617fafa06d715d9c2603bb64db6d939f99.
+- Último SHA funcional do leitor, antes dos metadados de versão: 4b98c55772c1a8b4938e3af406e36258009de1c3.
+- Portadas as dependências oficiais PageTurn e NovelPages; leitores manga/novel e viewers receberam mapeamentos explícitos para APIs oficiais.
+- O Long Strip mantém key source/chapter-aware, cache LRU do fork, pré-decode e correção de anchor, guards de seek/transição e rebase síncrono no trim. Esses extras foram preservados por protegerem a sequência física e os contratos do fork; não foram declarados como correção manual da regressão antiga.
+- Tree audit recursiva do reader: 36 arquivos upstream em src/lib/components/media/manga, src/lib/components/media/novel e estado compartilhado; nenhum path upstream ausente na branch de integração. Diferenças compartilhadas foram comparadas e classificadas; páginas extremas não são removidas no loader do fork para não mudar índices físicos.
+- Seek Double corrigido para manter páginas físicas pares selecionadas (exemplos 18/40) mesmo em spreads deslocados.
+- Navegação de borda, retomada por chapter ID exato, progresso cache-aware e Fit Width/Height/Screen foram integrados; Fit Original do fork foi preservado.
+- Fechamento nativo: TitleBar trocou win.listen('tauri://close-requested', ...) por win.onCloseRequested(event => { event.preventDefault(); void handleCloseRequested() }), garantindo que a janela espere o fluxo de confirmação/flush.
+
+### CI exata do candidato
+- Desktop Validation run 52954520607, SHA 2b4887617fafa06d715d9c2603bb64db6d939f99: success; Svelte/TypeScript 0 erros e 41 warnings em 14 arquivos; traduções passaram; unit tests 640/640; production frontend build passou.
+- Windows Rust Validation run 52954520609, mesmo SHA: success; 13 passed; 0 failed.
+- Tsunagu branch work/windows-desktop SHA 296015172b9d55404c51c20244ed03c43e743aa2; CI run 52856369118 success.
+
+### Versão e empacotamento
+- Moku commit de versão 2b4887617fafa06d715d9c2603bb64db6d939f99 (parent 4b98c55772c1a8b4938e3af406e36258009de1c3); alterou somente metadados de versão 0.17.2 → 0.17.3 nos sete arquivos de versão/workflow. Nenhuma lógica funcional foi alterada no commit de versão.
+- Windows Test Installer run 52954513964: completed/success.
+- Artifact id 18326740761, nome Moku-Test-Windows-x64-2b4887617fafa06d715d9c2603bb64db6d939f99, size 124820508 bytes, retenção até 2027-01-14T11:29:39Z.
+- Setup Moku-Test_0.17.3_x64-setup.exe, size 125083787 bytes.
+- Manifest/sidecar SHA-256 55e32271932c4ed8ac01837ac4d2e0ead2a7de8f683a6732fcf308565d6ae70e; extração independente e sha256sum deram o mesmo resultado.
+- ZIP artifact SHA-256 independente facc95f57018f097b8bf409f3219a12d7ce520dde9601b4fe64545084007ee29.
+- unzip -l e unzip -Z1 confirmaram exatamente três arquivos: Setup .exe, sidecar .sha256 e BUILD-MANIFEST.txt.
+- Versão 0.17.3 consumida porque o Setup foi produzido. Próximo PATCH: 0.17.4.
+
+### Limites e próximo gate
+- Setup entregue para teste manual; leitor não declarado funcionalmente aceito. Testar: seek 18/40 Single/Double offset; navegação next/previous/bordas/ChapterPicker page 1; Long Strip com mais de quatro capítulos, auto-append, trim, scroll reverso/frente durante carregamento, sequência sem replay; retomada do mesmo capítulo; novels em scroll/paginado; barra inferior com janela redimensionada/restaurada e readerContainerized; fechamento Alt+F4/fluxo normal com persistência de progresso/history.
+- Não limpar AppData, banco, backups ou extensões para testar. Nenhum teste manual foi realizado nesta execução.
+- PR #2 permanece open/draft com base work/windows-desktop; sem merge. Sem tag/release. Nenhuma alteração funcional em Tsunagu, main, upstream, instalações normais ou dados locais.

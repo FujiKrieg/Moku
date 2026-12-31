@@ -102,3 +102,34 @@ Primeira fatia funcional do novo ciclo:
 - Fit Original preserva a lógica por página do fork: tamanho nativo em CSS pixels quando cabe e redução apenas para caber nos limites. Não aplicar o cálculo uniforme upstream de altura natural.
 - Helper resolveDoubleSpreadFit com cinco testes unitários. CI no SHA cdab6171e0a28a2eff4da8783a1a0c3906ea45b2: Desktop run 52952538579 success (637/637 testes, 0 erros Svelte/TS, 41 warnings, traduções e build); Windows Rust run 52952538660 success (13/13).
 - Sem Setup ou teste visual/manual; comportamento precisa ser confirmado no Windows.
+
+## Implementação, CI e Setup do leitor 0.17 — 31/12/2026
+
+### Port e compatibilidade preservada
+- PageTurn foi trazido do Moku upstream 0.17 e integrado em PageView, substituindo as implementações RAF inline do fork para peel Single e flip Double.
+- NovelPages oficial foi portado; NovelReader usa a classe para paginação, cálculo de spans/seek/progresso e estilo das colunas. Também foi portada a retenção limitada de segmentos, mantendo o anchor visual.
+- A comparação recursiva da árvore do reader encontrou 36 caminhos de arquivo no upstream e nenhum ausente no fork. Helpers extras do fork foram mantidos quando protegem identidade source/chapter, geração de transição, cache LRU, ordem física de páginas e Long Strip. A poda de páginas extremas do chapterLoader upstream não foi copiada porque mudaria os índices físicos usados pelo seletor.
+- O seletor de página Double preserva a página física solicitada (ex.: 18/40) mesmo quando o viewer desenha o spread que a contém.
+- Navegação de borda, retomada de chapter ID exato, progresso cache-aware e fit independente Width/Height/Screen foram integrados. Fit Original próprio do fork foi preservado.
+- Fechamento nativo corrigido: TitleBar agora usa Window.onCloseRequested() e chama preventDefault() antes do fluxo de confirmação/flush, evitando que Alt+F4 destrua a webview antes de persistir progresso.
+
+### CI do candidato
+- Moku SHA 2b4887617fafa06d715d9c2603bb64db6d939f99.
+- Desktop run 52954520607: success; 640/640 unit tests, zero erros Svelte/TypeScript, 41 warnings em 14 arquivos, traduções e build frontend de produção aprovados.
+- Windows Rust run 52954520609: success; 13/13 testes.
+- Tsunagu SHA 296015172b9d55404c51c20244ed03c43e743aa2; CI run 52856369118 success.
+
+### Setup 0.17.3
+- Gerado pelo run 52954513964; artifact id 18326740761.
+- Moku-Test_0.17.3_x64-setup.exe, 125083787 bytes. SHA-256 independente: 55e32271932c4ed8ac01837ac4d2e0ead2a7de8f683a6732fcf308565d6ae70e.
+- O ZIP tem exatamente três entradas (Setup, sidecar .sha256, BUILD-MANIFEST.txt); seu tamanho é 124820508 bytes e SHA-256 facc95f57018f097b8bf409f3219a12d7ce520dde9601b4fe64545084007ee29.
+- Status: versão 0.17.3 consumida; entregue para reteste manual. CI/build não são aceite funcional.
+
+### Gate manual obrigatório
+- Conferir seek por página física 18 e 40 em Double com offset e em Single.
+- Testar próxima/anterior, borda de Single/Double, ChapterPicker em página 1 e retomada do mesmo capítulo.
+- Long Strip com mais de quatro capítulos: auto-append, trim repetido, scroll reverso/frente durante load/trim, continuidade monotônica sem replay/rollback, novo capítulo na página 1.
+- Novels: modo paginado/rolagem, troca de capítulo, retenção de segmentos, retomada e relayout por fonte/largura.
+- Redimensionar/restaurar janela e conferir rodapé/barra inferior inteira, inclusive readerContainerized.
+- Fechar via Alt+F4 e fluxo normal; confirmar que a confirmação/hide/quit respeita a preferência e que progresso/histórico ficam persistidos.
+- Não limpar AppData, bancos, backups ou dados de extensão para testar. Não avançar à Biblioteca até aceite do leitor.

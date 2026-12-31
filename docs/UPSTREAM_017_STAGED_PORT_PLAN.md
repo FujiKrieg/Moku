@@ -1,6 +1,6 @@
 # Plano staged — substituições do Moku upstream 0.17
 
-**Status:** plano aprovado; Etapa 1 em execução. PageTurn e NovelPages oficiais foram integrados; progresso/cache e fonte/idioma usam o chapter ID exato; o seek Double preserva a página física solicitada. CI exato passou no HEAD `584356444f21452001d97ab0c631b835db163f8d`; substituição completa e aceite manual continuam pendentes.
+Status: Etapa 1 portada, CI aprovada e Setup Moku Test 0.17.3 gerado/verificado. A etapa aguarda aceite manual no Windows; Biblioteca e demais áreas continuam bloqueadas.
 
 ## Princípios
 1. Trazer comportamento/implementação oficial antes de aperfeiçoar; não transformar a primeira etapa em refatoração do leitor antigo.
@@ -113,3 +113,14 @@ Global Search, edição de capas, Migration, In Library/folder picker e Popular 
 - Cinco testes cobrem Width, Height, Screen/Fill, Original e geometria não mensurável.
 - CI exato: Desktop run 52952538579 (#1587) success — 637/637 testes, 0 erros Svelte/TS (41 warnings), traduções e build; Windows Rust run 52952538660 (#486) success — 13/13.
 - Sem Setup 0.17.3 nem teste visual. Etapa 1 segue aberta.
+
+## Estado final do port e Setup 0.17.3 — 31/12/2026
+
+- PageTurn e NovelPages oficiais foram integrados.
+- Navegação de borda, seek Double por página física, recuperação de capítulo/progresso por identidade exata e layout Double Width/Height/Screen foram conferidos por diff/testes.
+- A árvore do reader foi comparada recursivamente: nenhum caminho upstream de reader está ausente. Helpers e guards adicionais do fork permanecem quando protegem cache, source/chapter identity, transições e o Long Strip. O filtro de páginas extremas upstream não foi copiado para evitar renumerar páginas físicas.
+- TitleBar passou a interceptar a solicitação de fechamento nativa com onCloseRequested().preventDefault() antes de rodar o fluxo de persistência.
+- CI Moku SHA 2b4887617fafa06d715d9c2603bb64db6d939f99: Desktop 52954520607, 640/640 testes; Rust 52954520609, 13/13. Tsunagu SHA 296015172b9d55404c51c20244ed03c43e743aa2, CI 52856369118 success.
+- Setup run 52954513964 success. EXE Moku-Test_0.17.3_x64-setup.exe, 125083787 bytes, SHA-256 55e32271932c4ed8ac01837ac4d2e0ead2a7de8f683a6732fcf308565d6ae70e. Artifact id 18326740761; ZIP 124820508 bytes, SHA-256 facc95f57018f097b8bf409f3219a12d7ce520dde9601b4fe64545084007ee29; exatamente três entradas.
+- Não aceitar Etapa 1 apenas por CI/Setup. O teste manual do usuário ainda deve cobrir seek 18/40, bordas, Long Strip com auto-append/trim/reversão, retomada, novels, rodapé em janela redimensionada e persistência ao fechar. A Etapa 2 Biblioteca continua bloqueada até esse aceite.
+- PR #2 continua open/draft e sem merge. Nenhuma tag/release foi publicada.

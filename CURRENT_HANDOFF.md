@@ -1,28 +1,31 @@
 # Moku + Tsunagu — handoff atual
 
 **Atualizado:** 31/12/2026  
-**Foco:** substituição staged pelo Moku upstream 0.17, começando pelo leitor. A documentação compartilhada está centralizada em mYagoSec/Moku.
+**Foco:** leitor upstream 0.17 portado, CI aprovada e Setup Moku Test 0.17.3 gerado para teste manual. A documentação compartilhada está centralizada em mYagoSec/Moku.
 
 ## Estado verificado
 | Item | Estado |
 |---|---|
 | Branch Moku | integration/upstream-017-reader-port-20261230 |
-| HEAD atual Moku (reader port + chapter navigation + Double fit restoration + CI) | cdab6171e0a28a2eff4da8783a1a0c3906ea45b2 |
+| HEAD atual Moku (Setup 0.17.3) | 2b4887617fafa06d715d9c2603bb64db6d939f99 |
+| Último SHA funcional do leitor | 4b98c55772c1a8b4938e3af406e36258009de1c3 |
 | Commit de limpeza documental Moku | c65841e1cd29f36c2f1476fbcd84a472d0be2f34 |
 | SHA do código Moku no Setup 0.17.2 | ec582d6fda1347aca4c7f9a31cb616e6e88227d7 |
 | Branch Tsunagu | integration/upstream-017-reader-port-20261230 |
 | Commit de limpeza documental Tsunagu | 8122dcb3981fb39921c6fdca00e929cc17c45450 |
 | SHA do código Tsunagu no Setup 0.17.2 | 296015172b9d55404c51c20244ed03c43e743aa2 |
-| Setup | Moku-Test_0.17.2_x64-setup.exe |
-| Workflow Setup | 52924743080 — success |
-| SHA-256 | b0e4f4dc3847c39abdb3bab6753992f5d7a9ea5edb76b788fd6ac816a7f995c3 |
-| Aceite funcional | Setup 0.17.2 sem aceite presumido; port, seletor Double, bordas entre capítulos, retomada de novel e fit Double passaram CI até SHA cdab6171, mas ainda não foram instalados/testados manualmente |
-| Próximo PATCH | 0.17.3; 0.17.2 já foi consumido |
+| Setup atual | Moku-Test_0.17.3_x64-setup.exe |
+| Workflow Setup | 52954513964 — success |
+| Moku code SHA | 2b4887617fafa06d715d9c2603bb64db6d939f99 |
+| Tsunagu code SHA | 296015172b9d55404c51c20244ed03c43e743aa2 |
+| SHA-256 do Setup | 55e32271932c4ed8ac01837ac4d2e0ead2a7de8f683a6732fcf308565d6ae70e |
+| Aceite funcional | Setup 0.17.3 gerado, manifesto e hash verificados; aguardando teste manual do usuário no Windows |
+| Próximo PATCH | 0.17.4; versões 0.17.1, 0.17.2 e 0.17.3 consumidas |
 
 Os commits de limpeza acima foram aplicados nas branches de integração. Os SHAs funcionais empacotados no Setup são distintos dos commits documentais. Revalidar os heads antes de agir.
 
 ## Decisão principal
-A primeira substituição funcional continua sendo o **leitor completo do Moku oficial 0.17**. O port está em andamento: `PageTurn` oficial controla animações Single/Double; `NovelPages` oficial controla paginação e geometria de novels; a retenção limitada de capítulos do novel foi portada; o progresso e rótulos de fonte/idioma foram alinhados à identidade exata do capítulo. O Long Strip mantém guards source/chapter-aware do fork. Isso ainda é um port parcial, não a substituição completa. Não continuar corrigindo o leitor antigo como estratégia principal; concluir a comparação funcional do restante.
+A substituição do leitor pelo Moku oficial 0.17 está portada e passou pela CI/empacotamento. PageTurn oficial controla animações Single/Double; NovelPages oficial controla paginação/geometria de novels; a retenção limitada de capítulos do novel foi portada; navegação, progresso, retomada e rótulos de fonte/idioma preservam a identidade exata do capítulo. A comparação estrutural não encontrou caminhos de reader do upstream ausentes; as adaptações remanescentes são explícitas (por exemplo, manter todas as páginas físicas para não deslocar índices do seletor e manter o cache LRU/guards do fork). O Setup 0.17.3 está pronto para teste manual. A Etapa 1 não está aceita até o usuário testar o runtime Windows; em particular, o Long Strip ainda requer reteste direcionado por causa da regressão relatada anteriormente.
 
 **Defeito relatado no leitor oficial 0.17 — correção de código aplicada:** ao digitar uma página física par (por exemplo, 18 ou 40) em Double com spreads deslocados, o seek convertia a seleção para o primeiro número do spread (17 ou 39). Agora preserva o número físico solicitado enquanto o viewer mostra o spread que o contém; não altera a semântica da barra de progresso por spread. CI e testes passaram; a confirmação visual no aplicativo continua pendente. Também foi restaurada a posição de início de capítulo nas viradas de borda: retroceder abre o capítulo anterior no fim/último spread, e o avanço respeita a página de borda Double. A confirmação manual continua pendente.
 
@@ -122,3 +125,18 @@ Trabalhar somente nas branches indicadas; não tocar em main/upstream, dados loc
 - Moku Desktop Validation run 52952538579 (#1587), SHA cdab6171e0a28a2eff4da8783a1a0c3906ea45b2: success; Svelte/TypeScript 0 erros, 41 warnings em 14 arquivos; traduções passaram; unit tests 637 passed; 0 failed; build frontend de produção passou.
 - Windows Rust Validation run 52952538660 (#486), mesmo SHA: success; 13 passed; 0 failed.
 - Sem Setup 0.17.3 e sem teste manual/visual no PC. PATCH 0.17.3 permanece reservado/não consumido. A Etapa 1 ainda não está concluída.
+
+## Setup Moku Test 0.17.3 — gerado e verificado (31/12/2026)
+
+- Workflow: Windows Test Installer run 52954513964, success.
+- Moku source SHA: 2b4887617fafa06d715d9c2603bb64db6d939f99 (branch integration/upstream-017-reader-port-20261230).
+- Moku Desktop Validation run 52954520607: success; Svelte/TypeScript 0 erros e 41 warnings em 14 arquivos; traduções passaram; unit tests 640 passed; 0 failed; build frontend de produção passou.
+- Windows Rust Validation run 52954520609: success; 13 passed; 0 failed.
+- Tsunagu source SHA: 296015172b9d55404c51c20244ed03c43e743aa2 (branch work/windows-desktop); CI run 52856369118, success.
+- Setup: Moku-Test_0.17.3_x64-setup.exe; tamanho 125083787 bytes.
+- SHA-256 do Setup, recalculado independentemente depois de extrair do artifact ZIP: 55e32271932c4ed8ac01837ac4d2e0ead2a7de8f683a6732fcf308565d6ae70e.
+- Artifact ZIP: Moku-Test-Windows-x64-2b4887617fafa06d715d9c2603bb64db6d939f99, artifact id 18326740761, 124820508 bytes, SHA-256 facc95f57018f097b8bf409f3219a12d7ce520dde9601b4fe64545084007ee29; retenção até 14/01/2027 11:29:39 UTC.
+- Conteúdo do ZIP conferido: exatamente Moku-Test_0.17.3_x64-setup.exe, seu sidecar .sha256 e BUILD-MANIFEST.txt. O hash independente do EXE coincide com o sidecar e o manifesto.
+- A versão 0.17.3 está consumida, pois o Setup foi produzido. Próximo PATCH: 0.17.4.
+- Estado: entregue para teste manual; aceite funcional ainda pendente. CI/build não comprovam que Long Strip, seleção de página, retomada, barra inferior e fechamento foram aceitos no runtime Windows.
+- Nenhuma release/tag publicada. PR #2 permanece open/draft, base work/windows-desktop, sem merge. Nenhum código funcional do Tsunagu foi alterado nesta etapa.

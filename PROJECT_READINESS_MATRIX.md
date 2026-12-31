@@ -6,7 +6,7 @@
 |---|---|---|
 | Organização documental | Concluída nesta etapa | Validar commits e manter a fonte única no Moku. |
 | Moku Test 0.17.2 | Build e checksum verificados; aceite funcional não presumido | Registrar resultado do teste manual quando ocorrer. |
-| Leitor upstream 0.17 | **Port parcial em andamento**; PageTurn/NovelPages, progresso source-scoped, seletor Double, navegação de borda, retomada novel e fit independente Width/Height estão integrados. CI verde no SHA `cdab6171e0a28a2eff4da8783a1a0c3906ea45b2` (Desktop `52952538579`, Rust `52952538660`); 637 testes frontend e 13 Rust. | Concluir paridade funcional de viewers, controles, loading e lifecycle; depois Setup 0.17.3 e teste manual. Ainda falta confirmação visual de seletor, navegação e fit. |
+| Leitor upstream 0.17 | Port e build 0.17.3 concluídos; aceite manual pendente. CI no SHA 2b4887617fafa06d715d9c2603bb64db6d939f99: Desktop 52954520607 (640/640 testes, 0 erros Svelte/TS, 41 warnings), Rust 52954520609 (13/13). Setup Moku-Test_0.17.3_x64-setup.exe gerado no run 52954513964 e SHA verificado. | Usuário testar no Windows: seleção 18/40 em Double offset, navegação de borda, Long Strip com auto-append/trim/reversão, retomada, novels, barra inferior e fechamento/flush. Manter Etapa 2 bloqueada até aceite. |
 | Biblioteca | Planejada após o leitor | Trazer carregamento/renderização preservando Migration, pastas, In Library e edição de capas. |
 | Página da obra | Planejada | Progresso por obra/capítulo e agrupamento de versões alternativas; preservar idioma e contagem. |
 | Extensions / Sources | Planejada | Carga rápida com obras salvas, configuração individual e filtros de idioma. |
@@ -90,3 +90,12 @@ O artefato foi gerado e verificado; isso não comprova aceite funcional em runti
 - Testes novos: Width, Height, Screen/Fill, Original e falta de geometria/medidas.
 - CI no SHA cdab6171e0a28a2eff4da8783a1a0c3906ea45b2: Desktop run 52952538579 success — 637/637 testes, 0 erros Svelte/TypeScript (41 warnings), traduções e build; Rust run 52952538660 success — 13/13.
 - Sem Setup 0.17.3 e sem teste manual. Etapa 1 continua em andamento.
+
+## Evidências do Setup Moku Test 0.17.3
+
+- Workflow 52954513964: success.
+- Moku SHA 2b4887617fafa06d715d9c2603bb64db6d939f99; Desktop 52954520607 — 640/640 unit tests, Svelte/TypeScript 0 errors (41 warnings in 14 files), traduções e build passaram; Rust 52954520609 — 13/13.
+- Tsunagu SHA 296015172b9d55404c51c20244ed03c43e743aa2; CI 52856369118 — success.
+- EXE: Moku-Test_0.17.3_x64-setup.exe, 125083787 bytes; SHA-256 55e32271932c4ed8ac01837ac4d2e0ead2a7de8f683a6732fcf308565d6ae70e.
+- ZIP artifact id 18326740761, 124820508 bytes; SHA-256 facc95f57018f097b8bf409f3219a12d7ce520dde9601b4fe64545084007ee29. Conteúdo verificado: Setup, sidecar .sha256 e BUILD-MANIFEST.txt.
+- Próximo PATCH: 0.17.4. Setup gerado não equivale a aceite funcional em runtime.
