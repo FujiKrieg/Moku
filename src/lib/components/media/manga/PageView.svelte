@@ -7,7 +7,7 @@
   import { createPinchTracker } from "#lib/components/media/manga/lib/pinchZoom.ts";
   import type { PinchTracker }  from "#lib/components/media/manga/lib/pinchZoom.ts";
   import { clampInspectPan, createPageGestures, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
-  import { READ_LINE_PCT, alignElementToReadLine, findReadLineSlotIndex, holdPosition } from "#lib/components/media/manga/lib/scrollHandler.ts";
+  import { READ_LINE_PCT, alignElementToReadLine, holdPosition } from "#lib/components/media/manga/lib/scrollHandler.ts";
   import { isReaderTransitionCurrent, ReaderTransitionEpoch } from "#lib/components/media/manga/lib/readerTransitionGuard.ts";
   import { pageMenuTrigger }    from "#lib/components/media/manga/lib/pageMenuTrigger.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
@@ -753,12 +753,26 @@
     const count = Math.min(slots.length, flatPages.length);
     if (!count) return;
 
-    // Share the exact active-slot rule with Long Strip layout-anchor capture.
-    const centerFlatIdx = findReadLineSlotIndex(count, readY, index => {
-      const bounds = slots[index].getBoundingClientRect();
-      return { top: bounds.top, bottom: bounds.bottom };
-    }, lastCenterIdx);
-    if (centerFlatIdx === null) return;
+    // Match upstream 0.17: track the page whose slot center is closest to
+    // the read line, without carrying the previous slot across a boundary.
+    // The fork's former hysteresis could retain the prior page after the
+    // read line had crossed into the next slot, so the active chapter/page
+    // could lag behind the visual scroll position.
+    let lo = 0, hi = count - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (slots[mid].getBoundingClientRect().bottom < readY) lo = mid + 1;
+      else hi = mid;
+    }
+    let centerFlatIdx = lo;
+    if (lo > 0) {
+      const current = slots[lo].getBoundingClientRect();
+      const previous = slots[lo - 1].getBoundingClientRect();
+      if (Math.abs((previous.top + previous.bottom) / 2 - readY) <
+          Math.abs((current.top + current.bottom) / 2 - readY)) {
+        centerFlatIdx = lo - 1;
+      }
+    }
 
     if (centerFlatIdx !== lastCenterIdx) {
       lastCenterIdx = centerFlatIdx;
