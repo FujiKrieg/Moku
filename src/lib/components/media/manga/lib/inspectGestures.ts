@@ -73,21 +73,7 @@ export function clampInspectPan(
   if (!img || !container) return [px, py];
   const { minX, maxX, minY, maxY } = inspectPanRange(img, container, scale);
   return [Math.max(minX, Math.min(maxX, px)), Math.max(minY, Math.min(maxY, py))];
-}
-
-
-export function clampInspectPan(
-  img: HTMLElement | null,
-  container: HTMLElement | undefined,
-  scale: number,
-  px: number,
-  py: number,
-): [number, number] {
-  if (!img || !container) return [px, py];
-  const { minX, maxX, minY, maxY } = inspectPanRange(img, container, scale);
-  return [Math.max(minX, Math.min(maxX, px)), Math.max(minY, Math.min(maxY, py))];
-}
-export function createPageGestures(opts: PageGestureOpts) {
+}export function createPageGestures(opts: PageGestureOpts) {
   let dragging       = false;
   let dragMoved      = false;
   let dragStartX     = 0;
