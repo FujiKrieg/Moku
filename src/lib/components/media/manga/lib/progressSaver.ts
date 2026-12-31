@@ -10,7 +10,7 @@ export interface ReadPosition {
 }
 
 type ProgressPayload = Parameters<typeof tsunagu.updateReadingProgress>[0];
-export type SaveReadingProgress = (payload: ProgressPayload) => ReturnType<typeof tsunagu.updateReadingProgress>;
+export type SaveReadingProgress = (payload: ProgressPayload) => Promise<unknown>;
 
 const SAVE_AFTER_MS = 2_000;
 
