@@ -20,7 +20,6 @@
   import { loadChapter, teardownReader, getNextPrefetchUrls, getPagesForChapter, type StartPos } from "#lib/components/media/manga/lib/chapterLoader.ts";
   import { historyState }                                    from "#lib/state/history.svelte.ts";
   import { seriesState } from "#lib/state/series.svelte.ts";
-  import { tsunagu }                                         from "#lib/server-adapters/tsunagu/index.ts";
   import { baseUrl }                                         from "#lib/server-adapters/tsunagu/gql.ts";
   import { setReading }                                      from "#lib/core/discord.ts";
   import { cancelQueuedFetches, preloadBlobUrls } from "#lib/core/cache/imageCache.ts";
