@@ -249,10 +249,10 @@ test("page selection resolves the original source URL at physical pages 1, 7 and
     assert.equal(urls[single - 1], `source-page-${page}`);
 
     const double = resolvePagedSeekTarget(page, "double", urls.length, groups);
-    assert.ok(double);
-    const spread = groups.find(group => group[0] === double);
+    assert.equal(double, page);
+    const spread = groups.find(group => group.includes(double));
     assert.ok(spread?.includes(page), `Double spread must contain physical page ${page}`);
-    assert.equal(urls[page - 1], `source-page-${page}`);
+    assert.equal(urls[double - 1], `source-page-${page}`);
 
     const stripIndex = resolveStripSeekIndex(page, "chapter-exact", chunk);
     assert.notEqual(stripIndex, null);
