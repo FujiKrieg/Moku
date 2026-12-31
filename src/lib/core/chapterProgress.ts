@@ -47,6 +47,20 @@ export function applySavedChapterProgress<T extends {
   );
 }
 
+/**
+ * Reads the current chapter's progress from the authoritative chapter cache.
+ * A cached null means the chapter has no saved progress and must override an
+ * older activeChapter snapshot; fallback is used only while the chapter is not cached.
+ */
+export function readingProgressForChapter(
+  chapters: readonly Pick<LocalChapter, "id" | "readingProgress">[],
+  activeChapter: Pick<LocalChapter, "id" | "readingProgress"> | null | undefined,
+): LocalChapter["readingProgress"] | null {
+  if (!activeChapter) return null;
+  const cached = chapters.find((item) => item.id === activeChapter.id);
+  return cached ? cached.readingProgress ?? null : activeChapter.readingProgress ?? null;
+}
+
 export function trackerSyncNeedsChapterRefresh(
   chapters: readonly Pick<LocalChapter, "sourceChapterNumber" | "read">[],
   links: readonly Pick<TrackLink, "lastChapterRead">[],

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Chapter as LocalChapter } from "#lib/types/chapter.ts";
 import type { Chapter, ReadingProgress, TrackLink } from "#lib/server-adapters/types.ts";
-import { applySavedChapterProgress, readingProgressFromChapters, trackerSyncNeedsChapterRefresh } from "#lib/core/chapterProgress.ts";
+import { applySavedChapterProgress, readingProgressForChapter, readingProgressFromChapters, trackerSyncNeedsChapterRefresh } from "#lib/core/chapterProgress.ts";
 
 function progress(chapterId: string, completed = false): ReadingProgress {
   return {
@@ -158,4 +158,30 @@ test("marks only the exact completed chapter as read", () => {
   assert.equal(updated[0].readingProgress, null);
   assert.equal(updated[1].read, true);
   assert.deepEqual(updated[1].readingProgress, { progress: 1, completed: true });
+});
+
+
+test("a current cached null progress overrides an older active chapter snapshot", () => {
+  const stale = { progress: 0.72, completed: false };
+  const result = readingProgressForChapter(
+    [{ id: "chapter-exact", readingProgress: null }],
+    { id: "chapter-exact", readingProgress: stale },
+  );
+  assert.equal(result, null);
+});
+
+test("cached chapter progress is selected by exact chapter ID, not chapter number", () => {
+  const ptbr = { progress: 0.2, completed: false };
+  const english = { progress: 0.8, completed: false };
+  const result = readingProgressForChapter([
+    { id: "chapter-ptbr", readingProgress: ptbr },
+    { id: "chapter-en", readingProgress: english },
+  ], { id: "chapter-en", readingProgress: ptbr });
+  assert.deepEqual(result, english);
+});
+
+test("an active chapter snapshot is a fallback only when the chapter is not cached", () => {
+  const stale = { progress: 0.72, completed: false };
+  assert.deepEqual(readingProgressForChapter([], { id: "chapter-exact", readingProgress: stale }), stale);
+  assert.equal(readingProgressForChapter([], null), null);
 });

@@ -12,6 +12,7 @@
   import { throttledProgressReporter } from "#lib/components/media/shared/progress.ts";
   import { trackHistory } from "#lib/components/media/shared/historyTracking.svelte.ts";
   import { markChapterRead } from "#lib/components/media/manga/lib/chapterActions.ts";
+  import { readingProgressForChapter } from "#lib/core/chapterProgress.ts";
   import { getChapterText } from "#lib/components/media/novel/lib/novelLoader.ts";
   import { sanitizeNovelHtml } from "#lib/components/media/novel/lib/sanitizeHtml.ts";
   import { NovelPages } from "#lib/components/media/novel/lib/novelPages.svelte.ts";
@@ -120,9 +121,7 @@
     prepending = false;
     anchor = null;
     appendFailed = prependFailed = false;
-    const saved = seriesState.chaptersFor(mediaId).find(item => item.id === c.id)?.readingProgress
-      ?? c.readingProgress
-      ?? null;
+    const saved = readingProgressForChapter(seriesState.chaptersFor(mediaId), c);
     let seg: NovelSegment | null;
     try {
       seg = await fetchSegment(c.id, c.chapterNumber, c.name);
