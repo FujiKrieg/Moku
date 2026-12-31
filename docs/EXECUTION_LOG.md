@@ -722,3 +722,15 @@ No momento desta entrada, a mudança de versão/workflow está sendo preparada p
 - Setup entregue para teste manual; leitor não declarado funcionalmente aceito. Testar: seek 18/40 Single/Double offset; navegação next/previous/bordas/ChapterPicker page 1; Long Strip com mais de quatro capítulos, auto-append, trim, scroll reverso/frente durante carregamento, sequência sem replay; retomada do mesmo capítulo; novels em scroll/paginado; barra inferior com janela redimensionada/restaurada e readerContainerized; fechamento Alt+F4/fluxo normal com persistência de progresso/history.
 - Não limpar AppData, banco, backups ou extensões para testar. Nenhum teste manual foi realizado nesta execução.
 - PR #2 permanece open/draft com base work/windows-desktop; sem merge. Sem tag/release. Nenhuma alteração funcional em Tsunagu, main, upstream, instalações normais ou dados locais.
+
+
+## 31/12/2026 — decisão e planejamento da reconstrução limpa
+
+- O usuário decidiu preparar uma nova linhagem dos forks a partir dos snapshots oficiais Moku v0.17.0 e Tsunagu v0.10.0, preservando os forks antigos como referência. Esta direção substitui a prioridade anterior de continuar o port do leitor na linhagem antiga.
+- SHAs oficiais fixados e conferidos no GitHub: Moku 6f758488e7a35f3d4c73833fbff3936e0e3f180b; Tsunagu d96c6b3d7870b5c2ce3eb73903a866d5794f537c.
+- O usuário informou que o Setup Moku Test 0.17.3 ainda apresenta rollback. CI aprovada e checksum verificado não equivalem a aceite funcional; o leitor da linhagem antiga permanece não aceito.
+- Criados os documentos CLEAN_REBUILD_MASTER_PLAN.md, CLEAN_REBUILD_FEATURE_CATALOG.md e CLEAN_BASE_ACCEPTANCE_MATRIX.md. Eles organizam fases, recursos próprios, correções 0.17, perdas candidatas e futuro.
+- A preferência global de idiomas na aba Extensions e a semântica de filtro ALL (todas as linguagens disponíveis, não limitada à preferência global) foram registradas como requisito explícito.
+- Atualizados índice, handoff, matriz de prontidão, contexto, feedback ativo e prompt de continuidade. O antigo plano de port seletivo foi marcado como histórico/supersedido.
+- Arquivadas as versões imediatamente anteriores do handoff e da readiness matrix antes de substituí-las. Nenhuma alteração de código funcional, nenhum Setup novo e nenhum novo repositório foram criados nesta etapa.
+- Próximo passo: revisar a completude do catálogo e fechar a preparação da Fase 0 antes de decidir nomes e criar novos repositórios.

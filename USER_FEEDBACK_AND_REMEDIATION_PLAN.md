@@ -133,3 +133,29 @@ Primeira fatia funcional do novo ciclo:
 - Redimensionar/restaurar janela e conferir rodapé/barra inferior inteira, inclusive readerContainerized.
 - Fechar via Alt+F4 e fluxo normal; confirmar que a confirmação/hide/quit respeita a preferência e que progresso/histórico ficam persistidos.
 - Não limpar AppData, bancos, backups ou dados de extensão para testar. Não avançar à Biblioteca até aceite do leitor.
+
+
+## Nova decisão de estratégia — reconstrução limpa (31/12/2026)
+
+O usuário decidiu adotar uma nova linhagem dos forks a partir dos snapshots oficiais Moku 0.17.0 e Tsunagu 0.10.0, mantendo os repositórios antigos intactos como referência técnica/histórica. Essa estratégia substitui a prioridade anterior de continuar adaptando o leitor na branch antiga.
+
+SHAs oficiais de origem:
+- Moku v0.17.0: 6f758488e7a35f3d4c73833fbff3936e0e3f180b.
+- Tsunagu v0.10.0: d96c6b3d7870b5c2ce3eb73903a866d5794f537c.
+
+O usuário relata que o Setup antigo 0.17.3 continua apresentando rollback. Apesar da CI (640/640 testes frontend e 13/13 Rust Windows) e do artefato terem sido verificados, o leitor não está funcionalmente aceito. Não copiar automaticamente para a nova linhagem as adaptações introduzidas no leitor antigo.
+
+O novo processo começa por inventário, criação controlada dos repositórios e validação completa da base oficial sem adaptações. Só depois de a base estar aceita no Windows serão corrigidos problemas reproduzidos e reconstruídas as funcionalidades próprias. O catálogo e as fases estão em docs/CLEAN_REBUILD_FEATURE_CATALOG.md e docs/CLEAN_REBUILD_MASTER_PLAN.md.
+
+### Requisito de idioma atualizado pelo usuário
+
+O usuário quer um botão/controle de idioma na barra da aba Extensions, próximo aos botões de health/diagnóstico. A preferência global inicial é PT-BR primeiro e EN em seguida; deve permitir alterar ordem/ativar/desativar idiomas. O Moku tenta aplicar automaticamente essas preferências nas extensões que oferecem configuração nativa de idioma; fontes sem essa capacidade devem ser identificadas sem inventar suporte. A engrenagem de configuração individual por extensão continua existindo.
+
+No filtro Language da Source:
+- PT-BR mostra somente PT-BR.
+- EN mostra somente EN.
+- ALL mostra todas as linguagens disponíveis na Source, inclusive as que não estejam na preferência global.
+- ALL é filtro agregado próprio, não sinônimo de EN nem de metadado técnico literal lang=all.
+- A preferência global orienta prioridade e configuração automática, mas não limita a visão explicitamente escolhida como ALL.
+
+Não exigir que o usuário enumere tudo de memória. Reconstruir o inventário usando versões, commits, código, auditorias e feedbacks históricos. Marcar recurso como perdido somente depois de evidência.

@@ -1,41 +1,48 @@
 # Documentação central — Moku + Tsunagu
 
-**Fonte única de verdade documental:** este repositório, mYagoSec/Moku. A documentação compartilhada dos dois projetos não é duplicada em Tsunagu.
+**Fonte única de verdade documental:** este repositório mYagoSec/Moku. O repositório Tsunagu mantém somente README/NOTICE próprios e arquivos curtos de encaminhamento.
 
-## Leitura obrigatória
-1. [CURRENT_HANDOFF.md](CURRENT_HANDOFF.md) — branches, SHAs, build atual e próxima etapa.
-2. [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) — arquitetura e regras permanentes.
-3. [docs/UPSTREAM_017_STAGED_PORT_PLAN.md](docs/UPSTREAM_017_STAGED_PORT_PLAN.md) — ordem aprovada das substituições.
-4. [USER_FEEDBACK_AND_REMEDIATION_PLAN.md](USER_FEEDBACK_AND_REMEDIATION_PLAN.md) — decisões confirmadas.
-5. [PROJECT_READINESS_MATRIX.md](PROJECT_READINESS_MATRIX.md) — estado por etapa.
-6. [docs/EXECUTION_LOG.md](docs/EXECUTION_LOG.md) — histórico append-only; consulte as entradas pertinentes.
+## Estratégia atual
 
-**Não leia docs/archive por padrão.** Consulte o histórico só quando uma decisão/evidência específica exigir. Confirme branches, commits, código, testes e CI no GitHub antes de agir.
+A direção mais recente é criar uma nova linhagem limpa a partir dos SHAs oficiais Moku 0.17.0 e Tsunagu 0.10.0. O Setup 0.17.3 antigo continua sem aceite devido ao rollback relatado pelo usuário. Os projetos antigos permanecem preservados como referência; novos repositórios ainda não foram criados.
+
+## Leitura obrigatória para continuar
+
+1. [CURRENT_HANDOFF.md](CURRENT_HANDOFF.md) — estratégia atual, estado e próxima ação.
+2. [docs/CLEAN_REBUILD_MASTER_PLAN.md](docs/CLEAN_REBUILD_MASTER_PLAN.md) — fases, gates e limites da reconstrução.
+3. [docs/CLEAN_REBUILD_FEATURE_CATALOG.md](docs/CLEAN_REBUILD_FEATURE_CATALOG.md) — catálogo priorizado de correções, recursos próprios, perdas candidatas e futuro.
+4. [docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md](docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md) — testes para aceitar a base oficial sem adaptações.
+5. [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) — arquitetura e regras permanentes.
+6. [USER_FEEDBACK_AND_REMEDIATION_PLAN.md](USER_FEEDBACK_AND_REMEDIATION_PLAN.md) — decisões/requisitos confirmados.
+7. [PROJECT_READINESS_MATRIX.md](PROJECT_READINESS_MATRIX.md) — prontidão e gates.
+8. [docs/EXECUTION_LOG.md](docs/EXECUTION_LOG.md) — histórico cronológico append-only.
+
+**Não leia docs/archive por padrão.** Consulte histórico quando uma evidência específica exigir. Antes de agir, confirme heads, SHAs, código, testes e CI no GitHub.
 
 ## Documentos ativos
+
 | Documento | Responsabilidade |
 |---|---|
-| CURRENT_HANDOFF.md | Snapshot curto da continuidade. |
-| PROJECT_CONTEXT.md | Contexto técnico permanente, sem histórico cumulativo. |
-| PROJECT_READINESS_MATRIX.md | Estado de implementação, testes e aceite. |
-| USER_FEEDBACK_AND_REMEDIATION_PLAN.md | Requisitos e decisões confirmadas. |
-| docs/UPSTREAM_017_STAGED_PORT_PLAN.md | Plano principal das substituições. |
-| docs/LOST_FEATURES_RECOVERY.md | Inventário investigativo de recursos possivelmente regredidos. |
-| docs/FUTURE_FEATURES_BACKLOG.md | Funcionalidades futuras aprovadas e propostas não priorizadas. |
-| docs/EXECUTION_LOG.md | Registro cronológico de ações, comandos, testes, falhas e SHAs. |
-| docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md | Prompt curto para nova conversa. |
+| CURRENT_HANDOFF.md | Estado atual e próxima ação concreta. |
+| docs/CLEAN_REBUILD_MASTER_PLAN.md | Plano principal e fases da nova linhagem. |
+| docs/CLEAN_REBUILD_FEATURE_CATALOG.md | Inventário completo por prioridade e categoria. |
+| docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md | Aceite da base oficial limpa. |
+| PROJECT_CONTEXT.md | Contexto técnico permanente. |
+| USER_FEEDBACK_AND_REMEDIATION_PLAN.md | Decisões e requisitos confirmados do usuário. |
+| PROJECT_READINESS_MATRIX.md | Estado, dependências e gates. |
+| docs/EXECUTION_LOG.md | Investigação, decisões, comandos, testes, falhas, SHAs e artefatos. |
+| docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md | Prompt curto para uma nova conversa. |
 
-## Referências técnicas — ler quando a etapa exigir
-- docs/adr/0001-repository-scoped-extension-identity.md — decisão arquitetural multi-repositório.
-- docs/BUILD_VERSIONING_POLICY.md — versões e Setup.
-- docs/EXTENSION_PORTABILITY_AND_MULTILINGUAL_SOURCE_PLAN_2026-12-30.md — fontes/identidade/idiomas.
-- docs/UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md — evidência de aprovação do upstream 0.17.
-- docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md — experimento anterior; não prevalece sobre o plano staged.
-- docs/MOKU_TEST_DIAGNOSTICS_2026-12-30.md — diagnóstico da build.
-- docs/READER_NAVIGATION_REGRESSION_2026-12-30.md — histórico do leitor antigo; não atribuir automaticamente ao oficial.
-- docs/TRANSLATING.md, CONTRIBUTING.md e docs/audits/ — guias/auditorias, ler quando necessário.
+## Referências históricas e técnicas
 
-## Histórico e regra de continuidade
-As versões extensas anteriores foram preservadas em docs/archive/2026-12-31/. Arquivos históricos anteriores continuam preservados, mas não são leitura obrigatória. Um export de conversa está arquivado; a cópia idêntica exceto pelo horário de exportação foi removida.
+- docs/UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md — avaliação manual do upstream 0.17.
+- docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md — histórico do port seletivo e do candidato 0.17.3; não é plano ativo.
+- docs/UPSTREAM_017_STAGED_PORT_PLAN.md — estratégia antiga de port seletivo, agora supersedida pela reconstrução limpa.
+- docs/EXTENSION_PORTABILITY_AND_MULTILINGUAL_SOURCE_PLAN_2026-12-30.md — proveniência, extensões e idiomas.
+- docs/adr/0001-repository-scoped-extension-identity.md e docs/archive/2026-12-31/ADR_0001_TSUNAGU_VARIANT_PRE_CLEANUP.md — ADRs antigos que precisam ser reconciliados antes de qualquer migration.
+- docs/audits/ — as três auditorias completas; consultar por área.
+- USER_FEEDBACK_AND_REMEDIATION_ARCHIVE_2026-12-20.md e docs/archive/ — evidências históricas; não são leitura obrigatória.
 
-A documentação compartilhada vive somente em mYagoSec/Moku. Em Tsunagu ficam README.md, NOTICE.md e arquivos curtos de encaminhamento. Não duplicar documentos comuns. Distinguir fatos confirmados, candidatos a auditoria, hipóteses e itens a confirmar.
+## Regra
+
+A documentação compartilhada permanece somente no Moku. Não duplicar os documentos extensos no Tsunagu. Distinguir fatos, relatos, hipóteses, candidatos, decisões e aceite. Não declarar recurso perdido, corrigido ou concluído sem evidência.

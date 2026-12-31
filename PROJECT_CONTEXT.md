@@ -30,3 +30,10 @@ Preservar obras, capítulos, IDs, fontes, variantes, capas, pastas, progresso, h
 Verificar GitHub antes de agir; separar fatos, hipóteses e decisões; executar uma etapa por vez; registrar arquivos, comandos, SHAs, testes, falhas e artefatos. Testes automatizados, build e teste visual/funcional são gates distintos.
 
 Entregáveis de teste: somente Setup Windows x64 (.exe). Não tocar em main/upstream, instalações normais, bancos ou backups originais sem autorização.
+
+
+## Estratégia atual de continuidade — reconstrução limpa (31/12/2026)
+
+A direção vigente é uma nova linhagem baseada nos snapshots oficiais fixos Moku 0.17.0 (6f758488e7a35f3d4c73833fbff3936e0e3f180b) e Tsunagu 0.10.0 (d96c6b3d7870b5c2ce3eb73903a866d5794f537c). Os forks antigos permanecem intactos como referência, não como base para copiar commits em massa.
+
+Primeiro validar a base oficial sem adaptações, principalmente o rollback relatado na linhagem antiga. Só depois corrigir problemas reproduzidos e reconstruir recursos próprios do catálogo. Preferências globais iniciais PT-BR → EN e o filtro ALL devem obedecer ao contrato registrado em USER_FEEDBACK_AND_REMEDIATION_PLAN.md.

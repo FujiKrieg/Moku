@@ -1,3 +1,5 @@
+> **Aviso de precedência — 31/12/2026:** este plano registra a estratégia anterior de port seletivo do upstream para a linhagem antiga. Ela foi supersedida pela decisão de reconstruir os forks a partir dos SHAs oficiais Moku 0.17.0 e Tsunagu 0.10.0. Não usar este arquivo como plano ativo nem continuar o port antigo sem nova autorização. A estratégia atual está em [CLEAN_REBUILD_MASTER_PLAN.md](CLEAN_REBUILD_MASTER_PLAN.md), o catálogo está em [CLEAN_REBUILD_FEATURE_CATALOG.md](CLEAN_REBUILD_FEATURE_CATALOG.md) e os testes da base limpa em [CLEAN_BASE_ACCEPTANCE_MATRIX.md](CLEAN_BASE_ACCEPTANCE_MATRIX.md).
+
 # Plano staged — substituições do Moku upstream 0.17
 
 Status: Etapa 1 portada, CI aprovada e Setup Moku Test 0.17.3 gerado/verificado. A etapa aguarda aceite manual no Windows; Biblioteca e demais áreas continuam bloqueadas.
