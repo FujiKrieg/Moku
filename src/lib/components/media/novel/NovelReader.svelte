@@ -10,7 +10,6 @@
   import { createMediaKeyHandler } from "#lib/components/media/shared/mediaKeybinds.ts";
   import { createBarReveal } from "#lib/components/media/shared/barReveal.svelte.ts";
   import { throttledProgressReporter } from "#lib/components/media/shared/progress.ts";
-  import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import { trackHistory } from "#lib/components/media/shared/historyTracking.svelte.ts";
   import { markChapterRead } from "#lib/components/media/manga/lib/chapterActions.ts";
   import { getChapterText } from "#lib/components/media/novel/lib/novelLoader.ts";
@@ -88,12 +87,12 @@
     prepending = false;
     anchor = null;
     appendFailed = prependFailed = false;
-    let seg: NovelSegment | null, progress: Awaited<ReturnType<typeof tsunagu.readingProgress>>;
+    const saved = seriesState.chaptersFor(mediaId).find(item => item.id === c.id)?.readingProgress
+      ?? c.readingProgress
+      ?? null;
+    let seg: NovelSegment | null;
     try {
-      [seg, progress] = await Promise.all([
-        fetchSegment(c.id, c.chapterNumber, c.name),
-        tsunagu.readingProgress(mediaId).catch(() => []),
-      ]);
+      seg = await fetchSegment(c.id, c.chapterNumber, c.name);
     } catch (e) {
       if (gen !== segGen || chapter?.id !== c.id) return;
       st.error   = e instanceof Error && e.message ? e.message : String(e);
@@ -111,7 +110,6 @@
     const el = scrollEl;
     if (!el) return;
     pages.jumpTo(el, 0);
-    const saved = progress.find(p => p.chapterId === c.id);
     const sec   = el.querySelector<HTMLElement>(`[data-cid="${c.id}"]`);
     if (saved && !saved.completed && saved.progress > 0.01 && saved.progress < 0.98 && sec) {
       if (st.paged) {
