@@ -7,10 +7,10 @@
 | Item | Estado |
 |---|---|
 | Branch Moku | integration/upstream-017-reader-port-20261230 |
-| Moku HEAD documental | c65841e1cd29f36c2f1476fbcd84a472d0be2f34 |
+| Commit de limpeza documental Moku | c65841e1cd29f36c2f1476fbcd84a472d0be2f34 |
 | SHA do código Moku no Setup 0.17.2 | ec582d6fda1347aca4c7f9a31cb616e6e88227d7 |
 | Branch Tsunagu | integration/upstream-017-reader-port-20261230 |
-| Tsunagu HEAD documental | 8122dcb3981fb39921c6fdca00e929cc17c45450 |
+| Commit de limpeza documental Tsunagu | 8122dcb3981fb39921c6fdca00e929cc17c45450 |
 | SHA do código Tsunagu no Setup 0.17.2 | 296015172b9d55404c51c20244ed03c43e743aa2 |
 | Setup | Moku-Test_0.17.2_x64-setup.exe |
 | Workflow Setup | 52924743080 — success |
@@ -18,7 +18,7 @@
 | Aceite funcional | Build/artefato verificados; não presumir aceite manual |
 | Próximo PATCH | 0.17.3; 0.17.2 já foi consumido |
 
-Os HEADs documentais incluem commits posteriores aos SHAs de código empacotados. A comparação registrada confirmou que as diferenças posteriores eram apenas documentais. Revalidar os heads antes de agir.
+Os commits de limpeza acima foram aplicados nas branches de integração. Os SHAs funcionais empacotados no Setup são distintos dos commits documentais. Revalidar os heads antes de agir.
 
 ## Decisão principal
 A primeira substituição funcional será o **leitor completo do Moku oficial 0.17**. Não continuar corrigindo o leitor antigo do fork como estratégia principal. Trazer implementação e comportamento oficiais, preservando contratos do fork por um adapter mínimo e isolado, se necessário.
