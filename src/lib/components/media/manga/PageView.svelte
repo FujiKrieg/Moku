@@ -190,6 +190,28 @@
     return stripChunks;
   }
 
+  // Retain the current chapter and two preceding chapters. This bounds the
+  // DOM/memory footprint during long continuous reading sessions.
+  const KEEP_BEHIND = 2;
+
+  function trimStrip(chapterId: string) {
+    const chapterIndex = stripChunks.findIndex(chunk => chunk.chapterId === chapterId);
+    const drop = chapterIndex - KEEP_BEHIND;
+    if (drop <= 0 || !stripRef) return;
+
+    const removedPages = stripChunks
+      .slice(0, drop)
+      .reduce((count, chunk) => count + chunk.urls.length, 0);
+    const anchor = slotList?.[removedPages];
+    if (!anchor) return;
+
+    const strip = stripRef;
+    void strip.holdInPlace(anchor, () => {
+      stripChunks = stripChunks.slice(drop);
+      strip.notifyScrollCenter(Math.max(0, lastCenterIdx - removedPages));
+    });
+  }
+
   const flatPages = $derived.by<FlatPage[]>(() => {
     const out: FlatPage[] = [];
     for (const chunk of stripChunks) {
@@ -805,6 +827,8 @@
     const scrollBottom = containerEl.scrollTop + containerEl.clientHeight;
     const scrollTotal  = containerEl.scrollHeight;
     if (scrollTotal - scrollBottom < containerEl.clientHeight * 1.5) onAppend();
+
+    trimStrip(page.chapterId);
   }
 
   let containerEl = $state<HTMLDivElement | undefined>();
