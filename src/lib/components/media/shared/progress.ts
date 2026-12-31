@@ -17,6 +17,18 @@ export function reportProgress(chapterId: string, fraction: number, opts: Progre
     completed: opts.completed,
     positionSeconds: opts.positionSeconds,
     durationSeconds: opts.durationSeconds,
+  }).then(saved => {
+    // The response belongs to this exact persisted chapter. Keep the local
+    // source-scoped chapter snapshot fresh so reopening it doesn't read stale progress.
+    seriesState.patchChapters(mediaId, chapters => chapters.map(chapter =>
+      chapter.id === saved.chapterId
+        ? {
+            ...chapter,
+            readingProgress: { progress: saved.progress, completed: saved.completed },
+            read: saved.completed,
+          }
+        : chapter
+    ));
   }).catch(console.error);
 }
 
