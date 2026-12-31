@@ -1,53 +1,50 @@
 # Moku + Tsunagu — handoff atual
 
 **Atualizado:** 31/12/2026  
-**Estratégia:** reconstrução limpa a partir dos snapshots oficiais Moku 0.17.0 e Tsunagu 0.10.0.  
-**Estado:** planejamento documental preparado; novos repositórios ainda não criados; nenhuma implementação da nova linhagem iniciada.
+**Estratégia:** nova linhagem baseada nos snapshots oficiais Moku v0.17.0 e Tsunagu v0.10.0.  
+**Estado:** planejamento revisado; novos repositórios ainda não criados; nenhum código funcional desta nova linhagem foi alterado.
 
-## Decisão atual
-
-O usuário informou que o Setup Moku Test 0.17.3 continua apresentando rollback/reapresentação de páginas. Apesar da CI aprovada (frontend 640/640, Rust 13/13 e Tsunagu CI aprovada), o leitor não foi aceito funcionalmente.
-
-A estratégia anterior de continuar adaptando o leitor no fork antigo deixa de ser a linha principal. Vamos iniciar uma linhagem limpa, validar o upstream sem adaptações e reconstruir os recursos próprios por fases. O rollback será testado antes de importar qualquer patch antigo.
-
-## Base proposta, fixada por SHA
+## Bases fixas
 
 | Projeto | Tag oficial | SHA |
 |---|---|---|
-| Moku | v0.17.0 | 6f758488e7a35f3d4c73833fbff3936e0e3f180b |
-| Tsunagu | v0.10.0 | d96c6b3d7870b5c2ce3eb73903a866d5794f537c |
+| Moku | v0.17.0 | `6f758488e7a35f3d4c73833fbff3936e0e3f180b` |
+| Tsunagu | v0.10.0 | `d96c6b3d7870b5c2ce3eb73903a866d5794f537c` |
 
-Esses SHAs foram verificados no GitHub. Não usar main/HEAD móvel como ponto de partida. Não criar novos repositórios até revisar o catálogo, definir nomes/branches e concluir a preparação da Fase 0.
+## Ordem confirmada
 
-## Situação da linhagem antiga
+1. Reconhecimento breve do que já existe no upstream.
+2. **Idioma e Extensions:** PT-BR, EN, ALL, identidade correta das variantes e pequenos aprimoramentos restantes.
+3. **Backup:** importação integral da biblioteca Suwayomi `.tachibk`, inclusive obras cuja extensão/repositório não esteja disponível; preservar metadados, capítulos, leitura, categorias e dados de histórico/página existentes no arquivo.
+4. Reconstrução das funcionalidades próprias detalhadas no inventário.
+5. Ideias futuras opcionais.
 
-- Moku candidato 0.17.3: 2b4887617fafa06d715d9c2603bb64db6d939f99.
-- Tsunagu empacotado: 296015172b9d55404c51c20244ed03c43e743aa2.
-- Setup: Moku-Test_0.17.3_x64-setup.exe.
-- SHA-256: 55e32271932c4ed8ac01837ac4d2e0ead2a7de8f683a6732fcf308565d6ae70e.
-- CI/artefato aprovados; aceite funcional recusado pelo rollback relatado pelo usuário.
-- Não continuar a linha antiga do leitor como prioridade. Não copiar suas adaptações automaticamente.
+O `.tachibk` não grava packageName nem chave de repositório por obra. O importador deve associar idioma/origem apenas quando a correspondência com Sources conhecidas for única; nos demais casos, preservar a obra e manter a origem não resolvida, sem adivinhar.
 
-Os repositórios antigos continuam preservados como referência:
+## Descobertas concretas da auditoria
+
+- O histórico diário e mensal antigo já formata horário HH:mm por capítulo e pode exibir página final e duração. Preservar e validar.
+- A Home visível tem Hero de 4 slots, descrição Markdown, gêneros clicáveis, pins e ambiência derivada da capa.
+- O helper/editor de Home Highlights contém mais origens de feed, até 10 itens e até 5 pins, mas a integração com o Hero atual precisa ser confirmada.
+- Popular tem fila por Source, intercalação, deduplicação, paginação, shuffle e snapshot/scroll persistente.
+- O importador antigo já preserva obras quando a Source não está disponível; o fluxo ainda precisa cobrir integralmente todos os campos de página/histórico disponíveis no padrão.
+
+## Documentos canônicos
+
+- [Plano mestre](docs/CLEAN_REBUILD_MASTER_PLAN.md)
+- [Catálogo priorizado](docs/CLEAN_REBUILD_FEATURE_CATALOG.md)
+- [Inventário detalhado](docs/CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md)
+- [Matriz de aceite](docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md)
+- [Índice documental](DOCUMENTATION_INDEX.md)
+
+## Estado dos repositórios
+
+Os forks antigos continuam preservados:
 - https://github.com/mYagoSec/Moku
 - https://github.com/mYagoSec/Tsunagu
 
-## Próxima ordem
+Nenhum novo repositório foi criado nesta etapa. Não modificar main/upstream, instalações existentes, AppData normal, bancos reais ou backups originais.
 
-1. Revisar completude de docs/CLEAN_REBUILD_FEATURE_CATALOG.md e CLEAN_BASE_ACCEPTANCE_MATRIX.md.
-2. Fechar a Fase 0: nomes, branches, identificação do app, perfil de dados e política de versão dos novos projetos.
-3. Criar os novos repositórios a partir dos SHAs oficiais fixos, sem alterar os repositórios antigos.
-4. Compilar e testar a base limpa sem mudanças funcionais.
-5. Aceitar a base no Windows antes de reconstruir qualquer recurso próprio.
+## Próxima ação
 
-Detalhes e gates: docs/CLEAN_REBUILD_MASTER_PLAN.md.
-
-## Guardrails
-
-- Não apagar, renomear ou modificar os forks antigos; eles são a referência histórica e técnica.
-- Não tocar em main/upstream, PRs antigos, dados locais, AppData normal, bancos reais ou backups originais sem autorização.
-- Não copiar commits inteiros ou funcionalidades antigas sem revisão, teste e motivo.
-- Não avançar fase sem aceite da anterior.
-- Entregáveis de teste: somente Setup Windows x64 .exe; CI, build e teste manual são gates distintos.
-- Preservar Global Search, edição de capas, Migration, In Library, gerenciamento de pastas e Popular Right Now do fork.
-- Interface em português do Brasil; evitar atualizações pequenas e repetitivas.
+Terminar a reconciliação do inventário detalhado com as três auditorias, histórico de commits e módulos restantes dos dois forks; então preparar a criação dos novos repositórios pelos SHAs fixos. O usuário não precisa listar manualmente funcionalidades já documentadas ou implementadas.

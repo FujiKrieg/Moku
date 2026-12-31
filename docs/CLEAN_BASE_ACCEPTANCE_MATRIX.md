@@ -1,93 +1,90 @@
-# Matriz de aceitação — base oficial limpa Moku 0.17.0 + Tsunagu 0.10.0
+# Matriz de reconhecimento e aceite — base limpa Moku + Tsunagu
 
-**Status:** gate obrigatório antes de qualquer adaptação ou reconstrução de funcionalidade própria.  
-**Moku oficial:** 6f758488e7a35f3d4c73833fbff3936e0e3f180b.  
-**Tsunagu oficial:** d96c6b3d7870b5c2ce3eb73903a866d5794f537c.
+**Revisada:** 31/12/2026  
+**Bases:** Moku v0.17.0 `6f758488e7a35f3d4c73833fbff3936e0e3f180b`; Tsunagu v0.10.0 `d96c6b3d7870b5c2ce3eb73903a866d5794f537c`.
 
-## 1. Build, isolamento e integração
+Esta matriz tem duas funções diferentes:
+1. reconhecer o que já existe nativamente na base oficial;
+2. aceitar as funcionalidades que serão reconstruídas segundo o inventário detalhado.
 
-| ID | Cenário | Critério de aceite |
+O reconhecimento inicial não é uma fila de correções herdada dos forks antigos.
+
+## A. Reconhecimento mínimo do upstream oficial
+
+| ID | Verificação | Resultado esperado |
 |---|---|---|
-| BASE-01 | Compilar Moku sem alterações funcionais | Diagnósticos, testes e build passam; SHA exato fica registrado. |
-| BASE-02 | Compilar Tsunagu backend e sandbox | Build/testes passam e runtime Java está disponível; SHA exato fica registrado. |
-| BASE-03 | Integrar os SHAs fixos | Moku inicia Tsunagu, readiness real é reportada e falhas são visíveis/recuperáveis. |
-| BASE-04 | Setup Windows x64 | Gerado; manifesto, versão e SHA-256 conferidos. |
-| BASE-05 | Instalar lado a lado | Nova identidade, diretórios e atalhos não sobrescrevem Moku normal nem Moku Test 0.17.3 antigo. |
-| BASE-06 | Abrir/fechar/reabrir | Startup, shutdown, readiness e persistência básica funcionam em perfil isolado. |
-| BASE-07 | Separação de dados | Nenhum banco/AppData antigo é aberto ou migrado automaticamente. |
+| BASE-01 | Checkout dos SHAs exatos | Código corresponde às tags oficiais fixadas. |
+| BASE-02 | Build Windows x64 | Moku e Tsunagu compilam sem alterações funcionais. |
+| BASE-03 | Perfil isolado | AppData, banco, logs, extensões, cache, atalhos e serviço exclusivos. |
+| BASE-04 | Inicialização e encerramento | Backend, sandbox e interface iniciam/encerram normalmente. |
+| BASE-05 | Catálogo de Sources | Lista Sources/extensões disponíveis, variantes e idiomas reais. |
+| BASE-06 | Idiomas | Registrar comportamento nativo para PT-BR, EN e seleção ALL. |
+| BASE-07 | Biblioteca | Abrir biblioteca, ficha, capítulos e estado básico de leitura. |
+| BASE-08 | Leitor | Confirmar modos e controles que já existem nativamente. |
+| BASE-09 | Novels | Registrar fontes e formatos locais de novels suportados. |
+| BASE-10 | Backup nativo | Exportar/importar um fixture pequeno sem dados reais. |
 
-## 2. Reader — prioridade P0
+## B. Aceite da prioridade 1 — idiomas e Extensions
 
-| ID | Cenário | Critério de aceite |
+| ID | Teste | Aceite |
 |---|---|---|
-| READ-01 | Single: abrir, virar, seek, próxima/anterior | Página esperada é exibida; não há salto nem repetição inesperada. |
-| READ-02 | Double: spreads normais/deslocados, offset e seek 18/40 | Página física selecionada é preservada; viewer mostra o spread correto sem substituir o alvo por vizinho. |
-| READ-03 | Long Strip com pelo menos quatro capítulos | Auto-append e trim contínuos; nenhuma página antiga reaparece. |
-| READ-04 | Scroll para trás/frente durante carregamento e trim | Anchor visual estável; não há rollback/replay nem salto de capítulo. |
-| READ-05 | Transição manual e automática de capítulo | Capítulo selecionado manualmente começa na página 1; navegação pela borda usa início/fim corretos. |
-| READ-06 | Repetir navegação com cache frio e quente | Sequência física monotônica nos dois casos; não há regressão ao repetir o cenário. |
-| READ-07 | Novels paginados e roláveis | Páginas/colunas corretas; capítulos não se misturam nem mudam de posição inesperadamente. |
-| READ-08 | Retomar novel/capítulo | Recupera chapter ID, Source e progresso exatos; snapshot stale não vence dado atual. |
-| READ-09 | Fechamento normal e Alt+F4 | Progresso/histórico é persistido antes do encerramento efetivo. |
-| READ-10 | Fit Width/Height/Screen/Original | Modos distintos e coerentes; overflow/scroll e bordas continuam acessíveis. |
-| READ-11 | Barra inferior em janela maximizada/restaurada/redimensionada | Controles completos, sem sobreposição e com página/capítulo corretos. |
-| READ-12 | Animações oficiais PageTurn e comportamento base | Comportamento original é preservado sem adaptação que cause regressão. |
+| LANG-01 | Catálogo de extensões | Todas as variantes disponíveis aparecem mesmo quando não são a preferência global. |
+| LANG-02 | PT-BR | Filtro mostra somente Sources PT-BR identificadas. |
+| LANG-03 | EN | Filtro mostra somente Sources EN identificadas. |
+| LANG-04 | ALL | Mostra todas as linguagens oferecidas pela Source; não é reduzido à lista preferida. |
+| LANG-05 | Preferência | Ordem global PT-BR → EN pode ser alterada, persistida e aplicada onde há configuração nativa. |
+| LANG-06 | Configuração individual | Gear abre preferências da Source correta; segredos permanecem mascarados. |
+| LANG-07 | Identidade | Repositório, extensão e variante não se misturam em busca, ficha e biblioteca. |
+| EXT-01 | Repositórios | Adicionar/sincronizar/arquivar/reativar não perde catálogo válido. |
+| EXT-02 | Instalação | Instalar, atualizar, remover e sideload apresentam resultado e estado coerentes. |
+| EXT-03 | Obras salvas | Acervo por Source aparece sem exigir abertura individual prévia de cada Source. |
+| EXT-04 | Health | Check individual e em lote guardam estado/data/erro sanitizado. |
+| EXT-05 | Credenciais | Campos secretos não são revelados nem registrados em logs. |
 
-**Condição especial:** qualquer rollback reproduzido mantém a Fase 1/2 bloqueada, mesmo com todos os testes automatizados verdes.
+## C. Aceite da prioridade 2 — importação Suwayomi e backup
 
-## 3. Backend, sandbox, extensões e conteúdo
-
-| ID | Cenário | Critério de aceite |
+| ID | Teste | Aceite |
 |---|---|---|
-| SRC-01 | Startup JVM e catálogo instalado | Estado READY verdadeiro; falha por extensão identificável; sem bloqueio indefinido. |
-| SRC-02 | Pesquisa por Source | Resposta corresponde à extensão e Source solicitadas. |
-| SRC-03 | Filtros nativos e Tags fallback | Filtros reais funcionam; fonte sem filtro não recebe capacidade inventada. |
-| SRC-04 | Extensão que exige credencial | Solicita configuração claramente; segredos nunca aparecem em logs exportados. |
-| SRC-05 | Capítulos salvos com extensão ausente | Lista local aparece; conteúdo baixado continua acessível. |
-| SRC-06 | Página que exige Referer/cookie | Cabeçalhos e sessão da extensão correta são usados; página correta é exibida. |
-| SRC-07 | Conteúdo prioritário | Manga, manhwa, HQ e comics abrem capítulos reais; novels são cobertos quando há fonte de teste. |
+| BACK-01 | Leitura do arquivo | Abrir fixture `.tachibk` válido e rejeitar arquivo inválido com mensagem clara. |
+| BACK-02 | Todas as obras | Importar todas as entradas normais da biblioteca contidas no backup. |
+| BACK-03 | Source ausente | Obra continua na Biblioteca mesmo sem extensão/repositório. |
+| BACK-04 | Identidade conhecida | Source ID que encontra variante única associa origem/idioma corretos. |
+| BACK-05 | Identidade desconhecida | Obra permanece íntegra e marcada como não associada; nada é adivinhado. |
+| BACK-06 | Metadados | Preservar título, URL, autores, descrição, status, gêneros, capa e data. |
+| BACK-07 | Categorias | Cada categoria do backup é restaurada como pasta e aplicada às obras. |
+| BACK-08 | Capítulos | Preservar lista, URL, número, título, data, ordem e scanlator. |
+| BACK-09 | Leitura | Preservar lido, marcador e página exata quando o campo existir. |
+| BACK-10 | Histórico | Preservar data/hora e duração das sessões quando o backup trouxer esses dados. |
+| BACK-11 | Tracking | Importar ligação compatível; avisar se a conta não estiver configurada. |
+| BACK-12 | Idempotência | Reimportar o mesmo arquivo não cria duplicatas. |
+| BACK-13 | Prévia/relatório | Mostrar contagem, progresso, avisos e erro por obra. |
+| BACK-14 | Não destrutivo | A biblioteca existente não é substituída sem confirmação explícita. |
+| BACK-15 | `.mokubackup` | Round-trip de biblioteca, configurações, fontes/variantes e capas. |
+| BACK-16 | `.mokuext` | Round-trip de repositórios/binários com identidade e hashes validados. |
+| BACK-17 | Snapshot | Restore de fixture válido conserva integridade e mantém cópia anterior. |
 
-## 4. Idiomas e identidade nativos
+## D. Aceite das funcionalidades próprias
 
-| ID | Cenário | Critério de aceite |
-|---|---|---|
-| LANG-01 | Source que disponibiliza PT-BR, EN, ALL e outros idiomas | Opções são identificadas sem esconder inglês. |
-| LANG-02 | Filtro PT-BR | Só variantes PT-BR aparecem e o conteúdo é efetivamente português quando assim identificado pela fonte. |
-| LANG-03 | Filtro EN | Só variantes EN aparecem e a opção não fica escondida sob ALL. |
-| LANG-04 | Filtro ALL | Todas as linguagens oferecidas pela Source aparecem, inclusive idiomas fora da preferência padrão. |
-| LANG-05 | Extensão sem configuração nativa de idioma | Moku não inventa configuração nem duplica/rotula resultado sem metadado real. |
-| LANG-06 | Obra com alternativas de capítulo | Alternativas mantêm Source/idioma exatos e abrem a versão escolhida. |
-| LANG-07 | Obra salva em duas variantes | Estado salvo e progresso são independentes por variante, se essa semântica estiver presente na base; qualquer limitação é registrada antes de corrigir. |
+| Área | Cenários mínimos |
+|---|---|
+| Global Search | Múltiplas Sources, trilhos independentes, primeira página completa, histórico, cancelamento, filtros e retorno ao scroll anterior. |
+| Popular Right Now | Fontes independentes, mistura de Sources, deduplicação, paginação, shuffle e restauração de snapshot. |
+| Source browse | Popular/Latest/Search, filtros nativos, saved searches, shuffle/revert e Quick Add por identidade exata. |
+| Tags | AND/OR, status, filtros nativos/fallback, cache e indicação de resultados não verificados. |
+| Biblioteca | Pastas, Saved/Downloaded, grid/lista, 7 ordenações, filtros, seleção múltipla, atualização e ações de pasta. |
+| Ficha/capítulos | Sources/variantes, metadados, lista, gaps, progresso, marcadores e atualização. |
+| Home | Hero, pins, descrição, gêneros clicáveis, ambiência, Recent Activity, Heatmap, detalhe por dia/mês e estatísticas. |
+| Histórico | Data, obra, capítulo, horário, página e duração quando disponíveis; clique abre o capítulo. |
+| Migração | Individual/em lote, revisão de candidata, estado retomável e transferência de progresso seguro. |
+| Reader/novels | Modos nativos e recursos próprios aprovados, retomada por variante e fontes de novels. |
+| Downloads/integrações | Fila, histórico, CBZ, automação, tracking, Discord Presence e Sync. |
+| Diagnósticos | Métricas úteis e exportação sanitizada, sem segredos. |
 
-## 5. Biblioteca, detalhe e desempenho
+## E. Condições de entrega
 
-| ID | Cenário | Critério de aceite |
-|---|---|---|
-| LIB-01 | Biblioteca pequena e grande, cache frio/quente | Conteúdo útil aparece progressivamente; tempos, volume e condições ficam registrados. |
-| LIB-02 | Scroll para baixo e para cima repetidamente | Posição estável; capas não recarregam sem invalidação real. |
-| LIB-03 | Biblioteca → detalhe com cache quente | Capa já resolvida aparece imediatamente, sem quadro vazio/refetch desnecessário. |
-| LIB-04 | Pastas, filtros e ordenação nativos | Funcionalidades disponíveis são documentadas; não reconstruir sem necessidade. |
-| LIB-05 | Abrir detalhe e voltar | Estado de navegação e dados que continuam válidos são preservados. |
-| LIB-06 | Medição de performance | Baseline cold/warm, primeira resposta e conclusão são registrados; sem metas inventadas. |
-
-## 6. Backup, restore e Sync básicos
-
-| ID | Cenário | Critério de aceite |
-|---|---|---|
-| DATA-01 | Criar/restaurar em cópias sintéticas | IDs e relacionamentos são preservados; contagens conferidas. |
-| DATA-02 | Extensão ausente no restore | Obra/capítulos persistidos continuam acessíveis, com origem desconhecida quando não verificável. |
-| DATA-03 | Exportar/importar posição e histórico | Página, progresso, bookmarks e history que o formato promete são preservados. |
-| DATA-04 | Sync V1 | Fluxo legado não é quebrado por novas identidades. |
-| DATA-05 | Dados ambíguos | Não escolher repositório ou variante por título/nome/ID isolado; pedir associação explícita. |
-
-## 7. Fechamento da base limpa
-
-A base só será aceita quando:
-- todos os P0 de Reader passarem em teste manual Windows;
-- backend/sandbox, extensões e conteúdo de teste funcionarem;
-- nenhum dado de instalação anterior tiver sido importado/alterado;
-- Setup isolado tiver manifesto e checksum verificados;
-- limitações nativas da 0.17 estiverem documentadas;
-- o usuário aprovar a base antes da primeira reconstrução própria.
-
-Se qualquer caso falhar, registrar sintomas, evidência, versão e cenário exato; permanecer na fase, corrigir a causa reproduzida e repetir a matriz afetada. Não importar patch antigo automaticamente.
+- Perfil Windows x64 totalmente separado.
+- Somente Setup `.exe` para instalação de teste.
+- SHAs, versão, workflow, manifesto e SHA-256 registrados.
+- CI verde não substitui teste manual.
+- Não importar dados reais do usuário no laboratório.
+- Cada área recebe aceite antes de ser considerada concluída.
