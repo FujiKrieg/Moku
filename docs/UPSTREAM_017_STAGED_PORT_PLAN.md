@@ -1,6 +1,6 @@
 # Plano staged — substituições do Moku upstream 0.17
 
-**Status:** plano aprovado; Etapa 1 em execução. Em 31/12/2026, PageTurn oficial foi integrado em PageView e CI exato passou; a substituição completa e o aceite manual continuam pendentes.
+**Status:** plano aprovado; Etapa 1 em execução. PageTurn e NovelPages oficiais foram integrados; o progresso/cache e a indicação de fonte/idioma foram alinhados ao chapter ID exato. CI exato passou no HEAD `e73832641f43f4521701d3c4deafca0c616896b0`; substituição completa e aceite manual continuam pendentes.
 
 ## Princípios
 1. Trazer comportamento/implementação oficial antes de aperfeiçoar; não transformar a primeira etapa em refatoração do leitor antigo.
@@ -61,3 +61,14 @@ Global Search, edição de capas, Migration, In Library/folder picker e Popular 
 - `src/lib/components/media/manga/PageView.svelte` passou a usar `PageTurn.peelTo()` e `PageTurn.flip()`; animações duplicadas inline foram removidas. A seleção de imagens, URLs, identidade source/chapter, `pageGroupSourceKey` e guards de transição próprios do fork permanecem.
 - CI do SHA exato: Moku Desktop Validation `52945154449` success; Windows Rust Validation `52945154458` success, 13 testes.
 - Sem Setup e sem teste manual nesta fatia. Não avançar à Etapa 2; continuar auditoria/port do restante do leitor e de suas APIs/estado. O único defeito oficial relatado continua sendo o seletor de páginas que pode abrir uma página vizinha.
+
+
+## Registro de execução — Etapa 1 / novels e provenance (31/12/2026)
+
+- Upstream Moku SHA: `6f758488e7a35f3d4c73833fbff3936e0e3f180b`; Moku integration HEAD: `e73832641f43f4521701d3c4deafca0c616896b0`.
+- `novelPages.svelte.ts` foi portado; `NovelReader.svelte` delega paginação, cálculo de páginas por capítulo e coluna ao helper oficial. A retenção limitada a dois capítulos em cada lado da posição atual foi adicionada, com correção do scroll baseada na posição visual do anchor.
+- A retomada de novel usa progresso retornado no capítulo exato. O mapper preserva o DataLoader field. Ao salvar progresso manga/novel, a cache é atualizada apenas para o mesmo chapter ID retornado pelo Tsunagu.
+- `applySavedChapterProgress` centraliza a atualização e os testes confirmam que variante de mesmo número não é alterada.
+- PageView error overlay e NovelReader chrome identificam extensão/idioma do capítulo efetivamente aberto, usando o resolvedor source-aware.
+- CI exato no HEAD `e73832641f43f4521701d3c4deafca0c616896b0`: Desktop run `52949106575` success (624/624 unit tests, Svelte/TypeScript 0 erros, 41 warnings, translations e build); Windows Rust run `52949106795` success (13/13).
+- Não criar Setup ainda; não houve teste manual. Continuar a paridade de MangaReader, PageView, viewers, controls, loading e lifecycle. O problema do seletor de página segue sem reprodução suficiente para corrigir sua semântica; Long Strip permanece gate distinto.

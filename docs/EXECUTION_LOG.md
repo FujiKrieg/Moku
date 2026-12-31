@@ -566,3 +566,32 @@ No momento desta entrada, a mudança de versão/workflow está sendo preparada p
 - Sem Setup 0.17.3 nesta etapa; versão não foi consumida por build. Sem teste manual ou aceite do usuário.
 - Próximo trabalho: continuar comparação funcional do restante do reader tree (MangaReader, PageView, viewers, chapter/page loading, settings/controls, state, novels) e seus contratos de fonte/capítulo/progresso/retomada; preservar as adaptações source-scoped e guards do fork. Etapa 2 Biblioteca bloqueada até aceite manual do leitor.
 - Nenhuma alteração em `main`, upstream, branch estável, banco real, backup, instalação normal, extensão de terceiros, nem merge de PR.
+
+
+## 31/12/2026 — port de novels e alinhamento de progresso/proveniência do leitor
+
+### Implementação do leitor de novels
+- Moku commit `1972a74f2ee6b8f0866868ec899364b143d5fb66` (parent `836a82344cdc7d351da45f33f5781d5ba17c9120)): portou `src/lib/components/media/novel/lib/novelPages.svelte.ts` do upstream e integrou a API na `NovelReader.svelte`; substituiu os cálculos inline de página/coluna. Também adicionou retenção de segmentos até dois capítulos antes/depois do capítulo visível e compensação da posição visual durante trim.
+- A primeira Desktop Validation run `52945786231` do SHA `1972a74f...` falhou em um erro TS: uma referência inline remanescente a `along()` ao calcular o fim da seção. O erro foi corrigido no commit `d3cf7fe0017cd1ce4b3057b6f749cb7af89da6d0` (parent `1972a74f...`), chamando `pages.along()`.
+- Moku Desktop run `52945915806` e Windows Rust run `52945915846`, SHA `d3cf7fe...`: ambos success; diagnostics, traduções, testes, build e 13/13 Rust.
+ 
+### Progresso e identidade exata
+- Commit `9b9652aa09f47be6a57e2265df9800f6a33014c2`: acrescentou `readingProgress` ao modelo interno de Chapter e fez `series.mapChapter` preservar o progresso fornecido pelo DataLoader por capítulo. `NovelReader.loadInitial()` agora encontra o progresso pelo ID persistido exato do capítulo, removendo a consulta media-wide `tsunagu.readingProgress(mediaId)`.
+- Commit `b77a47bf21bfddc6a801ef746bc99eb7b09e4932`: ao concluir a gravação shared de progresso, atualiza a cache source-scoped do capítulo correspondente.
+- Commit `bfe81748dc5ff9fe52a856ed819fab2984c52982`: corrige a identificação de source/lang no overlay de erro do PageView; a seleção passa pelo `selectReaderMediaSource` e pelo `Chapter.sourceId` exato, em vez de assumir active/first source.
+- Commit `6d2558c300ae863c0e923c92fc15da5ad405cd9a`: aplica a mesma atualização de cache no ProgressSaver do MangaReader.
+- Commit `741cdcb4fa5fc1d697373cadd94524b84c4b0284`: adiciona source name/lang no header de NovelReader com resolver source-aware.
+- Commit `e73832641f43f4521701d3c4deafca0c616896b0`: centraliza update exato em `applySavedChapterProgress`, chamado por manga e novel. Dois testes asseguram que só o mesmo ID de capítulo é alterado, inclusive quando duas variantes compartilham número, e que marcar read não interfere na outra variante.
+
+### CI no HEAD exato `e73832641f43f4521701d3c4deafca0c616896b0`
+- Moku Desktop Validation run `52949106575` (#1577): success. Diagnósticos Svelte/TypeScript: 0 erros, 41 warnings em 14 arquivos; traduções passaram; unit tests `624 passed; 0 failed`; build frontend de produção passou.
+- Windows Rust Validation run `52949106795` (#476): success; `13 passed; 0 failed`.
+- Foram consultados os logs dos dois jobs; os logs identificam os dois testes novos `applies a saved update only to the exact chapter ID` e `marks only the exact completed chapter as read`.
+
+### Estado e limites
+- HEAD Moku `e73832641f43f4521701d3c4deafca0c616896b0`; PR #2 continua open/draft, base `work/windows-desktop`, sem merge. Nenhuma alteração funcional em Tsunagu nesta fatia.
+- O port de PageTurn e NovelPages está feito; a integração de progresso/source labels acima é uma camada de compatibilidade do fork, não troca de identidade ou API backend.
+- A implementação do Long Strip continua mantendo chaves por `chapterId:localIndex`, decode antes de inserir, guards de geração/seek, anchor restore e rebase síncrono de trim. Não substituí-la por viewer upstream sem comprovação de equivalência; regressão de rollback segue gate separado.
+- A revisão do page selector identificou que Double mode mapeia a página física para o início do spread; a reclamação sobre página vizinha no upstream ainda não tem modo/caminho suficientemente identificado. Nenhuma alteração de semântica foi feita por suposição.
+- Sem Setup 0.17.3, sem teste visual/funcional do usuário, sem aceite de Etapa 1. Próximo PATCH permanece `0.17.3` (não consumido).
+- Nenhuma alteração em `main`, upstream, stable, DB/backups reais, instalação normal ou extensões de terceiros.

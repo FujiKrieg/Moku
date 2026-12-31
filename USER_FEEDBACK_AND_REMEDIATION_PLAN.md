@@ -53,3 +53,13 @@ Primeira fatia funcional do novo ciclo:
 - Preservados o modelo de URLs/capítulos source-scoped, `pageGroupSourceKey`, Guards de transição, lógica de spreads e contratos Tsunagu; nenhum backend foi alterado.
 - CI exato Moku SHA `708ef8da0ff245aee0ff196a1644934a2cc5ca5c`: Desktop run `52945154449` success; Windows Rust run `52945154458` success (13/13).
 - Status: **parcial**. Sem Setup nem validação manual; não declarar leitor completo ou etapa aceita.
+
+
+## Registro de implementação — identidade/progresso no leitor (31/12/2026)
+
+- O leitor de novels usa o progresso do objeto Chapter source-scoped exato. Não consulta mais todo o progresso do Media e filtra depois, evitando depender da fonte ativa quando há variantes.
+- Manga e novel atualizam a cache local após a mutação de progresso completar; apenas o capítulo cujo ID persistido coincide com `saved.chapterId` é atualizado. O helper compartilhado `applySavedChapterProgress` é coberto por testes que usam capítulos de mesmo número e IDs/source IDs diferentes.
+- O estado de erro em PageView e o cabeçalho de NovelReader mostram fonte/idioma apenas quando a resolução source-aware é inequívoca; não inventam a fonte usando a primeira fonte ativa em situações ambíguas.
+- A indicação visual de fonte/idioma foi adicionada ao cabeçalho de novels. O requisito maior de proveniência ponta a ponta (busca, ficha, biblioteca, sync e idioma) continua aberto; esta mudança cobre somente o leitor.
+- CI no Moku SHA `e73832641f43f4521701d3c4deafca0c616896b0`: Desktop run `52949106575` success (624/624 testes, 0 erros Svelte/TS, 41 warnings, traduções e build); Windows Rust run `52949106795` success (13/13).
+- Sem Setup nem aceite manual. Não declarar a Etapa 1 concluída.

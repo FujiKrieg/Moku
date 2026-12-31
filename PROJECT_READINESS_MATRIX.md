@@ -6,7 +6,7 @@
 |---|---|---|
 | Organização documental | Concluída nesta etapa | Validar commits e manter a fonte única no Moku. |
 | Moku Test 0.17.2 | Build e checksum verificados; aceite funcional não presumido | Registrar resultado do teste manual quando ocorrer. |
-| Leitor upstream 0.17 | **Port parcial em andamento**; PageTurn oficial integrado em PageView e CI verde no SHA `708ef8da0ff245aee0ff196a1644934a2cc5ca5c` (Desktop run `52945154449`; Rust run `52945154458`) | Auditar e portar o restante da implementação oficial/API/estado; então CI exato, Setup 0.17.3 e teste manual. Nenhum aceite funcional presumido. |
+| Leitor upstream 0.17 | **Port parcial em andamento**; PageTurn e NovelPages oficiais integrados; progresso/cache e identificação de fonte foram ajustados ao chapter ID exato. CI verde no SHA `e73832641f43f4521701d3c4deafca0c616896b0` (Desktop `52949106575`, Rust `52949106795`). | Concluir paridade funcional do restante do leitor, revisar controles/viewers/estado e o seletor relatado; depois CI exato, Setup 0.17.3 e teste manual. Nenhum aceite presumido. |
 | Biblioteca | Planejada após o leitor | Trazer carregamento/renderização preservando Migration, pastas, In Library e edição de capas. |
 | Página da obra | Planejada | Progresso por obra/capítulo e agrupamento de versões alternativas; preservar idioma e contagem. |
 | Extensions / Sources | Planejada | Carga rápida com obras salvas, configuração individual e filtros de idioma. |
@@ -42,3 +42,13 @@ O artefato foi gerado e verificado; isso não comprova aceite funcional em runti
 - Portado `PageTurn` do upstream Moku 0.17 SHA `6f758488e7a35f3d4c73833fbff3936e0e3f180b`; `PageView` passou a delegar animação Single/Double ao helper oficial.
 - Desktop Validation `52945154449`: success. Windows Rust Validation `52945154458`: success, 13/13.
 - Não há Setup desta fatia, nem teste manual. Leitor 0.17 permanece parcial e bloqueia a Etapa 2.
+
+
+## Atualização de execução — 31/12/2026
+
+- Moku integration HEAD: `e73832641f43f4521701d3c4deafca0c616896b0`. PR #2 aberta/draft; nenhuma mesclagem. Tsunagu permanece sem código funcional alterado nesta fatia.
+- Leitor manga: helper oficial `PageTurn` integrado; source label do estado de erro resolvido pelo capítulo. Guardas de Long Strip do fork foram preservados.
+- Leitor novel: helper oficial `NovelPages` integrado; retenção limitada de segmentos portada; retomada e identificação de fonte/lang passam pelo capítulo/source exato.
+- Progresso salvo atualiza cache somente para o chapter ID retornado pelo backend. Dois testes novos cobrem variantes com mesmo número e IDs distintos.
+- CI no SHA exato `e73832641f43f4521701d3c4deafca0c616896b0`: Desktop run `52949106575` success — 624/624 unit tests, 0 erros Svelte/TypeScript (41 warnings), traduções e build; Rust run `52949106795` success — 13/13.
+- Nenhum Setup 0.17.3 ou teste manual foi feito. Etapa 1 continua bloqueando Biblioteca e demais frentes.
