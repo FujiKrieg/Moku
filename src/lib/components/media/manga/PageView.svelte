@@ -1087,6 +1087,7 @@
   .viewer:focus { outline: none; }
   .viewer.inspect-active { cursor: grab; }
   .viewer.inspect-active:active { cursor: grabbing; }
+  .viewer.pan-glide :global(.inspect-wrap) { transition: transform 0.2s ease-out; }
 
   .viewer.swipeable { touch-action: pan-y; }
   .viewer.swipeable.inspect-active { touch-action: none; }
