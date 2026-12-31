@@ -330,7 +330,7 @@
     sections.forEach((sec, i) => {
       const cid = sec.dataset.cid!;
       const end = st.paged
-        ? (i + 1 < sections.length ? along(el, sections[i + 1]) : Infinity)
+        ? (i + 1 < sections.length ? pages.along(el, sections[i + 1]) : Infinity)
         : sec.offsetTop + sec.offsetHeight;
       if (end < viewStart && !markedRead.has(cid)) markChapterRead(cid, markedRead);
     });
