@@ -1,4 +1,5 @@
 import type { PinchTracker } from "./pinchZoom";
+import { includeCssZoom } from "./readerZoomLayout";
 
 const SWIPE_MIN_DIST = 50;
 
@@ -37,10 +38,15 @@ export interface PanRange { minX: number; maxX: number; minY: number; maxY: numb
 // Read back from the DOM, so it matches the page's rect before a render or mid-glide.
 function drawnTransform(img: HTMLElement): { scale: number; x: number; y: number } {
   const wrap = img.closest<HTMLElement>(".inspect-wrap");
-  const t = wrap ? getComputedStyle(wrap).transform : "none";
-  if (!t || t === "none") return { scale: 1, x: 0, y: 0 };
-  const m = new DOMMatrixReadOnly(t);
-  return { scale: m.a || 1, x: m.e, y: m.f };
+  const style = wrap ? getComputedStyle(wrap) : null;
+  const transform = style?.transform ?? "none";
+  const matrix = transform && transform !== "none"
+    ? new DOMMatrixReadOnly(transform)
+    : { a: 1, e: 0, f: 0 };
+  return includeCssZoom(
+    { scale: matrix.a || 1, x: matrix.e, y: matrix.f },
+    style?.zoom ?? 1,
+  );
 }
 
 // The pans that keep the page covering the viewer at `scale`, measured from where it is drawn now.
