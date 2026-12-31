@@ -514,3 +514,13 @@ No momento desta entrada, a mudança de versão/workflow está sendo preparada p
 - Tsunagu espelho documental correspondente: `149d77ac2b0b7fc9ffa9fa55cd9d96cb5fe22952`, parent `724a732cf1d997df7213d1885c3ebcc4d03efd24`.
 - Os dois commits atualizaram as mesmas seis cópias compartilhadas: `CURRENT_HANDOFF.md`, `PROJECT_READINESS_MATRIX.md`, `USER_FEEDBACK_AND_REMEDIATION_PLAN.md`, `docs/READER_NAVIGATION_REGRESSION_2026-12-30.md`, `docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md` e `docs/EXECUTION_LOG.md`. Os blobs Git foram conferidos iguais após o push.
 - `docs/BUILD_VERSIONING_POLICY.md` permanece canônico somente no Moku e foi atualizado no commit Moku `7783f5aa731882481ecb31d6b3468418b08bbf25` com a linha do Setup 0.17.2, SHA e situação consumida/aguardando aceite. `DOCUMENTATION_INDEX.md` não precisou de atualização: nenhum Markdown foi criado, renomeado ou removido.
+
+
+## 31/12/2026 — consolidação da documentação compartilhada
+
+- Solicitação do usuário: autorizar limpeza documental após confirmar o download dos snapshots completos dos dois repositórios.
+- Branches trabalhadas: Moku e Tsunagu, integration/upstream-017-reader-port-20261230. Nenhum código funcional foi alterado.
+- Centralizada a documentação comum no repositório Moku; o Tsunagu passou a manter encaminhamentos curtos, README e NOTICE locais.
+- Reduzidos handoff, contexto permanente, readiness matrix e plano de feedback; criado plano staged do upstream 0.17, inventário investigativo de possíveis perdas e backlog futuro.
+- As versões integrais anteriores e a variante histórica do ADR do Tsunagu foram preservadas em docs/archive/2026-12-31. Um export de conversa foi preservado; a cópia idêntica exceto pelo horário de exportação foi removida.
+- Nenhum Setup foi gerado, nenhum dado local foi acessado e nenhuma mudança de código, main, upstream, PR ou branch estável foi feita nesta limpeza.
