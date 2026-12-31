@@ -1,6 +1,6 @@
 # Plano staged — substituições do Moku upstream 0.17
 
-**Status:** plano aprovado; Etapa 1 em execução. PageTurn e NovelPages oficiais foram integrados; o progresso/cache e a indicação de fonte/idioma foram alinhados ao chapter ID exato. CI exato passou no HEAD `e73832641f43f4521701d3c4deafca0c616896b0`; substituição completa e aceite manual continuam pendentes.
+**Status:** plano aprovado; Etapa 1 em execução. PageTurn e NovelPages oficiais foram integrados; progresso/cache e fonte/idioma usam o chapter ID exato; o seek Double preserva a página física solicitada. CI exato passou no HEAD `584356444f21452001d97ab0c631b835db163f8d`; substituição completa e aceite manual continuam pendentes.
 
 ## Princípios
 1. Trazer comportamento/implementação oficial antes de aperfeiçoar; não transformar a primeira etapa em refatoração do leitor antigo.
@@ -72,3 +72,13 @@ Global Search, edição de capas, Migration, In Library/folder picker e Popular 
 - PageView error overlay e NovelReader chrome identificam extensão/idioma do capítulo efetivamente aberto, usando o resolvedor source-aware.
 - CI exato no HEAD `e73832641f43f4521701d3c4deafca0c616896b0`: Desktop run `52949106575` success (624/624 unit tests, Svelte/TypeScript 0 erros, 41 warnings, translations e build); Windows Rust run `52949106795` success (13/13).
 - Não criar Setup ainda; não houve teste manual. Continuar a paridade de MangaReader, PageView, viewers, controls, loading e lifecycle. O problema do seletor de página segue sem reprodução suficiente para corrigir sua semântica; Long Strip permanece gate distinto.
+
+
+## Registro de execução — correção do page picker (31/12/2026)
+
+- Moku integration HEAD: `584356444f21452001d97ab0c631b835db163f8d`.
+- Em `resolvePagedSeekTarget()`, Single continua retornando a página física. Double agora confirma que o alvo pertence a um grupo e retorna o próprio número físico, não `group[0]`. Isso mantém no estado e no campo a página escolhida enquanto `currentGroup` usa `includes(pageNumber)` para renderizar o spread correto.
+- O mapeamento da barra de progresso não foi modificado: seus slots representam spreads e continuam escolhendo o primeiro número do grupo.
+- Testes novos/atualizados cobrem 18 e 40 em offset spreads, preservação da URL física e rejeição de grupo indisponível.
+- CI exato: Desktop run `52949944103` (#1580) success — 625/625 unit tests, 0 erros Svelte/TS (41 warnings), traduções e build de produção; Windows Rust run `52949944183` (#479) success — 13/13.
+- Sem Setup/manual acceptance. A correção de código está automatizada, mas o usuário ainda precisa confirmar o comportamento visual na build Windows. O resto da paridade do leitor permanece em andamento.

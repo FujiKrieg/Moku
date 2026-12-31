@@ -595,3 +595,28 @@ No momento desta entrada, a mudança de versão/workflow está sendo preparada p
 - A revisão do page selector identificou que Double mode mapeia a página física para o início do spread; a reclamação sobre página vizinha no upstream ainda não tem modo/caminho suficientemente identificado. Nenhuma alteração de semântica foi feita por suposição.
 - Sem Setup 0.17.3, sem teste visual/funcional do usuário, sem aceite de Etapa 1. Próximo PATCH permanece `0.17.3` (não consumido).
 - Nenhuma alteração em `main`, upstream, stable, DB/backups reais, instalação normal ou extensões de terceiros.
+
+
+## 31/12/2026 — correção do seek numérico em Double (páginas 18/40)
+
+### Diagnóstico
+- A comparação do fluxo do seletor mostrou que `ReaderControls.commitPage()` passa o número físico pedido para `MangaReader.primedJump()`, que chama `navigation.jumpToPage()` e `resolvePagedSeekTarget()`.
+- Para Double com offset spreads, a função anterior encontrava o grupo da página, mas devolvia `group[0]`. Assim, page 18 no grupo `[17,18]` era alterada para 17, e page 40 no grupo `[39,40]` para 39. O viewer localiza o grupo por `includes(readerState.pageNumber)`, portanto era possível preservar o número físico solicitado sem alterar qual spread é exibido.
+- A navegação normal e a barra inferior operam em grupos/spread slots; seu comportamento não foi mudado.
+
+### Alteração
+- Moku commit funcional `9ef9970c64c16f5af4acff09edd86a5f21965a62`: `resolvePagedSeekTarget()` passou a clamar o alvo ao inventário físico e, em Double, retornar o próprio alvo somente quando um grupo atual o contém. Removida a conversão para `group[0]` e o fallback para o último grupo anterior.
+- Moku commit de teste `584356444f21452001d97ab0c631b835db163f8d`: atualizou a asserção antiga de URL/physical page para exigir que o número preservado seja exatamente o número solicitado e que o grupo visual contenha esse número.
+- Arquivos de código/teste: `src/lib/components/media/manga/lib/seekActivation.ts` e `src/lib/components/media/manga/lib/seekActivation.test.ts`.
+
+### Testes e CI no SHA exato `584356444f21452001d97ab0c631b835db163f8d`
+- Novo teste cobre offset Double com 60 páginas e seleciona explicitamente 18 e 40; ambos permanecem o alvo numérico e pertencem ao spread correto.
+- Moku Desktop Validation run `52949944103` (#1580): success. Svelte/TypeScript: 0 erros e 41 warnings em 14 arquivos; tradução passou; unit tests `625 passed; 0 failed`; build frontend de produção passou.
+- Windows Rust Validation run `52949944183` (#479): success; `13 passed; 0 failed`.
+- Log frontend confirmou os testes `page picker preserves the requested physical page inside its Double spread` e `offset Double spreads keep even page selections 18 and 40 instead of reverting to 17 and 39`.
+
+### Resultado e limites
+- A correção de código do page picker está CI-aprovada. Ainda não houve teste visual/manual no aplicativo Windows, logo não se declara aceite funcional.
+- A barra inferior continua representando spreads, enquanto o campo numérico e seek por número mantêm a página física exata. O mapeamento Long Strip/source-aware não foi alterado.
+- HEAD de código registrado: `584356444f21452001d97ab0c631b835db163f8d`; PR #2 continua open/draft, base `work/windows-desktop`, sem merge. Nenhum Setup 0.17.3 foi produzido; PATCH 0.17.3 permanece reservado e não consumido.
+- A Etapa 1 continua aberta: resta completar a comparação funcional do reader/viewers/controls/loading/lifecycle e realizar teste manual antes de avançar à Biblioteca.

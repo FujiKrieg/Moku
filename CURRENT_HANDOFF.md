@@ -7,7 +7,7 @@
 | Item | Estado |
 |---|---|
 | Branch Moku | integration/upstream-017-reader-port-20261230 |
-| HEAD atual Moku (reader port + provenance + CI) | e73832641f43f4521701d3c4deafca0c616896b0 |
+| HEAD atual Moku (reader port + Double seek correction + CI) | 584356444f21452001d97ab0c631b835db163f8d |
 | Commit de limpeza documental Moku | c65841e1cd29f36c2f1476fbcd84a472d0be2f34 |
 | SHA do código Moku no Setup 0.17.2 | ec582d6fda1347aca4c7f9a31cb616e6e88227d7 |
 | Branch Tsunagu | integration/upstream-017-reader-port-20261230 |
@@ -16,7 +16,7 @@
 | Setup | Moku-Test_0.17.2_x64-setup.exe |
 | Workflow Setup | 52924743080 — success |
 | SHA-256 | b0e4f4dc3847c39abdb3bab6753992f5d7a9ea5edb76b788fd6ac816a7f995c3 |
-| Aceite funcional | Setup 0.17.2 sem aceite presumido; novos blocos do leitor passaram CI até SHA e7383264, mas ainda não foram instalados/testados manualmente |
+| Aceite funcional | Setup 0.17.2 sem aceite presumido; port e correção do seletor passaram CI até SHA 58435644, mas ainda não foram instalados/testados manualmente |
 | Próximo PATCH | 0.17.3; 0.17.2 já foi consumido |
 
 Os commits de limpeza acima foram aplicados nas branches de integração. Os SHAs funcionais empacotados no Setup são distintos dos commits documentais. Revalidar os heads antes de agir.
@@ -24,7 +24,7 @@ Os commits de limpeza acima foram aplicados nas branches de integração. Os SHA
 ## Decisão principal
 A primeira substituição funcional continua sendo o **leitor completo do Moku oficial 0.17**. O port está em andamento: `PageTurn` oficial controla animações Single/Double; `NovelPages` oficial controla paginação e geometria de novels; a retenção limitada de capítulos do novel foi portada; o progresso e rótulos de fonte/idioma foram alinhados à identidade exata do capítulo. O Long Strip mantém guards source/chapter-aware do fork. Isso ainda é um port parcial, não a substituição completa. Não continuar corrigindo o leitor antigo como estratégia principal; concluir a comparação funcional do restante.
 
-**Único defeito relatado no leitor oficial 0.17:** selecionar uma página no seletor (por exemplo, 18 ou 40) pode abrir uma página vizinha/anterior/posterior. Não atribuir ao oficial os relatos antigos do leitor do fork sem reprodução.
+**Defeito relatado no leitor oficial 0.17 — correção de código aplicada:** ao digitar uma página física par (por exemplo, 18 ou 40) em Double com spreads deslocados, o seek convertia a seleção para o primeiro número do spread (17 ou 39). Agora preserva o número físico solicitado enquanto o viewer mostra o spread que o contém; não altera a semântica da barra de progresso por spread. CI e testes passaram; a confirmação visual no aplicativo continua pendente. Não atribuir ao oficial os relatos antigos do leitor do fork sem reprodução.
 
 ## Ordem
 1. Leitor oficial 0.17.
@@ -77,3 +77,14 @@ Trabalhar somente nas branches indicadas; não tocar em main/upstream, dados loc
 - Sem teste local/visual/runtime no PC, sem novo Setup e sem aceite funcional. O próximo PATCH permanece 0.17.3; não consumido. Etapa 1 continua em progresso.
 - A revisão do seletor de página não justificou uma alteração semântica ainda: em Double, o alvo físico pode ser representado pelo início do spread; a reclamação original não identificou claramente o modo/caminho. O gate precisa de teste manual direcionado, sem confundir com a regressão Long Strip independente.
 - Nenhuma mudança no backend Tsunagu, na branch estável, em main/upstream, bancos, backups, instalação normal ou extensões de terceiros.
+
+
+## Atualização de execução — correção do seletor Double (31/12/2026)
+
+- Moku HEAD de código: `584356444f21452001d97ab0c631b835db163f8d`; PR #2 permanece open/draft, base `work/windows-desktop`, sem merge.
+- `resolvePagedSeekTarget()` agora preserva o número físico digitado quando existe um grupo Double contendo aquela página. Antes retornava `group[0]`, fazendo 18 voltar para 17 e 40 voltar para 39 em spreads deslocados. Se o inventário de spreads não contém a página, não adivinha um grupo anterior.
+- `MangaReader.currentGroup`, virada, cache e progresso continuam resolvendo o spread por `includes(pageNumber)`; por isso guardar a página física exata ainda mostra o mesmo spread. A barra inferior continua usando slots de spread e não foi alterada.
+- Testes atualizados/adicionados para página física exata, URL física selecionada, spread deslocado e exemplos 18/40.
+- Moku Desktop Validation run `52949944103` (#1580), SHA `584356444f21452001d97ab0c631b835db163f8d`: success; Svelte/TypeScript 0 erros e 41 warnings/14 arquivos; traduções passaram; testes unitários `625 passed; 0 failed`; build de produção passou.
+- Windows Rust Validation run `52949944183` (#479), mesmo SHA: success; `13 passed; 0 failed`.
+- Não foi gerado Setup 0.17.3 nem houve teste manual. O seletor está corrigido e validado por código/CI, mas a Etapa 1 permanece parcial até a paridade restante do leitor e o aceite manual. Próximo PATCH segue 0.17.3 (não consumido).

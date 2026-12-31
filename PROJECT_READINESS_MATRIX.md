@@ -6,7 +6,7 @@
 |---|---|---|
 | Organização documental | Concluída nesta etapa | Validar commits e manter a fonte única no Moku. |
 | Moku Test 0.17.2 | Build e checksum verificados; aceite funcional não presumido | Registrar resultado do teste manual quando ocorrer. |
-| Leitor upstream 0.17 | **Port parcial em andamento**; PageTurn e NovelPages oficiais integrados; progresso/cache e identificação de fonte foram ajustados ao chapter ID exato. CI verde no SHA `e73832641f43f4521701d3c4deafca0c616896b0` (Desktop `52949106575`, Rust `52949106795`). | Concluir paridade funcional do restante do leitor, revisar controles/viewers/estado e o seletor relatado; depois CI exato, Setup 0.17.3 e teste manual. Nenhum aceite presumido. |
+| Leitor upstream 0.17 | **Port parcial em andamento**; PageTurn/NovelPages, progresso source-scoped, badges e correção do seletor Double estão integrados. CI verde no SHA `584356444f21452001d97ab0c631b835db163f8d` (Desktop `52949944103`, Rust `52949944183`); 625 testes frontend e 13 Rust. | Concluir paridade funcional de viewers, controles, carregamento e lifecycle; gerar Setup 0.17.3 só após etapa completa, depois teste manual. Seletor 18/40 está coberto por testes, mas falta confirmação visual. |
 | Biblioteca | Planejada após o leitor | Trazer carregamento/renderização preservando Migration, pastas, In Library e edição de capas. |
 | Página da obra | Planejada | Progresso por obra/capítulo e agrupamento de versões alternativas; preservar idioma e contagem. |
 | Extensions / Sources | Planejada | Carga rápida com obras salvas, configuração individual e filtros de idioma. |
@@ -52,3 +52,12 @@ O artefato foi gerado e verificado; isso não comprova aceite funcional em runti
 - Progresso salvo atualiza cache somente para o chapter ID retornado pelo backend. Dois testes novos cobrem variantes com mesmo número e IDs distintos.
 - CI no SHA exato `e73832641f43f4521701d3c4deafca0c616896b0`: Desktop run `52949106575` success — 624/624 unit tests, 0 erros Svelte/TypeScript (41 warnings), traduções e build; Rust run `52949106795` success — 13/13.
 - Nenhum Setup 0.17.3 ou teste manual foi feito. Etapa 1 continua bloqueando Biblioteca e demais frentes.
+
+
+## Atualização de execução — seletor Double (31/12/2026)
+
+- Moku integration HEAD: `584356444f21452001d97ab0c631b835db163f8d`; PR #2 open/draft e sem merge.
+- Correção: seek numérico em Double preserva a página física escolhida dentro do grupo que a contém (ex.: 18 no grupo [17,18], 40 no [39,40]). A barra inferior permanece em slots de spread.
+- Testes específicos 18/40 e URL física selecionada passaram.
+- CI no SHA exato `584356444f21452001d97ab0c631b835db163f8d`: Desktop run `52949944103` success — 625/625 testes, Svelte/TypeScript 0 erros (41 warnings), traduções e build passaram; Windows Rust run `52949944183` success — 13/13.
+- Sem Setup 0.17.3 e sem teste manual; etapa 1 permanece parcial.

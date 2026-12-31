@@ -63,3 +63,13 @@ Primeira fatia funcional do novo ciclo:
 - A indicação visual de fonte/idioma foi adicionada ao cabeçalho de novels. O requisito maior de proveniência ponta a ponta (busca, ficha, biblioteca, sync e idioma) continua aberto; esta mudança cobre somente o leitor.
 - CI no Moku SHA `e73832641f43f4521701d3c4deafca0c616896b0`: Desktop run `52949106575` success (624/624 testes, 0 erros Svelte/TS, 41 warnings, traduções e build); Windows Rust run `52949106795` success (13/13).
 - Sem Setup nem aceite manual. Não declarar a Etapa 1 concluída.
+
+
+## Correção do seletor de página Double (31/12/2026)
+
+- A seleção numérica em modo Double não deve substituir a página física pedida pelo início do spread. O seek agora mantém a página física exata como estado ativo e deixa o viewer encontrar o grupo que a contém.
+- Exemplos cobertos: com offset spreads, a página 18 continua 18 dentro do grupo [17,18], e a página 40 continua 40 dentro de [39,40]. O campo numérico não retrocede para 17/39; a barra inferior continua selecionando slots de spread.
+- Se o inventário atual não tiver grupo contendo o alvo, o helper retorna null em vez de adivinhar um spread anterior.
+- Testes cobrindo página física exata, spread e URL foram aprovados.
+- CI no Moku SHA `584356444f21452001d97ab0c631b835db163f8d`: Desktop run `52949944103` success (625/625 testes, 0 erros Svelte/TS, 41 warnings, traduções e build); Rust run `52949944183` success (13/13).
+- A correção não foi confirmada visualmente no aplicativo; Setup 0.17.3 e aceite manual continuam pendentes.
