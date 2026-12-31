@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { includeCssZoom, zoomPanOffset } from "#lib/components/media/manga/lib/readerZoomLayout.ts";
+import { includeCssZoom, resolveDoubleSpreadFit, zoomPanOffset } from "#lib/components/media/manga/lib/readerZoomLayout.ts";
 
 test("CSS zoom is included in the scale and translation of the drawn page", () => {
   assert.deepEqual(
@@ -28,8 +28,6 @@ test("CSS zoom pan offset keeps the requested translation in screen pixels", () 
 });
 
 
-import { resolveDoubleSpreadFit } from "#lib/components/media/manga/lib/readerZoomLayout.ts";
-
 test("Double Fit Width uses the available width and may overflow vertically", () => {
   assert.deepEqual(
     resolveDoubleSpreadFit("width", 1200, 700, 1.2),
@@ -51,7 +49,11 @@ test("Double Screen and Fill constrain both axes", () => {
   );
   assert.deepEqual(
     resolveDoubleSpreadFit("fill", 1600, 600, 1.0),
-    { height: 596, uncapped: false },
+    { height: 600, uncapped: false },
+  );
+  assert.deepEqual(
+    resolveDoubleSpreadFit("fill", 500, 600, 1.0),
+    { height: 496, uncapped: false },
   );
 });
 
