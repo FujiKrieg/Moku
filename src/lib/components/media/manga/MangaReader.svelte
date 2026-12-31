@@ -15,6 +15,7 @@
   import { markChapterRead, toggleBookmark }                 from "#lib/components/media/manga/lib/chapterActions.ts";
   import { goForward, goBack, jumpToPage }                   from "#lib/components/media/manga/lib/navigation.ts";
   import { ProgressSaver }                                   from "#lib/components/media/manga/lib/progressSaver.ts";
+  import { tsunagu }                                         from "#lib/server-adapters/tsunagu/index.ts";
   import { clampZoom, captureZoomAnchor, restoreZoomAnchor } from "#lib/components/media/manga/lib/zoomHelpers.ts";
   import { clampInspectPan, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
   import { loadChapter, teardownReader, getNextPrefetchUrls, getPagesForChapter, type StartPos } from "#lib/components/media/manga/lib/chapterLoader.ts";
@@ -226,7 +227,7 @@
   let hasNavigated       = false;
   let startPosRef        = { current: "first" as StartPos };
   let tickTimer:     ReturnType<typeof setTimeout> | null = null;
-  const progress = new ProgressSaver();
+  const progress = new ProgressSaver((payload) => tsunagu.updateReadingProgress(payload));
   let progressOwner: { mediaId: string; chapterId: string } | null = null;
 
   $effect(() => {
