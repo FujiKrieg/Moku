@@ -1,3 +1,40 @@
+import type { FitMode } from "#lib/types/settings.ts";
+
+/**
+ * Resolves the vertical size of a paged Double spread.
+ * Width may overflow vertically and Height may overflow horizontally; Screen/Fill
+ * constrain both axes. Original is a fork-specific per-page native-size layout.
+ */
+export function resolveDoubleSpreadFit(
+  fitMode: FitMode,
+  effectiveWidth: number | undefined,
+  effectiveHeight: number | undefined,
+  spreadAspect: number,
+  spreadGap = 4,
+): { height: number | undefined; uncapped: boolean } {
+  const uncapped = fitMode === "width";
+  if (
+    !Number.isFinite(effectiveWidth) || !effectiveWidth ||
+    !Number.isFinite(effectiveHeight) || !effectiveHeight ||
+    !Number.isFinite(spreadAspect) || spreadAspect <= 0
+  ) {
+    return { height: undefined, uncapped };
+  }
+
+  const pagesWidth = Math.max(0, effectiveWidth - spreadGap);
+  switch (fitMode) {
+    case "width":
+      return { height: pagesWidth / spreadAspect, uncapped: true };
+    case "height":
+      return { height: effectiveHeight, uncapped: false };
+    case "original":
+      return { height: undefined, uncapped: false };
+    case "screen":
+    case "fill":
+      return { height: Math.min(effectiveHeight, pagesWidth / spreadAspect), uncapped: false };
+  }
+}
+
 /**
  * CSS zoom scales layout before painting, while the pan remains a composited translation.
  * Divide by zoom so the final on-screen translation stays equal to the requested pan.

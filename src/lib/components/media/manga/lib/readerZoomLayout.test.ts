@@ -26,3 +26,49 @@ test("CSS zoom pan offset keeps the requested translation in screen pixels", () 
   assert.equal(zoomPanOffset(40, 2), 20);
   assert.equal(zoomPanOffset(-12, 3), -4);
 });
+
+
+import { resolveDoubleSpreadFit } from "#lib/components/media/manga/lib/readerZoomLayout.ts";
+
+test("Double Fit Width uses the available width and may overflow vertically", () => {
+  assert.deepEqual(
+    resolveDoubleSpreadFit("width", 1200, 700, 1.2),
+    { height: (1200 - 4) / 1.2, uncapped: true },
+  );
+});
+
+test("Double Fit Height preserves the requested height even when the spread exceeds width", () => {
+  assert.deepEqual(
+    resolveDoubleSpreadFit("height", 900, 700, 2.0),
+    { height: 700, uncapped: false },
+  );
+});
+
+test("Double Screen and Fill constrain both axes", () => {
+  assert.deepEqual(
+    resolveDoubleSpreadFit("screen", 900, 700, 2.0),
+    { height: (900 - 4) / 2, uncapped: false },
+  );
+  assert.deepEqual(
+    resolveDoubleSpreadFit("fill", 1600, 600, 1.0),
+    { height: 596, uncapped: false },
+  );
+});
+
+test("Double Fit Original keeps the fork's independent native-size page layout", () => {
+  assert.deepEqual(
+    resolveDoubleSpreadFit("original", 1200, 700, 1.2),
+    { height: undefined, uncapped: false },
+  );
+});
+
+test("Double fit falls back until its container and spread geometry are measurable", () => {
+  assert.deepEqual(
+    resolveDoubleSpreadFit("width", undefined, 700, 1.2),
+    { height: undefined, uncapped: true },
+  );
+  assert.deepEqual(
+    resolveDoubleSpreadFit("screen", 1200, 0, 1.2),
+    { height: undefined, uncapped: false },
+  );
+});
