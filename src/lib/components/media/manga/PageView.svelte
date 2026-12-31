@@ -7,6 +7,7 @@
   import { createPinchTracker } from "#lib/components/media/manga/lib/pinchZoom.ts";
   import type { PinchTracker }  from "#lib/components/media/manga/lib/pinchZoom.ts";
   import { clampInspectPan, createPageGestures, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
+  import { createPagePanner } from "#lib/components/media/manga/lib/pagePanner.svelte.ts";
   import { READ_LINE_PCT, alignElementToReadLine, holdPosition } from "#lib/components/media/manga/lib/scrollHandler.ts";
   import { isReaderTransitionCurrent, ReaderTransitionEpoch } from "#lib/components/media/manga/lib/readerTransitionGuard.ts";
   import { pageMenuTrigger }    from "#lib/components/media/manga/lib/pageMenuTrigger.ts";
@@ -73,6 +74,7 @@
     onWheel:          (e: WheelEvent) => void;
     onToggleUi:       () => void;
     onSwipe:          (forward: boolean) => void;
+    onTurn:           (dir: 1 | -1) => void;
     bindContainer:    (el: HTMLDivElement) => void;
     onPageChange:     (page: number) => void;
     onChapterChange:  (chapterId: string) => void;
@@ -109,7 +111,7 @@
     style, imgCls, effectiveWidth, effectiveHeight, fitMode, zoom, pageGap, offsetDoubleSpreads, loading, error, pageReady,
     pageGroups, currentGroup, turning, turnDir, transition, rtl,
     tapToToggleBar, pinchZoomEnabled, useBlob, barPosition, normalizePageSize,
-    onGetZoom, onSetZoom, resolveUrl, onTap, onWheel, onToggleUi, onSwipe, bindContainer,
+    onGetZoom, onSetZoom, resolveUrl, onTap, onWheel, onToggleUi, onSwipe, onTurn, bindContainer,
     onPageChange, onChapterChange, onCenterIdxChange, onMarkRead, onAppend, onCrossBoundary, onRetry, onPageMenu,
   }: Props = $props();
 
@@ -175,6 +177,7 @@
     stopHold?.();
     const el = containerEl;
     if (!el || offset <= 0) return;
+    heldOffsetFor = `${readerState.activeChapter?.id ?? ""}:${readerState.pageNumber}`;
     stopHold = holdPosition(el, () => { el.scrollTop = offset * (el.scrollHeight - el.clientHeight); });
   }
 
@@ -825,6 +828,7 @@
   }
 
   function handlePageMouseDown(e: MouseEvent) {
+    panner.release();
     if (style === "longstrip") cancelStripRestore();
     onInspectMouseDown(e);
   }
@@ -837,6 +841,7 @@
   function handlePageWheel(e: WheelEvent) {
     if (style === "longstrip" && !e.ctrlKey) cancelStripRestore();
     if (e.ctrlKey) e.preventDefault();
+    else if (style !== "longstrip") panner.wheel(e);
     handleWheel(e);
   }
 
@@ -853,6 +858,43 @@
   export function beginManualScroll()           { stripRef?.beginManualScroll(); }
   export function endManualScroll()             { stripRef?.endManualScroll(); }
   export function focusViewer()                { containerEl?.focus({ preventScroll: true }); }
+
+  const panner = createPagePanner({
+    getContainer: () => containerEl,
+    getZoom:      () => zoom,
+    isPaged:      () => style !== "longstrip",
+    isRtl:        () => rtl,
+    onMove:       () => stopHold?.(),
+    onTurn:       (dir) => onTurn(dir),
+  });
+  $effect(() => () => panner.destroy());
+
+  export const panReading = panner.reading;
+  export const panVertical = panner.vertical;
+
+  let enterBack = false;
+  let entered = { chapter: "", page: 0 };
+  let heldOffsetFor = "";
+
+  export function enterAtEnd(back = true) { enterBack = back; }
+
+  $effect(() => {
+    const page = readerState.pageNumber;
+    const chapter = readerState.activeChapter?.id ?? "";
+    if (style === "longstrip" || !containerEl || !pageReady) return;
+    untrack(() => {
+      if (entered.chapter === chapter && entered.page === page) return;
+      const atEnd = enterBack && (entered.chapter !== chapter || page < entered.page);
+      entered = { chapter, page };
+      enterBack = false;
+      const key = `${chapter}:${page}`;
+      if (heldOffsetFor === key) return;
+      heldOffsetFor = "";
+      stopHold?.();
+      const el = containerEl!;
+      stopHold = holdPosition(el, () => panner.enter(atEnd));
+    });
+  });
 
   const gestures = createPageGestures({
     getContainer:    () => containerEl,
@@ -941,6 +983,7 @@
   class:fit-fill={imgCls.includes("fit-fill")}
   class:swipeable={style !== "longstrip"}
   class:inspect-active={zoom > 1}
+  class:pan-glide={panner.gliding}
   style={`--reader-zoom:${zoom};${effectiveWidth != null ? `--effective-width:${effectiveWidth}px` : ""}${effectiveHeight != null ? `;--effective-height:${effectiveHeight}px` : ""}`}
   role="application"
   aria-label={t("reader.viewerLabel")}
@@ -949,6 +992,7 @@
   onauxclick={(e) => { if (e.button === 1 && style === "longstrip") e.preventDefault(); }}
   ondblclick={handleDblClick}
   onscroll={style === "longstrip" ? handleScroll : undefined}
+  onscrollend={panner.release}
   onmousedown={handlePageMouseDown}
   onpointerdown={handlePagePointerDown}
   onwheel={handlePageWheel}
