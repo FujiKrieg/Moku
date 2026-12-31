@@ -247,7 +247,8 @@
 
 <style>
   .bottombar {
-    position: fixed; z-index: var(--z-reader-bars);
+    /* Anchor to the reader root in both fullscreen and containerized layouts. */
+    position: absolute; z-index: var(--z-reader-bars);
     bottom: var(--sp-4);
     left: max(var(--sp-4), calc((100% - 1320px) / 2));
     right: max(var(--sp-4), calc((100% - 1320px) / 2));
