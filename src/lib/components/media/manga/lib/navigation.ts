@@ -11,16 +11,29 @@ interface Adjacent {
 
 export type PlayPeel = (dir: 1 | -1) => Promise<boolean>;
 
-function advanceGroup(forward: boolean, adjacent: Adjacent) {
+function advanceGroup(
+  forward: boolean,
+  adjacent: Adjacent,
+  startBoundaryForward: (chapterId: string) => void,
+  startBoundaryBack: (chapterId: string) => void,
+) {
   if (!readerState.pageGroups.length) return;
   const gi = readerState.pageGroups.findIndex(g => g.includes(readerState.pageNumber));
+  if (gi < 0) return;
   if (forward) {
     if (gi < readerState.pageGroups.length - 1) readerState.pageNumber = readerState.pageGroups[gi + 1][0];
-    else if (adjacent.next) readerState.openReader(adjacent.next);
+    else if (adjacent.next) {
+      const needsBoundaryOffset = readerState.pageGroups[gi]?.length === 1;
+      readerState.openReader(adjacent.next);
+      if (needsBoundaryOffset) startBoundaryForward(adjacent.next.id);
+    }
     else readerState.closeReader();
   } else {
     if (gi > 0) readerState.pageNumber = readerState.pageGroups[gi - 1][0];
-    else if (adjacent.prev) readerState.openReader(adjacent.prev);
+    else if (adjacent.prev) {
+      readerState.openReader(adjacent.prev);
+      startBoundaryBack(adjacent.prev.id);
+    }
   }
 }
 
@@ -129,6 +142,7 @@ export function goForward(
   adjacent: Adjacent,
   lastPage: number,
   onMaybeMarkRead: () => void,
+  startBoundaryForward: (chapterId: string) => void,
   playPeel?: PlayPeel,
 ) {
   if (readerState.loading) return;
@@ -139,10 +153,10 @@ export function goForward(
   }
   if (style === "double" && readerState.pageGroups.length) {
     if (transition === "flip") {
-      void tryPeel(1, playPeel, () => fadeAcrossBoundary(1, () => advanceGroup(true, adjacent)));
+      void tryPeel(1, playPeel, () => fadeAcrossBoundary(1, () => advanceGroup(true, adjacent, startBoundaryForward, () => {})));
       return;
     }
-    animateTurn(transition, 1, () => advanceGroup(true, adjacent));
+    animateTurn(transition, 1, () => advanceGroup(true, adjacent, startBoundaryForward, () => {}));
     return;
   }
   if (!readerState.pageUrls.length) return;
@@ -162,20 +176,25 @@ export function goBack(
   style: string,
   transition: string,
   adjacent: Adjacent,
+  startAtLastPage: (chapterId: string) => void,
+  startBoundaryBack: (chapterId: string) => void,
   playPeel?: PlayPeel,
 ) {
   if (readerState.loading) return;
   if (readerState.turning) return;
   if (style === "longstrip") {
-    if (adjacent.prev) readerState.openReader(adjacent.prev);
+    if (adjacent.prev) {
+      readerState.openReader(adjacent.prev);
+      startAtLastPage(adjacent.prev.id);
+    }
     return;
   }
   if (style === "double" && readerState.pageGroups.length) {
     if (transition === "flip") {
-      void tryPeel(-1, playPeel, () => fadeAcrossBoundary(-1, () => advanceGroup(false, adjacent)));
+      void tryPeel(-1, playPeel, () => fadeAcrossBoundary(-1, () => advanceGroup(false, adjacent, () => {}, startBoundaryBack)));
       return;
     }
-    animateTurn(transition, -1, () => advanceGroup(false, adjacent));
+    animateTurn(transition, -1, () => advanceGroup(false, adjacent, () => {}, startBoundaryBack));
     return;
   }
   if (!readerState.pageUrls.length) return;
@@ -185,7 +204,10 @@ export function goBack(
       return;
     }
     animateTurn(transition, -1, () => { readerState.pageNumber--; });
-  } else if (adjacent.prev) readerState.openReader(adjacent.prev);
+  } else if (adjacent.prev) {
+    readerState.openReader(adjacent.prev);
+    startAtLastPage(adjacent.prev.id);
+  }
 }
 
 export function jumpToPage(

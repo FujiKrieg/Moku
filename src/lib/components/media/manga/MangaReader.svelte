@@ -226,7 +226,7 @@
     appending = false;
   }
   let hasNavigated       = false;
-  let startPosRef        = { current: "first" as StartPos };
+  let startPosRef        = { current: "first" as StartPos, exactPage: 1 };
   let tickTimer:     ReturnType<typeof setTimeout> | null = null;
   const progress = new ProgressSaver(async (payload) => {
     const saved = await tsunagu.updateReadingProgress(payload);
@@ -379,10 +379,22 @@
     applySettings({ readerZoom: next });
   }
 
-  function crossBoundary(dir: 1 | -1, _targetPage: number) {
+  function setChapterStartPosition(chapterId: string, position: StartPos, exactPage = 1) {
+    startPosRef.current = position;
+    startPosRef.exactPage = exactPage;
+    // Physical boundary turns override openReader's default chapter-first marker.
+    readerState.clearChapterStartAtFirstPage(chapterId);
+  }
+
+  const startAtLastPage = (chapterId: string) => setChapterStartPosition(chapterId, "last");
+  const startBoundaryForward = (chapterId: string) => setChapterStartPosition(chapterId, "boundaryForward");
+  const startBoundaryBack = (chapterId: string) => setChapterStartPosition(chapterId, "boundaryBack");
+
+  function crossBoundary(dir: 1 | -1, targetPage: number) {
     const ch = dir === 1 ? adjacent.next : adjacent.prev;
     if (!ch) return;
     readerState.openReader(ch, readerState.activeManga);
+    setChapterStartPosition(ch.id, "exact", targetPage);
   }
 
   function primedJump(page: number) {
@@ -458,8 +470,8 @@
 
   function turnPage(dir: 1 | -1) {
     if (style !== "longstrip") pageViewRef?.enterAtEnd(dir < 0);
-    if (dir > 0) goForward(style, transition, adjacent, lastPage, maybeMarkCurrentRead, playPeel);
-    else goBack(style, transition, adjacent, playPeel);
+    if (dir > 0) goForward(style, transition, adjacent, lastPage, maybeMarkCurrentRead, startBoundaryForward, playPeel);
+    else goBack(style, transition, adjacent, startAtLastPage, startBoundaryBack, playPeel);
   }
 
   function stepReading(dir: 1 | -1) {
@@ -480,7 +492,7 @@
   function retryChapter() {
     const ch = readerState.activeChapter, manga = readerState.activeManga;
     if (!ch || !manga) return;
-    loadChapter(manga.id, ch.id, useBlob, abortCtrl, startPosRef, markedRead, adjacent);
+    loadChapter(manga.id, ch.id, useBlob, abortCtrl, startPosRef, markedRead, style === "double", effectiveReaderSettings.offsetDoubleSpreads ?? false, adjacent);
   }
 
   function handleCloseReader() {
@@ -602,7 +614,7 @@
           manga.id, manga.title, manga.thumbnailUrl,
           ch.id, ch.name, readerState.pageNumber,
         );
-        loadChapter(manga.id, ch.id, useBlob, abortCtrl, startPosRef, markedRead, adjacent);
+        loadChapter(manga.id, ch.id, useBlob, abortCtrl, startPosRef, markedRead, style === "double", effectiveReaderSettings.offsetDoubleSpreads ?? false, adjacent);
       });
     }
   });
@@ -652,7 +664,7 @@
 
     untrack(() => {
       cancelStripAppend();
-      const resumeTo = readerState.resumePage;
+      const resumeTo = readerState.pageNumber;
       const offset = readerState.resumeOffset;
       readerState.resumeOffset = 0;
       visibleChapterId = ch.id;

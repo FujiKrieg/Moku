@@ -1,12 +1,12 @@
 import { readerState }                                          from "#lib/state/mangaReader.svelte.ts";
 import { seriesState }                          from "#lib/state/series.svelte.ts";
 import { baseUrl }                                             from "#lib/server-adapters/tsunagu/gql.ts";
-import { fetchPages }                                         from "./pageLoader";
+import { buildPageGroups, fetchPages } from "./pageLoader";
 import { cancelQueuedFetches, revokeBlobUrl, preloadBlobUrls } from "#lib/core/cache/imageCache.ts";
 import { clearResolvedUrlCache, clearPageCache, cancelMeasureQueue } from "#lib/core/cache/pageCache.ts";
 import { clearPdfChapterCache }                                from "#lib/core/cache/pdfPageUrl.ts";
 import { t }                                                   from "#lib/i18n/index.svelte.ts";
-import { resolveInitialChapterPage } from "./chapterStartPolicy.ts";
+import { resolveChapterNavigationPage, resolveInitialChapterPage, type ChapterNavigationStart } from "./chapterStartPolicy.ts";
 
 function absolutePageUrl(p: string): string {
   if (p.startsWith("http")) return p;
@@ -53,7 +53,7 @@ export async function getPagesForChapter(
   return fetchPages(mangaId, chapterId, useBlob, signal, priorityPage);
 }
 
-export type StartPos = "first" | "chapterFirst";
+export type StartPos = ChapterNavigationStart;
 
 export function getPrevPrefetchUrls(): string[] | null {
   return prevPrefetch && prevPrefetch.urls.length > 0 ? prevPrefetch.urls : null;
@@ -67,8 +67,10 @@ export async function loadChapter(
   id: string,
   useBlob: boolean,
   abortCtrl: { current: AbortController | null },
-  startPos: { current: StartPos },
+  startPos: { current: StartPos; exactPage: number },
   markedRead: Set<string>,
+  doublePage: boolean,
+  offsetDoubleSpreads: boolean,
   adjacent: { prev: { id: string } | null; next: { id: string } | null },
 ) {
   abortCtrl.current?.abort();
@@ -127,12 +129,20 @@ export async function loadChapter(
     if (urls.length === 0) throw new Error(t("reader.noPages"));
     readerState.pageUrls = urls;
     current = { chapterId: id, urls };
-    if (useBlob && resumeTo > 1) {
-      const lo = Math.max(0, resumeTo - 2);
-      const hi = Math.min(urls.length, resumeTo + 4);
+    const groups = doublePage ? buildPageGroups(urls, offsetDoubleSpreads) : [];
+    const target = resolveChapterNavigationPage(
+      pos,
+      urls.length,
+      doublePage,
+      startPos.exactPage,
+      groups,
+      resumeTo,
+    );
+    if (useBlob && target != null && target > 1) {
+      const lo = Math.max(0, target - 2);
+      const hi = Math.min(urls.length, target + 4);
       preloadBlobUrls(urls.slice(lo, hi), 900);
     }
-    const target = resumeTo > 1 ? Math.min(resumeTo, urls.length || resumeTo) : null;
     if (target != null) readerState.pageNumber = target;
     readerState.pageReady = true;
     readerState.loading   = false;

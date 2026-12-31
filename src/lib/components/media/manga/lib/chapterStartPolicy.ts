@@ -27,3 +27,48 @@ export function resolveInitialChapterPage(
   if (validPage(savedProgressPage)) return savedProgressPage;
   return chapterUnread && validPage(lastPageRead) ? lastPageRead : 0;
 }
+
+
+export type ChapterNavigationStart =
+  | "first"
+  | "chapterFirst"
+  | "last"
+  | "boundaryForward"
+  | "boundaryBack"
+  | "exact";
+
+/**
+ * Resolves an explicit page position requested by a chapter-boundary turn.
+ * The groups are the same physical page groups used by the Double viewer.
+ */
+export function resolveChapterNavigationPage(
+  position: ChapterNavigationStart,
+  pageCount: number,
+  doublePage: boolean,
+  exactPage: number,
+  pageGroups: readonly (readonly number[])[],
+  resumePage: number,
+): number | null {
+  if (!Number.isSafeInteger(pageCount) || pageCount < 1) return null;
+  const clamp = (page: number) => Math.max(1, Math.min(pageCount, page));
+
+  switch (position) {
+    case "last":
+      return pageCount;
+    case "boundaryForward":
+      return doublePage && pageCount > 1 ? 2 : 1;
+    case "boundaryBack": {
+      if (!doublePage) return pageCount;
+      const last = pageGroups[pageGroups.length - 1];
+      if (last?.length === 1 && pageGroups.length > 1) {
+        return pageGroups[pageGroups.length - 2]?.[0] ?? pageCount;
+      }
+      return pageCount;
+    }
+    case "exact":
+      return Number.isSafeInteger(exactPage) && exactPage > 0 ? clamp(exactPage) : 1;
+    case "first":
+    case "chapterFirst":
+      return Number.isSafeInteger(resumePage) && resumePage > 0 ? clamp(resumePage) : null;
+  }
+}
