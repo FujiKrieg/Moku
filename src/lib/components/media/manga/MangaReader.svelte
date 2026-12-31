@@ -319,7 +319,7 @@
 
   function moveVertical(direction: -1 | 1, byPage: boolean) {
     if (style !== "longstrip") {
-      if (direction < 0) goPrev(); else goNext();
+      if (!pageViewRef?.panVertical(direction, byPage)) turnPage(direction);
       return;
     }
 
@@ -448,12 +448,22 @@
 
   const playPeel = (dir: 1 | -1) => pageViewRef?.playPeel(dir) ?? Promise.resolve(false);
 
+  function turnPage(dir: 1 | -1) {
+    if (style !== "longstrip") pageViewRef?.enterAtEnd(dir < 0);
+    if (dir > 0) goForward(style, transition, adjacent, lastPage, maybeMarkCurrentRead, playPeel);
+    else goBack(style, transition, adjacent, playPeel);
+  }
+
+  function stepReading(dir: 1 | -1) {
+    if (style === "longstrip" || !pageViewRef?.panReading(dir)) turnPage(dir);
+  }
+
   const goNext = $derived(rtl
-    ? () => goBack(style, transition, adjacent, playPeel)
-    : () => goForward(style, transition, adjacent, lastPage, maybeMarkCurrentRead, playPeel));
+    ? () => stepReading(-1)
+    : () => stepReading(1));
   const goPrev = $derived(rtl
-    ? () => goForward(style, transition, adjacent, lastPage, maybeMarkCurrentRead, playPeel)
-    : () => goBack(style, transition, adjacent, playPeel));
+    ? () => stepReading(1)
+    : () => stepReading(-1));
 
   function handleSwipe(forward: boolean) {
     if (forward) goNext(); else goPrev();
@@ -920,6 +930,7 @@
     onWheel={handleWheel}
     onToggleUi={toggleUiVisibility}
     onSwipe={handleSwipe}
+    onTurn={(dir) => turnPage(dir)}
     {bindContainer}
     onPageChange={(p) => { readerState.pageNumber = p; }}
     onChapterChange={(id) => { visibleChapterId = id; }}
