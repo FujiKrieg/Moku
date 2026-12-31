@@ -227,7 +227,20 @@
   let hasNavigated       = false;
   let startPosRef        = { current: "first" as StartPos };
   let tickTimer:     ReturnType<typeof setTimeout> | null = null;
-  const progress = new ProgressSaver((payload) => tsunagu.updateReadingProgress(payload));
+  const progress = new ProgressSaver(async (payload) => {
+    const saved = await tsunagu.updateReadingProgress(payload);
+    // The chapter ID is the persisted source identity; refresh only that row.
+    seriesState.patchChapters(payload.libraryEntryId, chapters => chapters.map(chapter =>
+      chapter.id === saved.chapterId
+        ? {
+            ...chapter,
+            readingProgress: { progress: saved.progress, completed: saved.completed },
+            read: saved.completed,
+          }
+        : chapter
+    ));
+    return saved;
+  });
   let progressOwner: { mediaId: string; chapterId: string } | null = null;
 
   $effect(() => {
