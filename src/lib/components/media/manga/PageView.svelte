@@ -206,9 +206,20 @@
     if (!anchor) return;
 
     const strip = stripRef;
+    const nextCenter = Math.max(0, lastCenterIdx - removedPages);
     void strip.holdInPlace(anchor, () => {
       stripChunks = stripChunks.slice(drop);
-      strip.notifyScrollCenter(Math.max(0, lastCenterIdx - removedPages));
+    }).then(() => {
+      // The reactive stripChunks effect resets lastCenterIdx while Svelte
+      // reconciles the retained slots. Restore the same visual page index
+      // after the DOM has been trimmed so progress/resume reads a valid slot.
+      lastCenterIdx = nextCenter;
+      const retainedPage = flatPages[nextCenter];
+      if (retainedPage) {
+        lastTrackedPage = retainedPage.localIndex + 1;
+        lastTrackedChapter = retainedPage.chapterId;
+      }
+      strip.notifyScrollCenter(nextCenter);
     });
   }
 
