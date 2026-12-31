@@ -57,12 +57,14 @@ Se o build falhar antes de produzir um Setup, a versão reservada pode ser reuti
 | Data | Versão | Moku (código) | Tsunagu (código) | Workflow | Instalador | SHA-256 | Situação |
 |---|---|---|---|---|---|---|---|
 | 30/12/2026 | 0.16.0 | `dba30c9fc3d7f62d204afa3c9b07ab84e22d6879` | `ddd4ce57ea7a33bd4554c7c9a906f4d381586592` | [52748760005](https://github.com/mYagoSec/Moku/actions/runs/52748760005) | `Moku-Test_0.16.0_x64-setup.exe` | `a6d69dfcd574248b559759fad418bdad08677eae2683f069d924ea73a0150e9f` | Entregue para teste; comportamento manual relatado como regressivo pelo usuário em 30/12/2026. |
+| 31/12/2026 | 0.17.1 | `0aea6bb254629ce4c2cdee75e861f5921fa2deaa` | `296015172b9d55404c51c20244ed03c43e743aa2` | [52897308471](https://github.com/mYagoSec/Moku/actions/runs/52897308471) | `Moku-Test_0.17.1_x64-setup.exe` | `9ea125dcae2c3d8014a763bdd7681016c9e0521473d0f61506ad26c50fe9b831` | Gerado e testado pelo usuário; reprovado funcionalmente em 31/12/2026. Versão consumida; não reutilizar. |
 
 ## 5. Próxima numeração
 
-- Se o próximo build continuar na linha de código `0.16.x`, usar **`0.16.1`**.
-- Se uma futura etapa incorporar a base oficial `0.17.0`, o primeiro Setup próprio posterior deve ser **`0.17.1`**, evitando confundir o instalador customizado com o número oficial `0.17.0`.
-- Não decidir a base de código do próximo build por este documento. A identificação do último build funcional anterior ao Setup `0.16.0` precisa ser confirmada pelo histórico de teste/conversa do usuário. Não presumir que Moku Test #28 seja esse build.
+- A versão `0.17.1` já foi gerada, entregue e testada pelo usuário; ela está consumida mesmo tendo sido reprovada funcionalmente.
+- O próximo Setup desta linha recebe **`0.17.2`**. Esta versão está reservada para o candidato de validação do leitor em preparação, mas ainda não há artefato produzido.
+- Qualquer rebuild posterior exige novo PATCH. Não reutilizar `0.17.1` nem `0.17.2` depois que um Setup correspondente tiver sido criado.
+- Mudanças de funcionalidade mais amplas continuam sujeitas às regras SemVer da seção 1.
 
 ## 6. Responsabilidade de continuidade
 

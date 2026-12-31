@@ -1,5 +1,5 @@
 name: Windows Test Installer
-# Experimental upstream 0.17 reader integration candidate (fork-owned version 0.17.1).
+# Experimental upstream 0.17 reader integration candidate (fork-owned version 0.17.2).
 # Builds only the isolated Windows x64 Moku Test NSIS Setup from exact Moku/Tsunagu fork revisions.
 # Uploads the Setup plus checksum and manifest as an Actions artifact; does not tag or publish a release.
 # Manual Windows acceptance remains mandatory even when all CI gates pass.
