@@ -395,15 +395,19 @@
     pauseAutoScroll();
   }
 
-  export function onPointerMove(e: MouseEvent | PointerEvent) {
+  function moveDrag(clientX: number, clientY: number) {
     if (!stripDragging) return;
-    const dx = e.clientX - stripDragStartX;
-    const dy = e.clientY - stripDragStartY;
+    const dx = clientX - stripDragStartX;
+    const dy = clientY - stripDragStartY;
     if (!stripDragMoved && Math.abs(dx) + Math.abs(dy) > 4) stripDragMoved = true;
     if (containerEl) {
       if (containerEl.scrollWidth > containerEl.clientWidth + 1) containerEl.scrollLeft = stripScrollStartX - dx;
       containerEl.scrollTop = stripScrollStart - dy;
     }
+  }
+
+  export function onPointerMove(e: PointerEvent) {
+    moveDrag(e.clientX, e.clientY);
   }
 
   export function onPointerUp() {
@@ -426,10 +430,8 @@
 
   export function onMouseMove(e: MouseEvent) {
     midScrollCurrentY = e.clientY;
-    onPointerMove(e);
+    moveDrag(e.clientX, e.clientY);
   }
-
-  export const onPointerDown = startDrag;
 
   export function consumeTap(): boolean {
     if (stripDragMoved) { stripDragMoved = false; return true; }
