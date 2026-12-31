@@ -52,17 +52,21 @@ jobs:
             "X-GitHub-Api-Version" = "2022-11-28"
             "User-Agent" = "Moku-Test-Installer"
           }
-          $uri = "https://api.github.com/repos/mYagoSec/Moku/actions/runs?head_sha=$env:MOKU_SHA&per_page=100"
+          # Query recent runs without depending on the API head_sha query filter.
+          # The exact commit SHA is the authoritative identity of the source revision.
+          $uri = "https://api.github.com/repos/mYagoSec/Moku/actions/runs?per_page=100"
           $required = @("Moku Desktop Validation", "Windows Rust Validation")
           $deadline = (Get-Date).AddMinutes(45)
           $verified = @{}
 
+          Write-Host "Waiting for Moku CI on branch $env:MOKU_BRANCH at exact SHA $env:MOKU_SHA."
+
           while ((Get-Date) -lt $deadline) {
             $response = Invoke-RestMethod -Uri $uri -Headers $headers -Method Get
             $exactRuns = @($response.workflow_runs | Where-Object {
-              $_.head_branch -eq $env:MOKU_BRANCH -and
               $_.head_sha -eq $env:MOKU_SHA -and $_.event -in @("push", "pull_request")
             } | Sort-Object created_at -Descending)
+            Write-Host "Recent workflow runs returned: $(@($response.workflow_runs).Count); matching exact SHA: $($exactRuns.Count)."
 
             foreach ($workflowName in $required) {
               if ($verified.ContainsKey($workflowName)) { continue }
