@@ -7,7 +7,7 @@
 | Item | Estado |
 |---|---|
 | Branch Moku | integration/upstream-017-reader-port-20261230 |
-| HEAD atual Moku (reader port + navigation + novel cache consistency + CI) | 8582b32f233442347651f5d21c4b5ecc1780d778 |
+| HEAD atual Moku (reader port + chapter navigation + Double fit restoration + CI) | cdab6171e0a28a2eff4da8783a1a0c3906ea45b2 |
 | Commit de limpeza documental Moku | c65841e1cd29f36c2f1476fbcd84a472d0be2f34 |
 | SHA do código Moku no Setup 0.17.2 | ec582d6fda1347aca4c7f9a31cb616e6e88227d7 |
 | Branch Tsunagu | integration/upstream-017-reader-port-20261230 |
@@ -16,7 +16,7 @@
 | Setup | Moku-Test_0.17.2_x64-setup.exe |
 | Workflow Setup | 52924743080 — success |
 | SHA-256 | b0e4f4dc3847c39abdb3bab6753992f5d7a9ea5edb76b788fd6ac816a7f995c3 |
-| Aceite funcional | Setup 0.17.2 sem aceite presumido; port, seletor Double, posição nas bordas e retomada de novel passaram CI até SHA 8582b32f, mas ainda não foram instalados/testados manualmente |
+| Aceite funcional | Setup 0.17.2 sem aceite presumido; port, seletor Double, bordas entre capítulos, retomada de novel e fit Double passaram CI até SHA cdab6171, mas ainda não foram instalados/testados manualmente |
 | Próximo PATCH | 0.17.3; 0.17.2 já foi consumido |
 
 Os commits de limpeza acima foram aplicados nas branches de integração. Os SHAs funcionais empacotados no Setup são distintos dos commits documentais. Revalidar os heads antes de agir.
@@ -110,3 +110,15 @@ Trabalhar somente nas branches indicadas; não tocar em main/upstream, dados loc
 - Moku Desktop Validation run 52951799153 (#1583), SHA 8582b32f233442347651f5d21c4b5ecc1780d778: success; Svelte/TypeScript 0 erros, 41 warnings em 14 arquivos; traduções passaram; unit tests 632 passed; 0 failed; build frontend de produção passou.
 - Windows Rust Validation run 52951799167 (#482), mesmo SHA: success; 13 passed; 0 failed.
 - Sem Setup 0.17.3, sem teste visual/funcional do PC e sem aceite manual. PATCH 0.17.3 permanece reservado/não consumido. Etapa 1 continua em progresso.
+
+
+## Atualização de execução — fit independente do DoubleViewer (31/12/2026)
+
+- Moku HEAD de código: cdab6171e0a28a2eff4da8783a1a0c3906ea45b2; PR #2 continua open/draft, base work/windows-desktop, sem merge.
+- O DoubleViewer voltou a distinguir Fit Width, Fit Height e Screen/Fill como no upstream 0.17. Fit Width calcula a altura pela largura disponível e não limita a altura (pode rolar verticalmente); Fit Height mantém a altura disponível e permite overflow horizontal; Screen/Fill limitam ambos os eixos.
+- O Fit Original foi preservado como implementação própria do fork: dimensão nativa por página, reduzindo apenas quando excede os limites. Não foi substituído pelo cálculo upstream de altura natural uniforme.
+- O alinhamento do spread usa safe center para que, quando houver overflow horizontal, a primeira borda continue acessível.
+- Helper resolveDoubleSpreadFit e cinco testes novos cobrem os modos e a geometria ainda não mensurável.
+- Moku Desktop Validation run 52952538579 (#1587), SHA cdab6171e0a28a2eff4da8783a1a0c3906ea45b2: success; Svelte/TypeScript 0 erros, 41 warnings em 14 arquivos; traduções passaram; unit tests 637 passed; 0 failed; build frontend de produção passou.
+- Windows Rust Validation run 52952538660 (#486), mesmo SHA: success; 13 passed; 0 failed.
+- Sem Setup 0.17.3 e sem teste manual/visual no PC. PATCH 0.17.3 permanece reservado/não consumido. A Etapa 1 ainda não está concluída.

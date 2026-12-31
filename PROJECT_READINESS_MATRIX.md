@@ -6,7 +6,7 @@
 |---|---|---|
 | Organização documental | Concluída nesta etapa | Validar commits e manter a fonte única no Moku. |
 | Moku Test 0.17.2 | Build e checksum verificados; aceite funcional não presumido | Registrar resultado do teste manual quando ocorrer. |
-| Leitor upstream 0.17 | **Port parcial em andamento**; PageTurn/NovelPages, progresso source-scoped, badges, seletor Double, bordas de capítulo e retomada de novel/cache alinhados. CI verde no SHA `8582b32f233442347651f5d21c4b5ecc1780d778` (Desktop `52951799153`, Rust `52951799167`); 632 testes frontend e 13 Rust. | Concluir paridade funcional de viewers, controles, loading e lifecycle; depois Setup 0.17.3 e teste manual. Seletor, bordas e cache têm cobertura automatizada, mas ainda falta confirmação visual. |
+| Leitor upstream 0.17 | **Port parcial em andamento**; PageTurn/NovelPages, progresso source-scoped, seletor Double, navegação de borda, retomada novel e fit independente Width/Height estão integrados. CI verde no SHA `cdab6171e0a28a2eff4da8783a1a0c3906ea45b2` (Desktop `52952538579`, Rust `52952538660`); 637 testes frontend e 13 Rust. | Concluir paridade funcional de viewers, controles, loading e lifecycle; depois Setup 0.17.3 e teste manual. Ainda falta confirmação visual de seletor, navegação e fit. |
 | Biblioteca | Planejada após o leitor | Trazer carregamento/renderização preservando Migration, pastas, In Library e edição de capas. |
 | Página da obra | Planejada | Progresso por obra/capítulo e agrupamento de versões alternativas; preservar idioma e contagem. |
 | Extensions / Sources | Planejada | Carga rápida com obras salvas, configuração individual e filtros de idioma. |
@@ -80,3 +80,13 @@ O artefato foi gerado e verificado; isso não comprova aceite funcional em runti
 - Helper readingProgressForChapter() cobre seleção por capítulo exato, null autoritativo e fallback quando a linha ainda não foi carregada.
 - CI SHA 8582b32f233442347651f5d21c4b5ecc1780d778: Desktop run 52951799153 success — 632/632 testes, 0 erros Svelte/TypeScript (41 warnings), traduções e build; Rust run 52951799167 success — 13/13.
 - Sem Setup 0.17.3 e sem teste manual. Etapa 1 permanece em andamento.
+
+
+## Atualização de execução — fit do DoubleViewer (31/12/2026)
+
+- Moku integration HEAD: cdab6171e0a28a2eff4da8783a1a0c3906ea45b2; PR #2 open/draft e sem merge.
+- Restaurada a semântica upstream separada: Fit Width calcula o spread pela largura e pode exceder a altura; Fit Height usa a altura pedida e pode exceder a largura; Screen/Fill limitam ambos os eixos. O Fit Original customizado do fork foi preservado.
+- Alinhamento safe center permite scroll até o começo do spread em overflow horizontal.
+- Testes novos: Width, Height, Screen/Fill, Original e falta de geometria/medidas.
+- CI no SHA cdab6171e0a28a2eff4da8783a1a0c3906ea45b2: Desktop run 52952538579 success — 637/637 testes, 0 erros Svelte/TypeScript (41 warnings), traduções e build; Rust run 52952538660 success — 13/13.
+- Sem Setup 0.17.3 e sem teste manual. Etapa 1 continua em andamento.

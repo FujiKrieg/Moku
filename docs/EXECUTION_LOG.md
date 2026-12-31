@@ -667,3 +667,26 @@ No momento desta entrada, a mudança de versão/workflow está sendo preparada p
 ### Resultado e limites
 - A consistência de retomada/cache do novel está coberta por código e testes; ainda não houve Setup 0.17.3 nem teste manual/visual no Windows.
 - Etapa 1 continua em andamento; PR #2 open/draft, base work/windows-desktop, sem merge. Sem alterações funcionais no Tsunagu ou dados locais.
+
+
+## 31/12/2026 — restauração dos modos independentes Fit Width e Fit Height no DoubleViewer
+
+### Diagnóstico
+- Comparação com Moku upstream 0.17 mostrou que o helper spreadHeight upstream diferencia Width, Height e Screen. No fork, o cálculo antigo aplicava min(effectiveHeight, effectiveWidth / spreadAspect) a todos os modos, colapsando Width e Height no comportamento Screen.
+- O container interno também usava justify-content:center; em overflow horizontal isso podia distribuir o excedente para os dois lados e esconder a borda inicial. O upstream usa safe center.
+- Fit Original do fork é uma decisão própria, com sizing nativo por página e redução apenas quando excede limites. Foi preservado e não recebeu o cálculo upstream de alturas naturais por spread.
+
+### Alteração
+- Moku commit de implementação fdb35af9bbf20c31ab542a01d24d6feb04dcc3ee (parent ae7396657f0e3cf48aa51f4272c323b5b0d8c21f): adiciona resolveDoubleSpreadFit em readerZoomLayout.ts, aplica a função no DoubleViewer, permite max-height:none no Fit Width e usa justify-content:safe center.
+- Moku commit de teste cdab6171e0a28a2eff4da8783a1a0c3906ea45b2 (parent fdb35af9bbf20c31ab542a01d24d6feb04dcc3ee): corrige expectativa Fill width-limited e acrescenta teste Fill limited by width.
+- Cinco novos testes para Width, Height, Screen/Fill, Original e falta de geometria mensurável.
+
+### CI no SHA exato cdab6171e0a28a2eff4da8783a1a0c3906ea45b2
+- Moku Desktop Validation run 52952538579 (#1587): success. Svelte/TypeScript: 0 erros e 41 warnings em 14 arquivos; traduções passaram; unit tests 637 passed; 0 failed; build frontend de produção passou.
+- Windows Rust Validation run 52952538660 (#486): success; 13 passed; 0 failed.
+
+### Resultado e limites
+- Fit Width/Height/Screen/Fill e alinhamento seguro foram corrigidos no código e CI. Fit Original do fork permaneceu intacto.
+- Não houve Setup 0.17.3 nem teste visual/manual no Windows. Não declarar aceite do leitor ou da Etapa 1.
+- Moku branch segue integration/upstream-017-reader-port-20261230; PR #2 permanece open/draft, base work/windows-desktop, sem merge. PATCH 0.17.3 continua reservado/não consumido.
+- Nenhum backend Tsunagu, main, upstream, stable, dado local, banco, backup, instalação normal ou extensão de terceiros foi alterado.

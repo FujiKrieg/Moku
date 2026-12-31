@@ -102,3 +102,14 @@ Global Search, edição de capas, Migration, In Library/folder picker e Popular 
 - Três testes asseguram null autoritativo, correspondência por chapter ID entre variantes de mesmo número e fallback sem cache.
 - CI exato: Desktop run 52951799153 (#1583) success — 632/632 unit tests, Svelte/TS 0 erros (41 warnings), traduções e build; Windows Rust run 52951799167 (#482) success — 13/13.
 - Sem Setup 0.17.3 nem teste manual. Continuar paridade e validação de runtime antes da Etapa 2.
+
+
+## Registro de execução — comportamento independente de fit Double (31/12/2026)
+
+- Moku integration HEAD: cdab6171e0a28a2eff4da8783a1a0c3906ea45b2.
+- A regra de dimensionamento do DoubleViewer foi extraída para resolveDoubleSpreadFit e aplicada ao viewer. Fit Width fixa a largura do spread e permite transbordo vertical; Fit Height fixa altura e permite transbordo horizontal; Screen/Fill limitam ambos.
+- O container interno usa justify-content:safe center para preservar a borda inicial em overflow.
+- Fit Original continua customizado pelo fork (native per-page CSS pixel size, shrink-only-if-overflow); não transplantar altura natural uniforme do upstream.
+- Cinco testes cobrem Width, Height, Screen/Fill, Original e geometria não mensurável.
+- CI exato: Desktop run 52952538579 (#1587) success — 637/637 testes, 0 erros Svelte/TS (41 warnings), traduções e build; Windows Rust run 52952538660 (#486) success — 13/13.
+- Sem Setup 0.17.3 nem teste visual. Etapa 1 segue aberta.

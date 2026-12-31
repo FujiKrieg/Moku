@@ -92,3 +92,13 @@ Primeira fatia funcional do novo ciclo:
 - Três testes novos cobrem: cached null sobrepõe snapshot antigo; variantes com mesmo número selecionam apenas o ID exato; fallback quando o capítulo não está cacheado.
 - CI Moku SHA 8582b32f233442347651f5d21c4b5ecc1780d778: Desktop run 52951799153 success (632/632 testes, 0 erros Svelte/TS, 41 warnings, traduções e build); Windows Rust run 52951799167 success (13/13).
 - Sem Setup e sem aceite manual; a Etapa 1 continua em progresso.
+
+
+## Fit do leitor Double — separar Width, Height e Screen (31/12/2026)
+
+- Fit Width em Double usa a largura disponível para determinar a altura do spread e não limita a altura ao espaço visível; o usuário pode rolar verticalmente.
+- Fit Height usa a altura efetiva disponível mesmo quando o spread excede a largura; o usuário pode rolar horizontalmente. O alinhamento safe center mantém a borda inicial acessível.
+- Screen/Fill continuam limitando os dois eixos para manter o spread visível.
+- Fit Original preserva a lógica por página do fork: tamanho nativo em CSS pixels quando cabe e redução apenas para caber nos limites. Não aplicar o cálculo uniforme upstream de altura natural.
+- Helper resolveDoubleSpreadFit com cinco testes unitários. CI no SHA cdab6171e0a28a2eff4da8783a1a0c3906ea45b2: Desktop run 52952538579 success (637/637 testes, 0 erros Svelte/TS, 41 warnings, traduções e build); Windows Rust run 52952538660 success (13/13).
+- Sem Setup ou teste visual/manual; comportamento precisa ser confirmado no Windows.
