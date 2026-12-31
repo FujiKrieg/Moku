@@ -244,3 +244,19 @@ Classificações permitidas: relatado, reproduzido, presente no código antigo, 
 UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md; UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md; EXTENSION_PORTABILITY_AND_MULTILINGUAL_SOURCE_PLAN_2026-12-30.md; ADR-0001 e sua versão Tsunagu arquivada; as três auditorias completas; USER_FEEDBACK_AND_REMEDIATION_ARCHIVE_2026-12-20.md; feedback/contexto arquivados; READER_NAVIGATION_REGRESSION_2026-12-30.md; READER_RELIABILITY_CONTINUITY_2026-12-29.md.
 
 O catálogo deve ser refinado por comparação com commits, código e aceites. A memória humana do usuário não é a única fonte.
+
+
+## 9. Requisitos transversais adicionais encontrados nas auditorias
+
+| ID | Prioridade | Área | Requisito |
+|---|---|---|---|
+| X-01 | P1 | Segurança de capas | Proxy de capas valida destino e scheme; rejeitar loopback, rede privada e endpoints internos sem autorização; não transformar URL local inválida em HTTPS/porta errada. Testar URLs antigas persistidas e fontes externas. |
+| X-02 | P1 | Integridade de cache de capa | Manter capa anterior até nova estar pronta; associar capa à obra correta; não sobrescrever override personalizado quando a origem muda; falha de URL não deve deixar a ficha vazia. |
+| X-03 | P1 | Startup/readiness | Backend, sandbox, inspeção de extensões e aquecimento de capas não devem bloquear indefinidamente o uso da interface. Reutilizar inspeção quando artefato não mudou; readiness deve reportar estágios reais e permitir conteúdo progressivo. |
+| X-04 | P1 | Concorrência e responsividade | Tarefas de fundo cedem recursos para leitura, navegação e ações interativas; limites por fonte, cancelamento de trabalho obsoleto e ausência de fan-out ilimitado. Medir antes/depois. |
+| X-05 | P1 | Acessibilidade de menus | Menus de contexto/submenus, Quick Add e configurações de extensão devem suportar foco inicial, setas/Home/End, Escape, ciclo de Tab quando modal, nomes acessíveis e retorno do foco ao acionador. |
+| X-06 | P1 | Acessibilidade de controles | Toggles e botões de ícone têm nome/estado anunciável, foco visível e interação por teclado. Testar zoom 125/150% e janela estreita. |
+| X-07 | P2 | Diagnósticos e privacidade | Logs e medições devem permitir localizar fases de startup, Reader, Library, Sources, SQLite, sandbox e rede sem registrar termos de busca, IDs de obra, URL privada, cookies, tokens ou credenciais. |
+| X-08 | P2 | Progresso de carregamento | Distinguir carregando, vazio, indisponível, erro, cancelado e resultado parcial; não mostrar “0 sources” antes de concluir o estado de carregamento. |
+
+Estes itens são transversais: devem ser verificados na base limpa e reaplicados apenas se houver uma lacuna real. Parte deles já foi implementada e testada no fork antigo; o catálogo não presume que estejam ausentes nem que os patches antigos possam ser copiados sem revisão.

@@ -1,3 +1,5 @@
+> **Aviso de precedência — 31/12/2026:** a decisão mais recente do usuário é reconstruir os forks a partir dos snapshots oficiais Moku 0.17.0 e Tsunagu 0.10.0. A antiga estratégia abaixo de continuar o port seletivo do leitor na linhagem existente está supersedida. Para o plano ativo, leia docs/CLEAN_REBUILD_MASTER_PLAN.md, o catálogo docs/CLEAN_REBUILD_FEATURE_CATALOG.md e a matriz docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md. As seções antigas permanecem como evidência histórica e requisitos, não como sequência ativa de implementação.
+
 # Decisões e requisitos ativos do usuário — Moku + Tsunagu
 
 **Atualizado:** 31/12/2026. Este arquivo contém decisões confirmadas; ideias e hipóteses ficam separadas no backlog.
