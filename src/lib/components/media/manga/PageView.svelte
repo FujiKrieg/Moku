@@ -491,7 +491,6 @@
       return false;
     } finally {
       turn.reset();
-      turn.reset();
       readerState.turning = false;
     }
   }
@@ -586,7 +585,6 @@
       return false;
     } finally {
       turn.reset();
-      turn.reset();
       readerState.turning = false;
     }
   }
@@ -649,7 +647,6 @@
     } catch {
       return false;
     } finally {
-      turn.reset();
       turn.reset();
       readerState.turning = false;
     }
