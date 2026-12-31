@@ -17,12 +17,9 @@
   import LongstripViewer        from "#lib/components/media/manga/viewer/LongstripViewer.svelte";
   import type { FitMode } from "#lib/types/settings.ts";
   import SingleViewer           from "#lib/components/media/manga/viewer/SingleViewer.svelte";
-  import DoubleViewer, { type SpreadFlip } from "#lib/components/media/manga/viewer/DoubleViewer.svelte";
-  import {
-    type PeelGeometry,
-    type FoldHalf,
-    PEEL_MS, FLIP_MS, peelGeometry, peelCorner, easeOutCubic, spreadShade,
-  } from "#lib/components/media/manga/lib/pagePeel.ts";
+  import DoubleViewer from "#lib/components/media/manga/viewer/DoubleViewer.svelte";
+  import { type FoldHalf, peelCorner } from "#lib/components/media/manga/lib/pagePeel.ts";
+  import { PageTurn } from "#lib/components/media/manga/lib/pageTurn.svelte.ts";
   import { spreadLayout, buildPageGroups, clearResolvedUrl, reloadPage } from "#lib/components/media/manga/lib/pageLoader.ts";
   import { pageGroupSourceKey } from "#lib/components/media/manga/lib/pageGroups.ts";
   import { resolveWithRetry, PAGE_RETRY_DELAYS } from "#lib/components/media/manga/lib/pageRetry.ts";
@@ -257,11 +254,7 @@
   let srcPage          = 0;
   let srcUrl           = "";
   let srcGroupKey      = "";
-  let incomingPeelSrc  = $state<string | null>(null);
-  let peelGeom         = $state<PeelGeometry | null>(null);
-  let spreadFlip       = $state<SpreadFlip | null>(null);
-  let peelRaf          = 0;
-  let peelWait         = null as (() => void) | null;
+  const turn = new PageTurn();
 
   // A page that still failed after every retry shows tap-to-retry; bumping retryNonce loads it again.
   let pageFailed  = $state(false);
@@ -374,15 +367,7 @@
 
   $effect(() => {
     void readerState.activeChapter?.id;
-    return () => {
-      if (peelRaf) cancelAnimationFrame(peelRaf);
-      peelRaf = 0;
-      peelWait?.();
-      peelWait = null;
-      peelGeom = null;
-      incomingPeelSrc = null;
-      spreadFlip = null;
-    };
+    return () => turn.reset();
   });
 
   function waitDecoded(src: string): Promise<void> {
@@ -406,33 +391,6 @@
     return { w, h };
   }
 
-  function runPeelAnim(corner: ReturnType<typeof peelCorner>, w: number, h: number): Promise<void> {
-    return new Promise(resolve => {
-      const t0 = performance.now();
-      let settled = false;
-      const finish = () => {
-        if (settled) return;
-        settled = true;
-        if (peelRaf) cancelAnimationFrame(peelRaf);
-        peelRaf = 0;
-        peelWait = null;
-        resolve();
-      };
-      peelWait = finish;
-      const frame = (now: number) => {
-        const t = Math.min(1, (now - t0) / PEEL_MS);
-        peelGeom = peelGeometry(corner, easeOutCubic(t), w, h);
-        if (t < 1) {
-          peelRaf = requestAnimationFrame(frame);
-          return;
-        }
-        finish();
-      };
-      peelRaf = requestAnimationFrame(frame);
-      setTimeout(finish, PEEL_MS + 80);
-    });
-  }
-
   function measureSpread(): { w: number; h: number } | null {
     const wrap = containerEl?.querySelector<HTMLElement>(".double-wrap");
     if (!wrap) return null;
@@ -440,37 +398,6 @@
     const h = wrap.offsetHeight;
     if (w < 16 || h < 8) return null;
     return { w, h };
-  }
-
-  function runSpreadPeelAnim(corner: ReturnType<typeof peelCorner>, w: number, h: number, fold: FoldHalf): Promise<void> {
-    return new Promise(resolve => {
-      const t0 = performance.now();
-      let settled = false;
-      const finish = (t = 1) => {
-        if (settled) return;
-        settled = true;
-        if (peelRaf) cancelAnimationFrame(peelRaf);
-        peelRaf = 0;
-        peelWait = null;
-        if (spreadFlip) {
-          spreadFlip = { ...spreadFlip, geom: peelGeometry(corner, 1, w, h, fold), shade: spreadShade(t) };
-        }
-        resolve();
-      };
-      peelWait = () => finish(1);
-      const frame = (now: number) => {
-        const t = Math.min(1, (now - t0) / FLIP_MS);
-        const geom = peelGeometry(corner, easeOutCubic(t), w, h, fold);
-        if (spreadFlip) spreadFlip = { ...spreadFlip, geom, shade: spreadShade(t) };
-        if (t < 1) {
-          peelRaf = requestAnimationFrame(frame);
-          return;
-        }
-        finish(1);
-      };
-      peelRaf = requestAnimationFrame(frame);
-      setTimeout(() => finish(1), FLIP_MS + 80);
-    });
   }
 
   async function srcForPage(pg: number): Promise<string | null> {
@@ -528,13 +455,11 @@
       if (readerState.activeChapter?.id !== chapterId) return false;
       if (readerState.pageNumber !== from) return false;
 
-      spreadFlip = {
+      await turn.flip({
         fromRight,
         foldFull:   false,
         boxW:       box.w,
         boxH:       box.h,
-        geom:       peelGeometry(corner, 0, box.w, box.h, fold),
-        shade:      1,
         underLeft:  toLeft,
         underRight: toRight,
         underFull:  null,
@@ -546,9 +471,7 @@
         fromEnd:    gi === groups.length - 1,
         toStart:    toGi === 0,
         toEnd:      toGi === groups.length - 1,
-      };
-      await tick();
-      await runSpreadPeelAnim(corner, box.w, box.h, fold);
+      }, corner, fold);
       if (!isReaderTransitionCurrent(chapterId, from, readerState.activeChapter?.id, readerState.pageNumber)) return false;
 
       currentGroupSrcs = toVis.map(pg => {
@@ -562,16 +485,13 @@
         readerState.pageUrls,
       );
       readerState.pageNumber = toFile[0];
-      spreadFlip = null;
+      turn.reset();
       return true;
     } catch {
       return false;
     } finally {
-      if (peelRaf) cancelAnimationFrame(peelRaf);
-      peelRaf = 0;
-      peelWait?.();
-      peelWait = null;
-      spreadFlip = null;
+      turn.reset();
+      turn.reset();
       readerState.turning = false;
     }
   }
@@ -640,13 +560,11 @@
       if (readerState.activeChapter?.id !== chapterId) return false;
       if (readerState.pageNumber !== from) return false;
 
-      spreadFlip = {
+      await turn.flip({
         fromRight,
         foldFull:   false,
         boxW:       box.w,
         boxH:       box.h,
-        geom:       peelGeometry(corner, 0, box.w, box.h, fold),
-        shade:      1,
         underLeft:  toLeft,
         underRight: toRight,
         underFull:  null,
@@ -658,22 +576,17 @@
         fromEnd:    gi === groups.length - 1,
         toStart:    false,
         toEnd:      false,
-      };
-      await tick();
-      await runSpreadPeelAnim(corner, box.w, box.h, fold);
+      }, corner, fold);
       if (!isReaderTransitionCurrent(chapterId, from, readerState.activeChapter?.id, readerState.pageNumber)) return false;
 
-      spreadFlip = null;
+      turn.reset();
       onCrossBoundary(dir, toFile[0]);
       return true;
     } catch {
       return false;
     } finally {
-      if (peelRaf) cancelAnimationFrame(peelRaf);
-      peelRaf = 0;
-      peelWait?.();
-      peelWait = null;
-      spreadFlip = null;
+      turn.reset();
+      turn.reset();
       readerState.turning = false;
     }
   }
@@ -723,29 +636,21 @@
       if (readerState.activeChapter?.id !== chapterId) return false;
       if (readerState.pageNumber !== from) return false;
 
-      incomingPeelSrc = incoming;
       const corner = peelCorner(dir, rtl);
-      peelGeom = peelGeometry(corner, 0, box.w, box.h);
-      await runPeelAnim(corner, box.w, box.h);
+      await turn.peelTo(incoming, corner, box.w, box.h);
       if (!isReaderTransitionCurrent(chapterId, from, readerState.activeChapter?.id, readerState.pageNumber)) return false;
 
       currentSrc = incoming;
       srcPage = to;
       srcUrl = url;
-      incomingPeelSrc = null;
-      peelGeom = null;
+      turn.reset();
       readerState.pageNumber = to;
       return true;
     } catch {
       return false;
     } finally {
-      if (peelRaf) cancelAnimationFrame(peelRaf);
-      peelRaf = 0;
-      peelWait?.();
-      peelWait = null;
-      incomingPeelSrc = null;
-      peelGeom = null;
-      spreadFlip = null;
+      turn.reset();
+      turn.reset();
       readerState.turning = false;
     }
   }
@@ -1098,13 +1003,13 @@
     >
       {#if style === "double"}
         <DoubleViewer
-          {imgCls} {currentGroup} srcs={currentGroupSrcs} {pageGroups} {rtl} flip={spreadFlip}
+          {imgCls} {currentGroup} srcs={currentGroupSrcs} {pageGroups} {rtl} flip={turn.spread}
           {effectiveWidth} {effectiveHeight} {fitMode} {zoom}
           boundaryPrevSrc={readerState.boundaryPrevSrc} boundaryNextSrc={readerState.boundaryNextSrc}
           onError={onPageImgError}
         />
       {:else}
-        <SingleViewer {imgCls} src={currentSrc} incomingSrc={incomingPeelSrc} peel={peelGeom} {zoom} onError={onPageImgError} />
+        <SingleViewer {imgCls} src={currentSrc} incomingSrc={turn.incoming} peel={turn.peel} {zoom} onError={onPageImgError} />
       {/if}
     </div>
   {/if}
