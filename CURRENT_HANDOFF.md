@@ -7,10 +7,10 @@
 | Item | Estado |
 |---|---|
 | Branch Moku | integration/upstream-017-reader-port-20261230 |
-| Moku HEAD documental | 2286f67bc313b0a88a8f71e74a08842640d4daa4 |
+| Moku HEAD documental | c65841e1cd29f36c2f1476fbcd84a472d0be2f34 |
 | SHA do código Moku no Setup 0.17.2 | ec582d6fda1347aca4c7f9a31cb616e6e88227d7 |
 | Branch Tsunagu | integration/upstream-017-reader-port-20261230 |
-| Tsunagu HEAD documental | a02b7ae2e734e9881636710d136813cf5dd80be2 |
+| Tsunagu HEAD documental | 8122dcb3981fb39921c6fdca00e929cc17c45450 |
 | SHA do código Tsunagu no Setup 0.17.2 | 296015172b9d55404c51c20244ed03c43e743aa2 |
 | Setup | Moku-Test_0.17.2_x64-setup.exe |
 | Workflow Setup | 52924743080 — success |

@@ -524,3 +524,14 @@ No momento desta entrada, a mudança de versão/workflow está sendo preparada p
 - Reduzidos handoff, contexto permanente, readiness matrix e plano de feedback; criado plano staged do upstream 0.17, inventário investigativo de possíveis perdas e backlog futuro.
 - As versões integrais anteriores e a variante histórica do ADR do Tsunagu foram preservadas em docs/archive/2026-12-31. Um export de conversa foi preservado; a cópia idêntica exceto pelo horário de exportação foi removida.
 - Nenhum Setup foi gerado, nenhum dado local foi acessado e nenhuma mudança de código, main, upstream, PR ou branch estável foi feita nesta limpeza.
+
+
+## 31/12/2026 — verificação final da centralização documental
+
+- Commit de limpeza Moku: c65841e1cd29f36c2f1476fbcd84a472d0be2f34.
+- Commit de limpeza Tsunagu: 8122dcb3981fb39921c6fdca00e929cc17c45450.
+- Validação GitHub após os commits: Moku contém 37 arquivos Markdown, incluindo os arquivos históricos preservados; Tsunagu contém 4 arquivos Markdown: README.md, NOTICE.md, DOCUMENTATION_INDEX.md e CURRENT_HANDOFF.md.
+- A documentação extensa compartilhada está centralizada no Moku; no Tsunagu restam somente os encaminhamentos para a fonte canônica. Nenhuma referência relevante no README do Tsunagu apontava para os documentos removidos.
+- Os 12 documentos comuns que eram byte a byte idênticos deixaram de ser duplicados no Tsunagu. O ADR-0001 dos dois repositórios era diferente; a versão específica do Tsunagu foi preservada no arquivo histórico do Moku.
+- Os dois exports de conversa eram iguais em todo o conteúdo exceto o horário de exportação na linha 6; um foi preservado em docs/archive/2026-12-31/CHAT_EXPORT_CONVERSA_1.md e os dois arquivos da raiz foram removidos.
+- As versões completas anteriores do handoff, contexto, readiness, feedback e prompts foram arquivadas antes de substituição. Nenhum código funcional foi alterado.
