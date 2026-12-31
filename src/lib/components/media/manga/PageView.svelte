@@ -116,10 +116,18 @@
   }: Props = $props();
 
   let stripChunks = $state<StripChapter[]>([]);
+  let stripRootChapterId: string | null = null;
+  let lastTrackedPage = 0;
+  let lastTrackedChapter = "";
+  let lastCenterIdx = -1;
 
   export function loadStrip(chapterId: string, chapterName: string, urls: string[], resumeTo = 0, offset = 0) {
     // A chapter replacement supersedes delayed restores and hold callbacks.
     cancelStripRestore();
+    stripRootChapterId = chapterId;
+    lastTrackedPage = 0;
+    lastTrackedChapter = "";
+    lastCenterIdx = 0;
     stripChunks = [{ chapterId, chapterName, urls }];
     if (resumeTo <= 1 && offset <= 0) return;
     const idx = Math.max(0, resumeTo - 1);
@@ -207,7 +215,9 @@
 
     const strip = stripRef;
     const nextCenter = Math.max(0, lastCenterIdx - removedPages);
+    const retainedRootChapterId = stripChunks[drop]?.chapterId ?? null;
     void strip.holdInPlace(anchor, () => {
+      stripRootChapterId = retainedRootChapterId;
       stripChunks = stripChunks.slice(drop);
     }).then(() => {
       // The reactive stripChunks effect resets lastCenterIdx while Svelte
@@ -742,9 +752,6 @@
     if (style !== "longstrip" && containerEl) containerEl.scrollTo(0, 0);
   });
 
-  let lastTrackedPage    = 0;
-  let lastTrackedChapter = "";
-
   // Each chapter's last flat index, so marking read doesn't rescan every page.
   const chunkEnds = $derived.by(() => {
     const out: { chapterId: string; last: number }[] = [];
@@ -759,13 +766,21 @@
   let slotList: HTMLCollectionOf<HTMLElement> | null = null;
   let slotListFor: HTMLElement | null = null;
   let scrollRaf = 0;
-  let lastCenterIdx = -1;
   const reportedRead = new Set<string>();
 
   $effect(() => {
+    const firstChapterId = stripChunks[0]?.chapterId ?? null;
     void stripChunks;
     reportedRead.clear();
-    lastCenterIdx = -1;
+    // Appending a following chapter leaves the current flat index stable.
+    // Only a true strip replacement resets it; a trim sets the retained root
+    // explicitly before changing chunks and adjusts the index after the DOM tick.
+    if (firstChapterId !== stripRootChapterId) {
+      stripRootChapterId = firstChapterId;
+      lastTrackedPage = 0;
+      lastTrackedChapter = "";
+      lastCenterIdx = firstChapterId ? 0 : -1;
+    }
   });
 
   $effect(() => () => { if (scrollRaf) cancelAnimationFrame(scrollRaf); });
