@@ -10,6 +10,7 @@
   import { createPagePanner } from "#lib/components/media/manga/lib/pagePanner.svelte.ts";
   import { READ_LINE_PCT, alignElementToReadLine, findReadLineSlotIndex, holdPosition } from "#lib/components/media/manga/lib/scrollHandler.ts";
   import { isReaderTransitionCurrent, ReaderTransitionEpoch } from "#lib/components/media/manga/lib/readerTransitionGuard.ts";
+  import { rebaseStripTrimPosition } from "#lib/components/media/manga/lib/stripTrimState.ts";
   import { pageMenuTrigger }    from "#lib/components/media/manga/lib/pageMenuTrigger.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
   import { tick, untrack }      from "svelte";
@@ -214,8 +215,11 @@
     if (!anchor) return;
 
     const strip = stripRef;
-    const nextCenter = Math.max(0, lastCenterIdx - removedPages);
-    const retainedPage = flatPages[lastCenterIdx];
+    const trimPosition = rebaseStripTrimPosition(
+      lastCenterIdx,
+      removedPages,
+      flatPages[lastCenterIdx],
+    );
     const retainedRootChapterId = stripChunks[drop]?.chapterId ?? null;
     void strip.holdInPlace(anchor, () => {
       // Rebase the logical page in the same synchronous mutation as the
@@ -223,12 +227,12 @@
       // reapply an old center index after the visible strip has already moved.
       stripRootChapterId = retainedRootChapterId;
       stripChunks = stripChunks.slice(drop);
-      lastCenterIdx = nextCenter;
-      if (retainedPage) {
-        lastTrackedPage = retainedPage.localIndex + 1;
-        lastTrackedChapter = retainedPage.chapterId;
+      lastCenterIdx = trimPosition.centerIndex;
+      if (trimPosition.page) {
+        lastTrackedPage = trimPosition.page.localIndex + 1;
+        lastTrackedChapter = trimPosition.page.chapterId;
       }
-      strip.notifyScrollCenter(nextCenter);
+      strip.notifyScrollCenter(trimPosition.centerIndex);
     });
   }
 
