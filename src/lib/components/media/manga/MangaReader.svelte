@@ -15,6 +15,7 @@
   import { markChapterRead, toggleBookmark }                 from "#lib/components/media/manga/lib/chapterActions.ts";
   import { goForward, goBack, jumpToPage }                   from "#lib/components/media/manga/lib/navigation.ts";
   import { ProgressSaver }                                   from "#lib/components/media/manga/lib/progressSaver.ts";
+  import { applySavedChapterProgress }                       from "#lib/core/chapterProgress.ts";
   import { tsunagu }                                         from "#lib/server-adapters/tsunagu/index.ts";
   import { clampZoom, captureZoomAnchor, restoreZoomAnchor } from "#lib/components/media/manga/lib/zoomHelpers.ts";
   import { clampInspectPan, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
@@ -230,15 +231,7 @@
   const progress = new ProgressSaver(async (payload) => {
     const saved = await tsunagu.updateReadingProgress(payload);
     // The chapter ID is the persisted source identity; refresh only that row.
-    seriesState.patchChapters(payload.libraryEntryId, chapters => chapters.map(chapter =>
-      chapter.id === saved.chapterId
-        ? {
-            ...chapter,
-            readingProgress: { progress: saved.progress, completed: saved.completed },
-            read: saved.completed,
-          }
-        : chapter
-    ));
+    seriesState.patchChapters(payload.libraryEntryId, chapters => applySavedChapterProgress(chapters, saved));
     return saved;
   });
   let progressOwner: { mediaId: string; chapterId: string } | null = null;

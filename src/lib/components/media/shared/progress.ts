@@ -1,5 +1,6 @@
 import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 import { seriesState } from "#lib/state/series.svelte.ts";
+import { applySavedChapterProgress } from "#lib/core/chapterProgress.ts";
 
 type ProgressOpts = { completed?: boolean; positionSeconds?: number; durationSeconds?: number };
 
@@ -20,15 +21,7 @@ export function reportProgress(chapterId: string, fraction: number, opts: Progre
   }).then(saved => {
     // The response belongs to this exact persisted chapter. Keep the local
     // source-scoped chapter snapshot fresh so reopening it doesn't read stale progress.
-    seriesState.patchChapters(mediaId, chapters => chapters.map(chapter =>
-      chapter.id === saved.chapterId
-        ? {
-            ...chapter,
-            readingProgress: { progress: saved.progress, completed: saved.completed },
-            read: saved.completed,
-          }
-        : chapter
-    ));
+    seriesState.patchChapters(mediaId, chapters => applySavedChapterProgress(chapters, saved));
   }).catch(console.error);
 }
 
