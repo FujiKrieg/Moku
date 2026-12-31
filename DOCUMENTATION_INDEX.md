@@ -150,3 +150,15 @@ Este índice é canônico no repositório Moku. Os documentos do Tsunagu são re
 - O Prompt 7 em docs/CONTINUITY_PROMPTS_MOKU_TSUNAGU.md é a instrução ativa: fundação de repositórios, extensões, identidade composta e variantes antes de bugs independentes do leitor.
 - O Prompt 6 permanece como tarefa futura de confiabilidade do leitor; não é a prioridade atual.
 - docs/READER_RELIABILITY_CONTINUITY_2026-12-29.md mantém os bugs de leitor como backlog documentado, sem alterar a ordem ativa definida pelo usuário.
+
+
+## Retificação da prioridade após teste do Moku Test 0.17.1 (31/12/2026)
+
+A decisão do usuário em 31/12/2026 substitui a prioridade extension-first registrada em 29/12:
+1. fechar primeiro a integração/correção do leitor Moku upstream 0.17, especialmente rollback/repetição no Long Strip e responsividade da barra inferior em janela não maximizada;
+2. somente depois do aceite funcional do leitor no Windows, iniciar os itens de extensões registrados em `docs/UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md`;
+3. não fazer merge amplo do upstream ou da PR #2 sem aprovação. Pesquisa Global permanece fora do escopo aprovado.
+
+Estado atual e evidências: consulte `CURRENT_HANDOFF.md`, `PROJECT_READINESS_MATRIX.md`, `USER_FEEDBACK_AND_REMEDIATION_PLAN.md`, `docs/READER_NAVIGATION_REGRESSION_2026-12-30.md` e `docs/EXECUTION_LOG.md`. O commit de correção inicial do leitor é `7932af56fbad07a370e79477aaa4c6a40bc74ce7`; CI e aceite manual seguem gates independentes.
+
+Nenhum Markdown foi criado, renomeado ou removido nesta atualização; os totais do catálogo permanecem 28 arquivos no Moku e 15 no Tsunagu. Este DOCUMENTATION_INDEX.md continua sendo o índice canônico único; não criar índice concorrente no Tsunagu.
