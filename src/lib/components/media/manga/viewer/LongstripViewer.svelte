@@ -3,13 +3,13 @@
   import { readerState }       from "#lib/state/mangaReader.svelte.ts";
   import { settingsState }     from "#lib/state/settings.svelte.ts";
   import { getCachedAspect, clearResolvedUrl, reloadPage } from "#lib/components/media/manga/lib/pageLoader.ts";
-  import { alignElementToReadLine, findReadLineSlotIndex, ScrollAnchorCoordinator, scrollAnchorDelta } from "#lib/components/media/manga/lib/scrollHandler.ts";
   import { revokeBlobUrl }     from "#lib/core/cache/imageCache.ts";
+  import PanelSkeleton           from "#lib/components/media/manga/viewer/PanelSkeleton.svelte";
   import { t }                 from "#lib/i18n/index.svelte.ts";
   import { getStripLoadWindow, stripPageLoadPriority } from "#lib/components/media/manga/lib/stripLoadWindow.ts";
-  import { resolveWithRetry, PAGE_RETRY_DELAYS } from "#lib/components/media/manga/lib/pageRetry.ts";
   import { ReaderTransitionEpoch } from "#lib/components/media/manga/lib/readerTransitionGuard.ts";
-  import { decodedImageAspectRatio, medianPortraitAspect, shouldNormalizePortraitAspect } from "#lib/components/media/manga/lib/pageNormalization.ts";
+  import { medianPortraitAspect, shouldNormalizePortraitAspect } from "#lib/components/media/manga/lib/pageNormalization.ts";
+  import { resolveWithRetry, PAGE_RETRY_DELAYS } from "#lib/components/media/manga/lib/pageRetry.ts";
 
   export interface StripPage {
     chapterId:   string;
@@ -32,21 +32,23 @@
 
   const { containerEl, flatPages, imgCls, effectiveWidth, pageGap, normalizePageSize, resolveUrl, barPosition }: Props = $props();
 
+  const stripSeekEpoch = new ReaderTransitionEpoch();
 
+  // Keyed by chapter and page so state survives older chapters leaving.
+  const pageKey = (p: StripPage) => p.chapterId + ":" + p.localIndex;
+  const indexOf = $derived(new Map(flatPages.map((p, i) => [pageKey(p), i])));
 
-  // Loaded index to its page url, so eviction never reads a url from a strip that has since changed.
-  let _loaded = new Map<number, string>();
+  // So eviction never reads a url from a changed strip.
+  let _loaded = new Map<string, string>();
   // Per-key proxy: a page resolving re-renders only its own slot, not every slot in the strip.
-  let resolved  = $state<Record<number, string>>({});
-  // Pages that still failed after every retry; they show a tap-to-retry button instead of a skeleton.
-  let failed    = $state<Record<number, boolean>>({});
-  const imgErrors = new Map<number, number>();
+  let resolved  = $state<Record<string, string>>({});
+  // Pages that failed every retry show a retry button.
+  let failed    = $state<Record<string, boolean>>({});
+  const imgErrors = new Map<string, number>();
   let revokeQueue: string[] = [];
 
   let centerIdx   = $state(0);
-  // Older seek requests may finish their DOM tick after a newer selection.
-  const stripSeekEpoch = new ReaderTransitionEpoch();
-  const aspectMap = new Map<number, number>();
+  const aspectMap = new Map<string, number>();
   const normalizedByChapter = new Map<string, number>();
 
   let slotList: HTMLCollectionOf<HTMLElement> | null = null;
@@ -69,64 +71,29 @@
     });
   }
 
-  function loadPage(idx: number) {
-    if (_loaded.has(idx)) return;
-    const page = flatPages[idx];
-    if (!page) return;
-    _loaded.set(idx, page.url);
+  function loadPage(page: StripPage) {
+    const key = pageKey(page);
+    if (_loaded.has(key)) return;
+    _loaded.set(key, page.url);
     const loaded = _loaded;
-    // Prioritize the current read line and the pages ahead of it, regardless of chapter.
-    // A newly appended chapter must receive the same look-ahead priority as the first one.
-    const priority = stripPageLoadPriority(idx, centerIdx);
-    const current = () => loaded === _loaded && _loaded.get(idx) === page.url;
-    let decodedAspect: number | null = null;
-    const resolveAndDecode = async (url: string, requestPriority?: number): Promise<string> => {
-      const src = await resolveUrl(url, requestPriority);
-      try {
-        if (!src) throw new Error("Page image source is empty");
-        const image = new Image();
-        image.decoding = "async";
-        image.src = src;
-        if (typeof image.decode === "function") {
-          await image.decode();
-        } else {
-          await new Promise<void>((resolve, reject) => {
-            image.onload = () => resolve();
-            image.onerror = () => reject(new Error("Page image could not be decoded"));
-          });
-        }
-        decodedAspect = decodedImageAspectRatio(image.naturalWidth, image.naturalHeight);
-        return src;
-      } catch (error) {
-        decodedAspect = null;
-        clearResolvedUrl(url);
-        revokeBlobUrl(url);
-        throw error;
-      }
-    };
-    resolveWithRetry(resolveAndDecode, page.url, priority, () => !current())
+    const pageIndex = indexOf.get(key) ?? centerIdx;
+    const priority = stripPageLoadPriority(pageIndex, centerIdx);
+    const current = () => loaded === _loaded && _loaded.get(key) === page.url;
+    resolveWithRetry(resolveUrl, page.url, priority, () => !current())
       .then(src => {
         if (!src) return;
-        if (current()) {
-          // Decode already knows the real dimensions. Reserve that ratio before
-          // replacing the placeholder so a late <img> load cannot resize the
-          // slot after the reader's anchor restoration has finished.
-          captureAnchor();
-          if (decodedAspect !== null) {
-            aspectMap.set(idx, decodedAspect);
-            slotAt(idx)?.style.setProperty("--aspect", String(decodedAspect));
-          }
-          resolved[idx] = src;
-          void tick().then(() => restoreAnchor());
-        } else scheduleRevoke(page.url);
+        if (current()) resolved[key] = src;
+        else scheduleRevoke(page.url);
       })
-      .catch(() => { if (current()) failed[idx] = true; });
+      .catch(() => { if (current()) failed[key] = true; });
   }
 
-  function applyNormalizedPageSize(idx: number, targetAspect: number) {
-    const slot = slotAt(idx);
+  function applyNormalizedPageSize(page: StripPage, targetAspect: number) {
+    const key = pageKey(page);
+    const idx = indexOf.get(key);
+    const slot = idx === undefined ? undefined : slotAt(idx);
     const img = slot?.querySelector<HTMLImageElement>("img");
-    const aspect = aspectMap.get(idx);
+    const aspect = aspectMap.get(key);
     if (!slot || !img || aspect == null || !shouldNormalizePortraitAspect(aspect, targetAspect)) return;
     img.style.setProperty("height", `calc(var(--effective-width, 100vw) / ${targetAspect})`);
     img.style.setProperty("width", "auto");
@@ -134,84 +101,105 @@
     img.style.setProperty("object-fit", "contain");
   }
 
-  function maybeNormalizeChapter(chapterId: string, currentIndex: number) {
+  function maybeNormalizeChapter(chapterId: string, currentPage: StripPage) {
     if (!normalizePageSize || !chapterId) return;
-    const existingTarget = normalizedByChapter.get(chapterId);
-    if (existingTarget == null) {
+    const target = normalizedByChapter.get(chapterId);
+    if (target == null) {
       const ratios = flatPages
-        .map((page, index) => ({ page, index }))
-        .filter(({ page, index }) => page.chapterId === chapterId && aspectMap.has(index))
-        .sort((a, b) => a.page.localIndex - b.page.localIndex)
+        .filter(page => page.chapterId === chapterId)
+        .sort((a, b) => a.localIndex - b.localIndex)
         .slice(0, 9)
-        .map(({ index }) => aspectMap.get(index))
+        .map(page => aspectMap.get(pageKey(page)))
         .filter((aspect): aspect is number => aspect != null);
-      const detectedTarget = medianPortraitAspect(ratios);
-      if (detectedTarget == null) return;
-      normalizedByChapter.set(chapterId, detectedTarget);
-      flatPages.forEach((page, index) => {
-        if (page.chapterId === chapterId) applyNormalizedPageSize(index, detectedTarget);
-      });
+      const detected = medianPortraitAspect(ratios);
+      if (detected == null) return;
+      normalizedByChapter.set(chapterId, detected);
+      const anchor = slotAt(centerIdx);
+      const apply = () => {
+        for (const page of flatPages) {
+          if (page.chapterId === chapterId) applyNormalizedPageSize(page, detected);
+        }
+      };
+      if (anchor) void holdInPlace(anchor, apply);
+      else apply();
       return;
     }
-    applyNormalizedPageSize(currentIndex, existingTarget);
+    applyNormalizedPageSize(currentPage, target);
   }
 
-  function onImgError(idx: number) {
-    const url = _loaded.get(idx);
+  function onImgError(page: StripPage) {
+    const key = pageKey(page);
+    const url = _loaded.get(key);
     if (url === undefined) return;
-    const n = imgErrors.get(idx) ?? 0;
-    delete resolved[idx];
+    const n = imgErrors.get(key) ?? 0;
+    delete resolved[key];
     clearResolvedUrl(url);
     revokeBlobUrl(url);
-    if (n >= PAGE_RETRY_DELAYS.length) { failed[idx] = true; return; }
-    imgErrors.set(idx, n + 1);
+    if (n >= PAGE_RETRY_DELAYS.length) { failed[key] = true; return; }
+    imgErrors.set(key, n + 1);
     setTimeout(() => {
-      if (_loaded.get(idx) !== url) return;
-      _loaded.delete(idx);
-      loadPage(idx);
+      if (_loaded.get(key) !== url) return;
+      _loaded.delete(key);
+      loadPage(page);
     }, PAGE_RETRY_DELAYS[n]);
   }
 
-  function retryPage(idx: number) {
-    const url = _loaded.get(idx);
-    delete failed[idx];
-    imgErrors.delete(idx);
+  function retryPage(page: StripPage) {
+    const key = pageKey(page);
+    const url = _loaded.get(key);
+    delete failed[key];
+    imgErrors.delete(key);
     if (url !== undefined) clearResolvedUrl(url);
-    _loaded.delete(idx);
-    loadPage(idx);
+    _loaded.delete(key);
+    loadPage(page);
   }
 
   export function reloadAt(idx: number) {
-    const url = flatPages[idx]?.url;
-    if (!url) return;
-    reloadPage(url);
-    delete resolved[idx];
-    retryPage(idx);
+    const page = flatPages[idx];
+    if (!page) return;
+    reloadPage(page.url);
+    delete resolved[pageKey(page)];
+    retryPage(page);
   }
 
-  function unloadPage(idx: number) {
-    const url = _loaded.get(idx);
+  function unloadPage(key: string) {
+    const url = _loaded.get(key);
     if (url === undefined) return;
-    _loaded.delete(idx);
-    delete failed[idx];
-    imgErrors.delete(idx);
-    const aspect = aspectMap.get(idx);
-    if (aspect !== undefined) slotAt(idx)?.style.setProperty("--aspect", String(aspect));
-    if (resolved[idx] !== undefined) {
-      delete resolved[idx];
+    _loaded.delete(key);
+    delete failed[key];
+    imgErrors.delete(key);
+    const idx = indexOf.get(key);
+    const aspect = aspectMap.get(key);
+    if (idx === undefined) {
+      aspectMap.delete(key);
+    } else if (aspect !== undefined) {
+      const slot = slotAt(idx);
+      slot?.style.setProperty("--aspect", String(aspect));
+      const img = slot?.querySelector<HTMLImageElement>("img");
+      img?.style.removeProperty("height");
+      img?.style.removeProperty("width");
+      img?.style.removeProperty("max-width");
+      img?.style.removeProperty("object-fit");
+    }
+    if (resolved[key] !== undefined) {
+      delete resolved[key];
       scheduleRevoke(url);
     }
   }
 
   let recalcTimer: ReturnType<typeof setTimeout> | null = null;
 
-  // Touches only loaded pages and the window, so cost stays flat however many chapters are appended.
+  // Touches only loaded pages, so cost stays flat as chapters append.
   function recalcWindow(center: number) {
-    const range = getStripLoadWindow(center, flatPages.length);
-    for (const i of [..._loaded.keys()]) {
-      if (i < range.unloadStart || i > range.unloadEnd || i >= flatPages.length) unloadPage(i);
+    const window = getStripLoadWindow(center, flatPages.length);
+    for (const key of [..._loaded.keys()]) {
+      const i = indexOf.get(key);
+      if (i === undefined || i < window.unloadStart || i > window.unloadEnd) unloadPage(key);
     }
-    for (let i = range.loadStart; i <= range.loadEnd; i++) loadPage(i);
+    for (let i = window.loadStart; i <= window.loadEnd; i++) {
+      const page = flatPages[i];
+      if (page) loadPage(page);
+    }
   }
 
   function scheduleRecalc(center: number) {
@@ -222,60 +210,26 @@
   $effect(() => { const c = centerIdx; untrack(() => recalcWindow(c)); });
   $effect(() => { void flatPages.length; tick().then(() => recalcWindow(untrack(() => centerIdx))); });
 
-  let lastNormalizePageSize = false;
-  $effect(() => {
-    const enabled = normalizePageSize;
-    if (enabled === lastNormalizePageSize) return;
-    lastNormalizePageSize = enabled;
-    captureAnchor();
-    untrack(() => {
-      normalizedByChapter.clear();
-      if (!enabled) {
-        for (const idx of _loaded.keys()) {
-          const img = slotAt(idx)?.querySelector<HTMLImageElement>("img");
-          img?.style.removeProperty("height");
-          img?.style.removeProperty("width");
-          img?.style.removeProperty("max-width");
-          img?.style.removeProperty("object-fit");
-        }
-      } else {
-        const chapters = new Set<string>();
-        for (const idx of aspectMap.keys()) {
-          const page = flatPages[idx];
-          if (page) chapters.add(page.chapterId);
-        }
-        for (const chapterId of chapters) {
-          const index = flatPages.findIndex((page, idx) => page.chapterId === chapterId && aspectMap.has(idx));
-          if (index >= 0) maybeNormalizeChapter(chapterId, index);
-        }
-      }
-    });
-    void tick().then(() => restoreAnchor());
-  });
-
   let lastChapterId = "";
   $effect(() => {
     let chapterId: string;
     try { chapterId = readerState.activeChapter?.id ?? ""; } catch { return; }
     if (chapterId === lastChapterId) return;
     lastChapterId = chapterId;
-    stripSeekEpoch.invalidate();
     untrack(() => {
-      for (const [i, url] of _loaded) if (resolved[i] !== undefined) scheduleRevoke(url);
-      _loaded   = new Map<number, string>();
-      resolved   = {};
-      centerIdx  = 0;
+      for (const [key, url] of _loaded) if (resolved[key] !== undefined) scheduleRevoke(url);
+      _loaded   = new Map<string, string>();
+      resolved  = {};
+      failed    = {};
+      imgErrors.clear();
+      centerIdx = 0;
       aspectMap.clear();
       normalizedByChapter.clear();
-      cancelPendingAnchorRestore();
+      stripSeekEpoch.invalidate();
     });
   });
 
-  $effect(() => () => {
-    stripSeekEpoch.invalidate();
-    if (recalcTimer) clearTimeout(recalcTimer);
-    cancelPendingAnchorRestore();
-  });
+  $effect(() => () => { if (recalcTimer) clearTimeout(recalcTimer); });
 
 
   export function notifyScrollCenter(idx: number) {
@@ -287,71 +241,32 @@
     const token = stripSeekEpoch.begin();
     const container = containerEl;
     if (!container || !flatPages.length) return;
-    cancelPendingAnchorRestore();
     centerIdx = idx;
     recalcWindow(idx);
     await tick();
     if (!stripSeekEpoch.isCurrent(token) || !container.isConnected || container !== containerEl) return;
     const slot = slotAt(idx);
-    if (slot && stripSeekEpoch.isCurrent(token)) alignElementToReadLine(container, slot, 0.5);
+    if (slot && stripSeekEpoch.isCurrent(token)) slot.scrollIntoView({ block: "start", behavior: "instant" });
   }
 
-  const scrollAnchors = new ScrollAnchorCoordinator<HTMLElement>();
-  let anchorRestoreRaf = 0;
+  // PageView still exposes its previous anchor lifecycle hooks. The upstream
+  // renderer does not restore layout anchors after each page decode.
+  export function captureAnchor() {}
+  export function restoreAnchor() {}
+  export function cancelPendingAnchorRestore() {}
+  export function cancelPendingStripSeek() { stripSeekEpoch.invalidate(); }
 
-  /** Discard a captured layout anchor when the reader takes manual control. */
-  export function cancelPendingAnchorRestore() {
-    if (anchorRestoreRaf) cancelAnimationFrame(anchorRestoreRaf);
-    anchorRestoreRaf = 0;
-    scrollAnchors.clear();
+  // Keeps anchor where it sits on screen across a strip change, a drag in progress included.
+  export async function holdInPlace(anchor: Element, change: () => void) {
+    const el = containerEl;
+    if (!el) return;
+    const top = anchor.getBoundingClientRect().top;
+    const from = el.scrollTop;
+    change();
+    await tick();
+    el.scrollTop += anchor.getBoundingClientRect().top - top;
+    stripScrollStart += el.scrollTop - from;
   }
-
-  /** Invalidate an alignment that is still waiting for the next DOM tick. */
-  export function cancelPendingStripSeek() {
-    stripSeekEpoch.invalidate();
-    cancelPendingAnchorRestore();
-  }
-
-  export function captureAnchor() {
-    // A late image decode must not pull the reader back after manual input.
-    if (!containerEl || autoScrollPaused || manualScrollActive || stripDragging || scrollAnchors.current()) return;
-    if (slotListFor !== containerEl) {
-      slotList = containerEl.getElementsByClassName("strip-slot") as HTMLCollectionOf<HTMLElement>;
-      slotListFor = containerEl;
-    }
-    const slots = slotList!;
-    const count = slots.length;
-    if (!count) return;
-    const readY = containerEl.getBoundingClientRect().top + containerEl.clientHeight * 0.5;
-
-    // Use the exact same slot that PageView reports as active at the read line.
-    // Anchoring the following page lets a late resize of the current page pull
-    // the reader up/down within the page they were already reading.
-    const anchorIndex = findReadLineSlotIndex(count, readY, index => {
-      const bounds = slots[index].getBoundingClientRect();
-      return { top: bounds.top, bottom: bounds.bottom };
-    }, centerIdx);
-    if (anchorIndex === null) return;
-    const anchor = slots[anchorIndex];
-    scrollAnchors.capture(anchor, anchor.getBoundingClientRect().top, readY);
-  }
-
-  export function restoreAnchor() {
-    if (!containerEl || anchorRestoreRaf || !scrollAnchors.current()) return;
-    // All image insertions/aspect updates before this frame share one original
-    // anchor. Later captures must not replace it and undo an earlier correction.
-    anchorRestoreRaf = requestAnimationFrame(() => {
-      anchorRestoreRaf = 0;
-      const anchor = scrollAnchors.take();
-      const container = containerEl;
-      if (!anchor || !container || !container.isConnected ||
-          !anchor.element.isConnected || !container.contains(anchor.element)) return;
-      const readY = container.getBoundingClientRect().top + container.clientHeight * 0.5;
-      const delta = scrollAnchorDelta(anchor, anchor.element.getBoundingClientRect().top, readY);
-      container.scrollTop += delta;
-    });
-  }
-
 
   let autoScrollPaused     = false;
   let manualScrollActive   = false;
@@ -359,7 +274,6 @@
 
   export function pauseAutoScroll() {
     autoScrollPaused = true;
-    cancelPendingStripSeek();
     if (autoScrollPauseTimer) clearTimeout(autoScrollPauseTimer);
     autoScrollPauseTimer = manualScrollActive
       ? null
@@ -458,14 +372,7 @@
     if (containerEl) containerEl.style.cursor = dragging ? "grabbing" : "";
   }
 
-  export function onMouseDown(e: MouseEvent) {
-    if ((e.target as Element).closest(".bar")) return;
-    if (e.button === 1) {
-      e.preventDefault();
-      if (midScrollActive) stopMidScroll();
-      else { settingsState.settings.autoScroll = false; startMidScroll(e.clientY); }
-      return;
-    }
+  function startDrag(e: MouseEvent) {
     stripDragging    = true;
     stripDragMoved   = false;
     stripDragStartX  = e.clientX;
@@ -474,53 +381,38 @@
     stripScrollStart = containerEl?.scrollTop ?? 0;
     setDragCursor(true);
     pauseAutoScroll();
+  }
+
+  export function onPointerMove(e: MouseEvent) {
+    if (!stripDragging) return;
+    const dx = e.clientX - stripDragStartX;
+    const dy = e.clientY - stripDragStartY;
+    if (!stripDragMoved && Math.abs(dx) + Math.abs(dy) > 4) stripDragMoved = true;
+    if (containerEl) {
+      if (containerEl.scrollWidth > containerEl.clientWidth + 1) containerEl.scrollLeft = stripScrollStartX - dx;
+      containerEl.scrollTop = stripScrollStart - dy;
+    }
+  }
+
+  export function endDrag() {
+    stripDragging = false;
+    setDragCursor(false);
+  }
+
+  // Middle button toggles auto-scroll; left drags the strip.
+  export function onMouseDown(e: MouseEvent) {
     e.preventDefault();
+    if (e.button !== 1) return startDrag(e);
+    if (midScrollActive) stopMidScroll();
+    else { settingsState.settings.autoScroll = false; startMidScroll(e.clientY); }
   }
 
   export function onMouseMove(e: MouseEvent) {
     midScrollCurrentY = e.clientY;
-    if (!stripDragging) return;
-    const dx = e.clientX - stripDragStartX;
-    const dy = e.clientY - stripDragStartY;
-    if (!stripDragMoved && Math.abs(dx) + Math.abs(dy) > 4) stripDragMoved = true;
-    if (containerEl) {
-      if (containerEl.scrollWidth > containerEl.clientWidth + 1) containerEl.scrollLeft = stripScrollStartX - dx;
-      containerEl.scrollTop = stripScrollStart - dy;
-    }
+    onPointerMove(e);
   }
 
-  export function onMouseUp() {
-    stripDragging = false;
-    setDragCursor(false);
-  }
-
-  export function onPointerDown(e: PointerEvent) {
-    if ((e.target as Element).closest(".bar")) return;
-    stripDragging    = true;
-    stripDragMoved   = false;
-    stripDragStartX  = e.clientX;
-    stripDragStartY  = e.clientY;
-    stripScrollStartX = containerEl?.scrollLeft ?? 0;
-    stripScrollStart = containerEl?.scrollTop ?? 0;
-    setDragCursor(true);
-    pauseAutoScroll();
-  }
-
-  export function onPointerMove(e: PointerEvent) {
-    if (!stripDragging) return;
-    const dx = e.clientX - stripDragStartX;
-    const dy = e.clientY - stripDragStartY;
-    if (!stripDragMoved && Math.abs(dx) + Math.abs(dy) > 4) stripDragMoved = true;
-    if (containerEl) {
-      if (containerEl.scrollWidth > containerEl.clientWidth + 1) containerEl.scrollLeft = stripScrollStartX - dx;
-      containerEl.scrollTop = stripScrollStart - dy;
-    }
-  }
-
-  export function onPointerUp() {
-    stripDragging = false;
-    setDragCursor(false);
-  }
+  export const onPointerDown = startDrag;
 
   export function consumeTap(): boolean {
     if (stripDragMoved) { stripDragMoved = false; return true; }
@@ -549,8 +441,9 @@
   </div>
 {/if}
 
-{#each flatPages as page, gi (page.chapterId + ":" + page.localIndex)}
-  {@const src = resolved[gi]}
+{#each flatPages as page (pageKey(page))}
+  {@const key = pageKey(page)}
+  {@const src = resolved[key]}
   <div class="strip-slot" data-local-page={page.localIndex + 1} data-chapter={page.chapterId} style={getCachedAspect(page.url) != null ? `--aspect:${getCachedAspect(page.url)}` : undefined}>
     {#if src}
       <img
@@ -567,38 +460,24 @@
           const img  = e.currentTarget as HTMLImageElement;
           const slot = img.closest<HTMLElement>(".strip-slot");
           if (slot && img.naturalWidth > 0) {
-            // The provisional 2:3 slot can change height here. Preserve the page
-            // at the read line while applying the real aspect and any normalization.
-            captureAnchor();
             const aspect = img.naturalWidth / img.naturalHeight;
             slot.style.setProperty("--aspect", String(aspect));
-            aspectMap.set(gi, aspect);
-            maybeNormalizeChapter(flatPages[gi]?.chapterId ?? "", gi);
-            void tick().then(() => restoreAnchor());
+            aspectMap.set(key, aspect);
+            maybeNormalizeChapter(page.chapterId, page);
           }
         }}
-        onerror={() => onImgError(gi)}
+        onerror={() => onImgError(page)}
       />
-    {:else if failed[gi]}
-      <button class="strip-placeholder strip-failed" onclick={(e) => { e.stopPropagation(); retryPage(gi); }}>
+    {:else if failed[key]}
+      <button class="strip-placeholder strip-failed" onclick={(e) => { e.stopPropagation(); retryPage(page); }}>
         {t("reader.pageFailed")}
       </button>
     {:else}
-      <div class="strip-placeholder" aria-hidden="true">{@render skeleton()}</div>
+      <div class="strip-placeholder" aria-hidden="true"><PanelSkeleton /></div>
     {/if}
   </div>
 {/each}
 <div style="height:1px;flex-shrink:0"></div>
-
-{#snippet skeleton()}
-  <svg class="panel-skeleton" viewBox="0 0 100 150" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
-    <rect class="ps-r ps-r1" x="2"  y="2"  width="62" height="88" rx="1"/>
-    <rect class="ps-r ps-r2" x="68" y="2"  width="30" height="42" rx="1"/>
-    <rect class="ps-r ps-r3" x="68" y="48" width="30" height="42" rx="1"/>
-    <rect class="ps-r ps-r4" x="2"  y="94" width="44" height="54" rx="1"/>
-    <rect class="ps-r ps-r5" x="50" y="94" width="48" height="54" rx="1"/>
-  </svg>
-{/snippet}
 
 <style>
   .strip-slot {
@@ -626,24 +505,13 @@
     content-visibility: auto;
   }
 
-  .panel-skeleton { width: 100%; height: 100%; }
-  .panel-skeleton :global(.ps-r) {
-    stroke: var(--border-strong); stroke-width: 0.8; fill: none;
-  }
-
-  /* One opacity fade per placeholder runs on the GPU; animating stroke-dashoffset re-laid out the page every frame. */
-  .panel-skeleton { animation: ps-shimmer 2s ease-in-out infinite; }
-  @keyframes ps-shimmer {
-    0%, 100% { opacity: 0.25; }
-    50%      { opacity: 0.55; }
-  }
 
   .midscroll-bar {
     position: fixed; top: 50%; transform: translateY(-50%);
     z-index: var(--z-reader-overlay); display: flex; flex-direction: column; align-items: center;
     gap: 8px; padding: 10px 6px;
     background: color-mix(in srgb, var(--bg-raised) 92%, transparent);
-    border: 1px solid var(--border-base); border-radius: 10px;
+    border: 1px solid var(--edge-base); border-radius: 10px;
     box-shadow: 0 4px 16px rgba(0,0,0,0.45);
     pointer-events: auto; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   }
@@ -652,8 +520,8 @@
 
   .midscroll-segments   { display: flex; flex-direction: column; align-items: center; gap: 3px; }
   .midscroll-origin-dot { width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--accent-fg); opacity: 0.6; flex-shrink: 0; margin: 2px 0; }
-  .midscroll-seg        { width: 4px; height: 14px; border-radius: 2px; background: var(--border-strong); transition: background 0.06s ease; flex-shrink: 0; }
+  .midscroll-seg        { width: 4px; height: 14px; border-radius: 2px; background: var(--border-strong); transition: background var(--t-fast); flex-shrink: 0; }
   .midscroll-seg-lit    { background: var(--accent-fg); }
-  .midscroll-stop       { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); border: 1px solid var(--border-dim); background: none; color: var(--text-faint); cursor: pointer; transition: color var(--t-fast), background var(--t-fast), border-color var(--t-fast); flex-shrink: 0; }
-  .midscroll-stop:hover { color: var(--text-primary); background: var(--bg-overlay); border-color: var(--border-strong); }
+  .midscroll-stop       { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); border: 1px solid var(--edge-dim); background: none; color: var(--text-faint); cursor: pointer; transition: color var(--t-fast), background var(--t-fast), border-color var(--t-fast); flex-shrink: 0; }
+  .midscroll-stop:hover { color: var(--text-primary); background: var(--bg-overlay); border-color: var(--edge-strong); }
 </style>
