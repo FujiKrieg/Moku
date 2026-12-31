@@ -10,6 +10,7 @@
   import { createMediaKeyHandler } from "#lib/components/media/shared/mediaKeybinds.ts";
   import { createBarReveal } from "#lib/components/media/shared/barReveal.svelte.ts";
   import { throttledProgressReporter } from "#lib/components/media/shared/progress.ts";
+  import { beforeQuit } from "#lib/state/quit.svelte.ts";
   import { trackHistory } from "#lib/components/media/shared/historyTracking.svelte.ts";
   import { markChapterRead } from "#lib/components/media/manga/lib/chapterActions.ts";
   import { readingProgressForChapter } from "#lib/core/chapterProgress.ts";
@@ -485,8 +486,17 @@
     onKey(e);
   }
 
-  onMount(() => { window.addEventListener("keydown", onReaderKey); bar.show(); });
-  onDestroy(() => { window.removeEventListener("keydown", onReaderKey); bar.destroy(); reportProg.flush(); });
+  onMount(() => {
+    const unregisterBeforeQuit = beforeQuit(() => reportProg.flush());
+    window.addEventListener("keydown", onReaderKey);
+    bar.show();
+    return () => {
+      unregisterBeforeQuit();
+      window.removeEventListener("keydown", onReaderKey);
+      bar.destroy();
+      void reportProg.flush();
+    };
+  });
 
   let lastChapterId: string | null = null;
   $effect(() => {

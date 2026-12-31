@@ -9,9 +9,9 @@ function activeMediaId(): string | null {
   return manga?.id ?? null;
 }
 
-export function reportProgress(chapterId: string, fraction: number, opts: ProgressOpts = {}, mediaId = activeMediaId()): void {
-  if (!mediaId) return;
-  tsunagu.updateReadingProgress({
+export function reportProgress(chapterId: string, fraction: number, opts: ProgressOpts = {}, mediaId = activeMediaId()): Promise<void> {
+  if (!mediaId) return Promise.resolve();
+  return tsunagu.updateReadingProgress({
     libraryEntryId: mediaId,
     chapterId,
     progress: Math.max(0, Math.min(1, fraction)),
@@ -28,15 +28,15 @@ export function reportProgress(chapterId: string, fraction: number, opts: Progre
 export function throttledProgressReporter(minGapMs = 4000) {
   let last = 0;
   let pending: ReturnType<typeof setTimeout> | null = null;
-  let send: (() => void) | null = null;
+  let send: (() => Promise<void>) | null = null;
 
-  const fire = () => {
+  const fire = (): Promise<void> | undefined => {
     if (pending) { clearTimeout(pending); pending = null; }
     const s = send;
     send = null;
     if (!s) return;
     last = Date.now();
-    s();
+    return s();
   };
 
   const report = (chapterId: string, fraction: number, opts?: ProgressOpts) => {

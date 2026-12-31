@@ -9,6 +9,7 @@
   import { readerState } from '#lib/state/mangaReader.svelte.ts'
   import { mediaViewState } from '#lib/state/mediaView.svelte.ts'
   import { historyState } from '#lib/state/history.svelte.ts'
+  import { flushBeforeQuit } from '#lib/state/quit.svelte.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
 
   interface Props {
@@ -26,6 +27,7 @@
   let closeRemember   = $state(false)
   let revealed        = $state(false)
   let hideTimer: ReturnType<typeof setTimeout> | null = null
+  let quitting = false
 
   const overlay = $derived(forceOverlay || isFullscreen)
 
@@ -92,9 +94,18 @@
   })
 
   async function doQuit() {
-    await historyState.flush().catch(console.error)
-    await flushSettings().catch(console.error)
-    await invoke('exit_app')
+    if (quitting) return
+    quitting = true
+    try {
+      await flushBeforeQuit([
+        () => historyState.flush(),
+        () => flushSettings(),
+      ])
+      await invoke('exit_app')
+    } catch (error) {
+      quitting = false
+      console.error(error)
+    }
   }
 
   async function doHide() {

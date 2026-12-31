@@ -15,6 +15,7 @@
   import { markChapterRead, toggleBookmark }                 from "#lib/components/media/manga/lib/chapterActions.ts";
   import { goForward, goBack, jumpToPage }                   from "#lib/components/media/manga/lib/navigation.ts";
   import { ProgressSaver }                                   from "#lib/components/media/manga/lib/progressSaver.ts";
+  import { beforeQuit }                                      from "#lib/state/quit.svelte.ts";
   import { applySavedChapterProgress }                       from "#lib/core/chapterProgress.ts";
   import { tsunagu }                                         from "#lib/server-adapters/tsunagu/index.ts";
   import { clampZoom, captureZoomAnchor, restoreZoomAnchor } from "#lib/components/media/manga/lib/zoomHelpers.ts";
@@ -804,6 +805,7 @@
   });
 
   onMount(() => {
+    const unregisterBeforeQuit = beforeQuit(() => progress.flush());
     showUi();
     pageViewRef.focusViewer();
     window.addEventListener("keydown", onReaderKeyDown);
@@ -827,6 +829,7 @@
     containerEl?.addEventListener("scroll", onScrollSettle, { passive: true });
 
     return () => {
+      unregisterBeforeQuit();
       historyState.closeSession();
       cancelStripAppend();
       abortCtrl.current?.abort();
