@@ -64,9 +64,14 @@ jobs:
           while ((Get-Date) -lt $deadline) {
             $response = Invoke-RestMethod -Uri $uri -Headers $headers -Method Get
             $exactRuns = @($response.workflow_runs | Where-Object {
-              $_.head_sha -eq $env:MOKU_SHA -and $_.event -in @("push", "pull_request")
+              $run = $_
+              $headMatches = $run.head_sha -eq $env:MOKU_SHA
+              $pullRequestMatches = @($run.pull_requests | Where-Object {
+                $_.head.sha -eq $env:MOKU_SHA -and $_.head.ref -eq $env:MOKU_BRANCH
+              }).Count -gt 0
+              ($headMatches -or $pullRequestMatches) -and $run.event -in @("push", "pull_request")
             } | Sort-Object created_at -Descending)
-            Write-Host "Recent workflow runs returned: $(@($response.workflow_runs).Count); matching exact SHA: $($exactRuns.Count)."
+            Write-Host "Recent workflow runs returned: $(@($response.workflow_runs).Count); matching pinned commit (run SHA or PR head): $($exactRuns.Count)."
 
             foreach ($workflowName in $required) {
               if ($verified.ContainsKey($workflowName)) { continue }
