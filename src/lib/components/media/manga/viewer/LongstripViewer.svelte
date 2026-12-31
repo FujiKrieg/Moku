@@ -383,7 +383,19 @@
     pauseAutoScroll();
   }
 
-  export function onPointerMove(e: MouseEvent) {
+  export function onPointerDown(e: PointerEvent) {
+    if ((e.target as Element).closest(".bar")) return;
+    stripDragging = true;
+    stripDragMoved = false;
+    stripDragStartX = e.clientX;
+    stripDragStartY = e.clientY;
+    stripScrollStartX = containerEl?.scrollLeft ?? 0;
+    stripScrollStart = containerEl?.scrollTop ?? 0;
+    setDragCursor(true);
+    pauseAutoScroll();
+  }
+
+  export function onPointerMove(e: MouseEvent | PointerEvent) {
     if (!stripDragging) return;
     const dx = e.clientX - stripDragStartX;
     const dy = e.clientY - stripDragStartY;
@@ -392,6 +404,11 @@
       if (containerEl.scrollWidth > containerEl.clientWidth + 1) containerEl.scrollLeft = stripScrollStartX - dx;
       containerEl.scrollTop = stripScrollStart - dy;
     }
+  }
+
+  export function onPointerUp() {
+    stripDragging = false;
+    setDragCursor(false);
   }
 
   export function endDrag() {
