@@ -415,6 +415,11 @@
     setDragCursor(false);
   }
 
+  export function onMouseUp() {
+    stripDragging = false;
+    setDragCursor(false);
+  }
+
   export function endDrag() {
     stripDragging = false;
     setDragCursor(false);
