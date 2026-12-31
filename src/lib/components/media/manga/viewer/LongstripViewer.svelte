@@ -8,6 +8,7 @@
   import { t }                 from "#lib/i18n/index.svelte.ts";
   import { getStripLoadWindow, stripPageLoadPriority } from "#lib/components/media/manga/lib/stripLoadWindow.ts";
   import { ReaderTransitionEpoch } from "#lib/components/media/manga/lib/readerTransitionGuard.ts";
+  import { findReadLineSlotIndex, READ_LINE_PCT, ScrollAnchorCoordinator, scrollAnchorDelta } from "#lib/components/media/manga/lib/scrollHandler.ts";
   import { medianPortraitAspect, shouldNormalizePortraitAspect } from "#lib/components/media/manga/lib/pageNormalization.ts";
   import { resolveWithRetry, PAGE_RETRY_DELAYS } from "#lib/components/media/manga/lib/pageRetry.ts";
 
@@ -33,6 +34,8 @@
   const { containerEl, flatPages, imgCls, effectiveWidth, pageGap, normalizePageSize, resolveUrl, barPosition }: Props = $props();
 
   const stripSeekEpoch = new ReaderTransitionEpoch();
+  const scrollAnchors = new ScrollAnchorCoordinator<HTMLElement>();
+  let anchorRestoreRaf = 0;
 
   // Keyed by chapter and page so state survives older chapters leaving.
   const pageKey = (p: StripPage) => p.chapterId + ":" + p.localIndex;
@@ -79,11 +82,58 @@
     const pageIndex = indexOf.get(key) ?? centerIdx;
     const priority = stripPageLoadPriority(pageIndex, centerIdx);
     const current = () => loaded === _loaded && _loaded.get(key) === page.url;
-    resolveWithRetry(resolveUrl, page.url, priority, () => !current())
+    let decodedAspect: number | null = null;
+
+    // Resolve and decode before replacing the placeholder. This reserves the
+    // real page height before it enters the document, preventing late image
+    // layout changes from moving the reader to a different page.
+    const resolveAndDecode = async (url: string, requestPriority?: number): Promise<string> => {
+      const src = await resolveUrl(url, requestPriority);
+      try {
+        if (!src) throw new Error("Page image source is empty");
+        const image = new Image();
+        image.decoding = "async";
+        image.src = src;
+        if (typeof image.decode === "function") {
+          await image.decode();
+        } else {
+          await new Promise<void>((resolve, reject) => {
+            image.onload = () => resolve();
+            image.onerror = () => reject(new Error("Page image could not be decoded"));
+          });
+        }
+        if (image.naturalWidth <= 0 || image.naturalHeight <= 0) {
+          throw new Error("Decoded page image has no dimensions");
+        }
+        decodedAspect = image.naturalWidth / image.naturalHeight;
+        return src;
+      } catch (error) {
+        decodedAspect = null;
+        clearResolvedUrl(url);
+        revokeBlobUrl(url);
+        throw error;
+      }
+    };
+
+    resolveWithRetry(resolveAndDecode, page.url, priority, () => !current())
       .then(src => {
         if (!src) return;
-        if (current()) resolved[key] = src;
-        else scheduleRevoke(page.url);
+        if (current()) {
+          const index = indexOf.get(key);
+          const cachedAspect = getCachedAspect(page.url);
+          const previousAspect = aspectMap.get(key) ?? cachedAspect;
+          const aspectChanged = decodedAspect !== null &&
+            (previousAspect == null || Math.abs(previousAspect - decodedAspect) > 0.001);
+
+          if (aspectChanged) captureAnchor();
+          if (decodedAspect !== null) {
+            aspectMap.set(key, decodedAspect);
+            if (index !== undefined) slotAt(index)?.style.setProperty("--aspect", String(decodedAspect));
+          }
+
+          resolved[key] = src;
+          void tick().then(() => restoreAnchor());
+        } else scheduleRevoke(page.url);
       })
       .catch(() => { if (current()) failed[key] = true; });
   }
@@ -226,10 +276,14 @@
       aspectMap.clear();
       normalizedByChapter.clear();
       stripSeekEpoch.invalidate();
+      cancelPendingAnchorRestore();
     });
   });
 
-  $effect(() => () => { if (recalcTimer) clearTimeout(recalcTimer); });
+$effect(() => () => {
+    if (recalcTimer) clearTimeout(recalcTimer);
+    cancelPendingAnchorRestore();
+  });
 
 
   export function notifyScrollCenter(idx: number) {
@@ -249,12 +303,56 @@
     if (slot && stripSeekEpoch.isCurrent(token)) slot.scrollIntoView({ block: "start", behavior: "instant" });
   }
 
-  // PageView still exposes its previous anchor lifecycle hooks. The upstream
-  // renderer does not restore layout anchors after each page decode.
-  export function captureAnchor() {}
-  export function restoreAnchor() {}
-  export function cancelPendingAnchorRestore() {}
-  export function cancelPendingStripSeek() { stripSeekEpoch.invalidate(); }
+  export function captureAnchor() {
+    const container = containerEl;
+    if (!container?.isConnected || autoScrollPaused || manualScrollActive || stripDragging || scrollAnchors.current()) return;
+
+    if (slotListFor !== container) {
+      slotList = container.getElementsByClassName("strip-slot") as HTMLCollectionOf<HTMLElement>;
+      slotListFor = container;
+    }
+    const slots = slotList!;
+    const count = Math.min(slots.length, flatPages.length);
+    if (!count) return;
+
+    // Use the same no-hysteresis page-selection rule as PageView so the
+    // preserved anchor is exactly the page used for progress/chapter tracking.
+    const readY = container.getBoundingClientRect().top + container.clientHeight * READ_LINE_PCT;
+    const index = findReadLineSlotIndex(count, readY, i => {
+      const bounds = slots[i].getBoundingClientRect();
+      return { top: bounds.top, bottom: bounds.bottom };
+    });
+    if (index === null) return;
+
+    const anchor = slots[index];
+    scrollAnchors.capture(anchor, anchor.getBoundingClientRect().top, readY);
+  }
+
+  export function restoreAnchor() {
+    if (!containerEl || anchorRestoreRaf || !scrollAnchors.current()) return;
+    anchorRestoreRaf = requestAnimationFrame(() => {
+      anchorRestoreRaf = 0;
+      const anchor = scrollAnchors.take();
+      const container = containerEl;
+      if (!anchor || !container?.isConnected || !anchor.element.isConnected ||
+          !container.contains(anchor.element)) return;
+
+      const readY = container.getBoundingClientRect().top + container.clientHeight * READ_LINE_PCT;
+      container.scrollTop += scrollAnchorDelta(anchor, anchor.element.getBoundingClientRect().top, readY);
+    });
+  }
+
+  /** Manual navigation cancels any image-reflow correction still waiting for its frame. */
+  export function cancelPendingAnchorRestore() {
+    if (anchorRestoreRaf) cancelAnimationFrame(anchorRestoreRaf);
+    anchorRestoreRaf = 0;
+    scrollAnchors.clear();
+  }
+
+  export function cancelPendingStripSeek() {
+    stripSeekEpoch.invalidate();
+    cancelPendingAnchorRestore();
+  }
 
   // Keeps anchor where it sits on screen across a strip change, a drag in progress included.
   export async function holdInPlace(anchor: Element, change: () => void) {
@@ -273,6 +371,7 @@
   let autoScrollPauseTimer: ReturnType<typeof setTimeout> | null = null;
 
   export function pauseAutoScroll() {
+    cancelPendingAnchorRestore();
     autoScrollPaused = true;
     if (autoScrollPauseTimer) clearTimeout(autoScrollPauseTimer);
     autoScrollPauseTimer = manualScrollActive
@@ -339,6 +438,7 @@
   let midScrollRaf: number | null = null;
 
   function startMidScroll(originY: number) {
+    cancelPendingAnchorRestore();
     midScrollActive       = true;
     midScrollOriginY      = originY;
     midScrollDisplayLevel = 0;
@@ -483,12 +583,19 @@
         onload={(e) => {
           const img  = e.currentTarget as HTMLImageElement;
           const slot = img.closest<HTMLElement>(".strip-slot");
-          if (slot && img.naturalWidth > 0) {
-            const aspect = img.naturalWidth / img.naturalHeight;
-            slot.style.setProperty("--aspect", String(aspect));
-            aspectMap.set(key, aspect);
-            maybeNormalizeChapter(page.chapterId, page);
-          }
+          if (!slot || !img.naturalWidth || !img.naturalHeight || !indexOf.has(key)) return;
+
+          const aspect = img.naturalWidth / img.naturalHeight;
+          const previousAspect = aspectMap.get(key);
+          const needsAnchor = normalizePageSize ||
+            previousAspect == null || Math.abs(previousAspect - aspect) > 0.001;
+          if (needsAnchor) captureAnchor();
+
+          slot.style.setProperty("--aspect", String(aspect));
+          aspectMap.set(key, aspect);
+          maybeNormalizeChapter(page.chapterId, page);
+
+          if (needsAnchor) void tick().then(() => restoreAnchor());
         }}
         onerror={() => onImgError(page)}
       />
