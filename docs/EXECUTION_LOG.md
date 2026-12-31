@@ -535,3 +535,34 @@ No momento desta entrada, a mudança de versão/workflow está sendo preparada p
 - Os 12 documentos comuns que eram byte a byte idênticos deixaram de ser duplicados no Tsunagu. O ADR-0001 dos dois repositórios era diferente; a versão específica do Tsunagu foi preservada no arquivo histórico do Moku.
 - Os dois exports de conversa eram iguais em todo o conteúdo exceto o horário de exportação na linha 6; um foi preservado em docs/archive/2026-12-31/CHAT_EXPORT_CONVERSA_1.md e os dois arquivos da raiz foram removidos.
 - As versões completas anteriores do handoff, contexto, readiness, feedback e prompts foram arquivadas antes de substituição. Nenhum código funcional foi alterado.
+
+
+## 31/12/2026 — port do controlador oficial PageTurn (Moku 0.17)
+
+### Escopo e referência
+- Etapa ativa: substituição staged do leitor pelo Moku oficial 0.17. Nenhuma alteração foi feita na branch estável.
+- Upstream consultado: `moku-project/Moku`, release SHA `6f758488e7a35f3d4c73833fbff3936e0e3f180b`.
+- Moku branch: `integration/upstream-017-reader-port-20261230`. Tsunagu branch: mesma nomeação; nenhum arquivo funcional do Tsunagu foi alterado nesta fatia.
+
+### Alterações
+- Adicionado `src/lib/components/media/manga/lib/pageTurn.svelte.ts` com o conteúdo funcional do arquivo oficial upstream; blob `ceda2a213bf1aa8aadcd54bd6ccbcfa220d5f1e8`.
+- Atualizado `src/lib/components/media/manga/PageView.svelte`: o estado de animação passou a ser propriedade da classe oficial `PageTurn`; Single chama `peelTo`, Double/boundary chamam `flip`; remoção dos loops RAF inline duplicados; cleanup por capítulo chama `turn.reset()`.
+- Preservados: cálculo/ordem de spreads, URLs resolvidas do servidor, cache/decode, chave `pageGroupSourceKey` com identidade da obra/capítulo, guards de transição, e contratos do Tsunagu. Não foi feita troca de identidade de source/chapter nem alteração da API GraphQL.
+- Arquivos de código: apenas `PageView.svelte` e o novo `pageTurn.svelte.ts`.
+
+### Commits
+- Moku port funcional: `475977f8d67fef446eac529a7cf3a1948f3d583e` (parent `93f18ea8db7b74210559a1a3ea8bafccb1c25ac0`).
+- Moku limpeza de resets duplicados: `708ef8da0ff245aee0ff196a1644934a2cc5ca5c` (parent `475977f8d67fef446eac529a7cf3a1948f3d583e`). HEAD atual da fatia.
+- PR Moku #2 permanece open/draft, base `work/windows-desktop`; sem merge.
+
+### Validação automatizada no SHA exato `708ef8da0ff245aee0ff196a1644934a2cc5ca5c`
+- Moku Desktop Validation run `52945154449` (#1568): completed/success. Diagnósticos Svelte/TypeScript, traduções, testes unitários e build frontend de produção passaram.
+- Windows Rust Validation run `52945154458` (#467): completed/success. Testes Rust: `13 passed; 0 failed`.
+- Os logs dos jobs foram consultados. Não foram executados testes locais, visuais ou runtime no computador do usuário nesta fatia.
+- Falha intermediária: a primeira tentativa de gerar o diff via script não encontrou um bloco de import por diferença de indentação; nenhum blob/ref foi alterado por essa tentativa. Uma segunda validação do script também detectou variáveis de animação remanescentes; nenhum commit foi feito por essa tentativa. A terceira execução realizou o port; revisão do diff encontrou resets adjacentes redundantes, removidos no commit de limpeza. CI final passou após a limpeza.
+
+### Resultado e limites
+- Estado: **fatia PageTurn implementada e CI aprovada**, não leitor completo.
+- Sem Setup 0.17.3 nesta etapa; versão não foi consumida por build. Sem teste manual ou aceite do usuário.
+- Próximo trabalho: continuar comparação funcional do restante do reader tree (MangaReader, PageView, viewers, chapter/page loading, settings/controls, state, novels) e seus contratos de fonte/capítulo/progresso/retomada; preservar as adaptações source-scoped e guards do fork. Etapa 2 Biblioteca bloqueada até aceite manual do leitor.
+- Nenhuma alteração em `main`, upstream, branch estável, banco real, backup, instalação normal, extensão de terceiros, nem merge de PR.

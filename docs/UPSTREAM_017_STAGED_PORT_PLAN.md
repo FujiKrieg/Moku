@@ -1,6 +1,6 @@
 # Plano staged — substituições do Moku upstream 0.17
 
-**Status:** plano aprovado; a próxima etapa funcional é o leitor.
+**Status:** plano aprovado; Etapa 1 em execução. Em 31/12/2026, PageTurn oficial foi integrado em PageView e CI exato passou; a substituição completa e o aceite manual continuam pendentes.
 
 ## Princípios
 1. Trazer comportamento/implementação oficial antes de aperfeiçoar; não transformar a primeira etapa em refatoração do leitor antigo.
@@ -51,3 +51,13 @@ Usar docs/FUTURE_FEATURES_BACKLOG.md. Priorizar somente depois das substituiçõ
 
 ## Não copiar nesta sequência
 Global Search, edição de capas, Migration, In Library/folder picker e Popular Right Now do fork. Manter prévia flutuante inalterada. O menu de contexto do botão direito exige inventário e decisão do usuário.
+
+
+## Registro de execução — Etapa 1 / PageTurn (31/12/2026)
+
+- Upstream: `moku-project/Moku`, SHA `6f758488e7a35f3d4c73833fbff3936e0e3f180b`.
+- Moku integration HEAD após o port: `708ef8da0ff245aee0ff196a1644934a2cc5ca5c`.
+- Arquivo oficial `src/lib/components/media/manga/lib/pageTurn.svelte.ts` portado sem alteração funcional.
+- `src/lib/components/media/manga/PageView.svelte` passou a usar `PageTurn.peelTo()` e `PageTurn.flip()`; animações duplicadas inline foram removidas. A seleção de imagens, URLs, identidade source/chapter, `pageGroupSourceKey` e guards de transição próprios do fork permanecem.
+- CI do SHA exato: Moku Desktop Validation `52945154449` success; Windows Rust Validation `52945154458` success, 13 testes.
+- Sem Setup e sem teste manual nesta fatia. Não avançar à Etapa 2; continuar auditoria/port do restante do leitor e de suas APIs/estado. O único defeito oficial relatado continua sendo o seletor de páginas que pode abrir uma página vizinha.

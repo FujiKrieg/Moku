@@ -43,3 +43,13 @@ Não alterar main/upstream, PRs, instalações normais, bancos reais, backups or
 
 ## Inventário sem memória exaustiva
 O usuário não precisa enumerar tudo que existiu, regrediu ou foi planejado. Reconstruir primeiro a lista usando commits, versões aprovadas, documentos históricos, código e evidências. Perguntar só diante de conflito real, ausência de evidência ou decisão pessoal de prioridade.
+
+
+## Registro de implementação — leitor oficial 0.17 (31/12/2026)
+
+Primeira fatia funcional do novo ciclo:
+- Importado o helper oficial `src/lib/components/media/manga/lib/pageTurn.svelte.ts` do upstream SHA `6f758488e7a35f3d4c73833fbff3936e0e3f180b`.
+- O fork agora usa o controlador oficial em `PageView.svelte` para animação de página única e virada de spreads. Foram removidos os loops RAF equivalentes mantidos inline.
+- Preservados o modelo de URLs/capítulos source-scoped, `pageGroupSourceKey`, Guards de transição, lógica de spreads e contratos Tsunagu; nenhum backend foi alterado.
+- CI exato Moku SHA `708ef8da0ff245aee0ff196a1644934a2cc5ca5c`: Desktop run `52945154449` success; Windows Rust run `52945154458` success (13/13).
+- Status: **parcial**. Sem Setup nem validação manual; não declarar leitor completo ou etapa aceita.
