@@ -58,12 +58,13 @@ Se o build falhar antes de produzir um Setup, a versão reservada pode ser reuti
 |---|---|---|---|---|---|---|---|
 | 30/12/2026 | 0.16.0 | `dba30c9fc3d7f62d204afa3c9b07ab84e22d6879` | `ddd4ce57ea7a33bd4554c7c9a906f4d381586592` | [52748760005](https://github.com/mYagoSec/Moku/actions/runs/52748760005) | `Moku-Test_0.16.0_x64-setup.exe` | `a6d69dfcd574248b559759fad418bdad08677eae2683f069d924ea73a0150e9f` | Entregue para teste; comportamento manual relatado como regressivo pelo usuário em 30/12/2026. |
 | 31/12/2026 | 0.17.1 | `0aea6bb254629ce4c2cdee75e861f5921fa2deaa` | `296015172b9d55404c51c20244ed03c43e743aa2` | [52897308471](https://github.com/mYagoSec/Moku/actions/runs/52897308471) | `Moku-Test_0.17.1_x64-setup.exe` | `9ea125dcae2c3d8014a763bdd7681016c9e0521473d0f61506ad26c50fe9b831` | Gerado e testado pelo usuário; reprovado funcionalmente em 31/12/2026. Versão consumida; não reutilizar. |
+| 31/12/2026 | 0.17.2 | `ec582d6fda1347aca4c7f9a31cb616e6e88227d7` | `296015172b9d55404c51c20244ed03c43e743aa2` | [52924743080](https://github.com/mYagoSec/Moku/actions/runs/52924743080) | `Moku-Test_0.17.2_x64-setup.exe` | `b0e4f4dc3847c39abdb3bab6753992f5d7a9ea5edb76b788fd6ac816a7f995c3` | Gerado; manifesto/sidecar e checksum recalculado conferem; aguarda validação funcional do usuário. Versão consumida. |
 
 ## 5. Próxima numeração
 
-- A versão `0.17.1` já foi gerada, entregue e testada pelo usuário; ela está consumida mesmo tendo sido reprovada funcionalmente.
-- O próximo Setup desta linha recebe **`0.17.2`**. Esta versão está reservada para o candidato de validação do leitor em preparação, mas ainda não há artefato produzido.
-- Qualquer rebuild posterior exige novo PATCH. Não reutilizar `0.17.1` nem `0.17.2` depois que um Setup correspondente tiver sido criado.
+- A versão `0.17.1` foi gerada, entregue e reprovada funcionalmente; está consumida.
+- A versão `0.17.2` foi gerada em 31/12/2026 e está consumida; aguarda validação funcional do usuário.
+- Qualquer rebuild posterior exige novo PATCH: próximo candidato **`0.17.3`**. Não reutilizar `0.17.1` nem `0.17.2`.
 - Mudanças de funcionalidade mais amplas continuam sujeitas às regras SemVer da seção 1.
 
 ## 6. Responsabilidade de continuidade
