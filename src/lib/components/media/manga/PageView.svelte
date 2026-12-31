@@ -215,16 +215,15 @@
 
     const strip = stripRef;
     const nextCenter = Math.max(0, lastCenterIdx - removedPages);
+    const retainedPage = flatPages[lastCenterIdx];
     const retainedRootChapterId = stripChunks[drop]?.chapterId ?? null;
     void strip.holdInPlace(anchor, () => {
+      // Rebase the logical page in the same synchronous mutation as the
+      // upstream trim. Deferring this until after holdInPlace's DOM tick can
+      // reapply an old center index after the visible strip has already moved.
       stripRootChapterId = retainedRootChapterId;
       stripChunks = stripChunks.slice(drop);
-    }).then(() => {
-      // The reactive stripChunks effect resets lastCenterIdx while Svelte
-      // reconciles the retained slots. Restore the same visual page index
-      // after the DOM has been trimmed so progress/resume reads a valid slot.
       lastCenterIdx = nextCenter;
-      const retainedPage = flatPages[nextCenter];
       if (retainedPage) {
         lastTrackedPage = retainedPage.localIndex + 1;
         lastTrackedChapter = retainedPage.chapterId;
