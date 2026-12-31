@@ -573,11 +573,11 @@
 
   $effect(() => {
     const ch = readerState.activeChapter;
+    const mediaId = readerState.activeManga?.id;
     if (ch) {
       untrack(() => {
         cancelStripAppend();
         hasNavigated = false;
-        const mediaId = readerState.activeManga?.id;
         if (
           progressOwner &&
           (progressOwner.chapterId !== ch.id || progressOwner.mediaId !== mediaId)
