@@ -8,6 +8,10 @@ A estratégia de base de código da nova linhagem ainda precisa ser confirmada: 
 
 Os forks antigos permanecem preservados como fonte de código, histórico, testes, decisões e funcionalidades a recuperar.
 
+## Escopo aprovado do produto
+
+- [docs/USER_APPROVED_PRODUCT_SCOPE.md](docs/USER_APPROVED_PRODUCT_SCOPE.md) — lista consolidada do que o usuário pediu/aprovou para Moku + Tsunagu, sem separar por estado de implementação.
+
 ## Leitura obrigatória para continuar
 
 1. [CURRENT_HANDOFF.md](CURRENT_HANDOFF.md) — estado atual e próxima ação.
@@ -30,6 +34,7 @@ Os forks antigos permanecem preservados como fonte de código, histórico, teste
 | Documento | Responsabilidade |
 |---|---|
 | CURRENT_HANDOFF.md | Snapshot, estado atual e próxima ação. |
+| docs/USER_APPROVED_PRODUCT_SCOPE.md | Escopo único do produto pedido/aprovado pelo usuário, independente do estado de implementação. |
 | docs/PROJECT_EXECUTION_PLAN.md | Fonte de verdade da ordem, estado e gates de execução. |
 | PROJECT_READINESS_MATRIX.md | Resumo do estado, subordinado ao plano. |
 | docs/FORK_ROLLBACK_FEATURE_AUDIT.md | Linha do tempo, SHAs, diffs e auditoria de rollback do próprio fork. |
