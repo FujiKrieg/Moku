@@ -1,161 +1,106 @@
 # Plano de execução contínua — Moku + Tsunagu
 
-**Snapshot:** 01/01/2027  
-**Estado geral:** auditoria histórica pendente; nenhuma implementação funcional da nova linhagem iniciada.  
-**Fonte de verdade da ordem e do estado:** este documento. A matriz de prontidão é apenas resumo.
+**Revisão:** 01/01/2027  
+**Base escolhida:** Moku 0.17.0 + Tsunagu 0.10.0, SHAs fixados abaixo.  
+**Estado geral:** planejamento por lotes preparado; aguardando o parecer do usuário. Nenhuma implementação funcional dos novos lotes foi iniciada por esta atualização documental.
 
-## Estados permitidos
+## 1. Fonte de verdade
+
+A ordem, o escopo por lote e o ciclo de entrega estão em [docs/MOKU_TSUNAGU_BATCH_ROADMAP.md](MOKU_TSUNAGU_BATCH_ROADMAP.md). Este plano registra os estados e gates de execução. O handoff indica a próxima ação. A matriz de prontidão é apenas um resumo.
+
+Antes de qualquer implementação, ler o índice e os documentos obrigatórios listados em DOCUMENTATION_INDEX.md.
+
+## 2. Base fixada
+
+| Projeto | Versão | SHA |
+|---|---|---|
+| Moku | upstream 0.17.0 | 6f758488e7a35f3d4c73833fbff3936e0e3f180b |
+| Tsunagu | upstream 0.10.0 | d96c6b3d7870b5c2ce3eb73903a866d5794f537c |
+
+O baseline Moku Test #28 dos forks antigos continua útil para localizar implementações e decisões aprovadas, mas não é a base de código escolhida para a nova linhagem. Não reabrir a decisão de base sem solicitação explícita do usuário.
+
+## 3. Reconciliação obrigatória antes de cada lote
+
+Consultar [docs/MOKU_017_BASELINE_RECONCILIATION.md](MOKU_017_BASELINE_RECONCILIATION.md) e inspecionar o código real no checkout utilizado.
+
+Regra:
+- Nativo e aprovado no 0.17: preservar e incluir nos testes de não regressão; não reconstruir.
+- Nativo parcialmente: manter o que funciona e implementar apenas o delta comprovado.
+- Ausente: implementar conforme a lista mestra e o lote.
+- Incerto: investigar o caminho UI → estado → adapter → GraphQL/REST → backend → banco antes de alterar.
+
+A lista de 217 funcionalidades é o escopo do produto, não uma ordem automática de trabalho. A roadmap liga cada faixa de IDs aos lotes e assinala capacidades da base que devem ser mantidas.
+
+## 4. Estados permitidos
 
 | Estado | Significado |
 |---|---|
-| NÃO INICIADA | Nenhum trabalho executado. |
-| EM ANÁLISE | Requisitos, código, histórico ou dependências em investigação. |
-| EM IMPLEMENTAÇÃO | Alterações funcionais em andamento. |
-| EM TESTE | Testes automatizados/integração em execução. |
-| CORREÇÃO NECESSÁRIA | Falha reproduzida; permanecer na etapa, corrigir e repetir testes. |
-| AGUARDANDO TESTE WINDOWS | CI/build passaram; falta validar Setup e comportamento real no Windows. |
-| BLOQUEADA | Depende de decisão, acesso ou ação externa. |
-| CONCLUÍDA / ACEITA | Critérios cumpridos, evidências e SHA registrados. |
+| AGUARDANDO PARECER DO USUÁRIO | Plano/lote apresentado; falta o parecer antes de iniciar. |
+| PLANEJADO | Escopo aceito e aguardando dependências/lote anterior. |
+| EM IMPLEMENTAÇÃO | Alterações funcionais do lote ativo em andamento. |
+| EM VALIDAÇÃO TÉCNICA | Testes locais, integração e CI consolidados. |
+| AGUARDANDO TESTE DO USUÁRIO | Setup do lote entregue; falta teste manual completo. |
+| CORREÇÕES NECESSÁRIAS | Falhas reportadas/reproduzidas; permanecer no mesmo lote. |
+| ACEITO | Critérios e checklist completos; usuário aceitou. |
+| BLOQUEADO | Depende de decisão, acesso ou condição externa. |
 
-## Regras que não podem ser puladas
+## 5. Ordem de execução
 
-1. Uma etapa funcional por vez.
-2. Antes de implementar, conferir requisitos, inventário, evidências e dependências.
-3. Implementar apenas o escopo da etapa ativa.
-4. Testar a etapa antes de começar outra.
-5. Se houver erro, manter a etapa ativa, reproduzir, corrigir e repetir testes/regressões.
-6. Não avançar com falhas, testes reprovados ou aceite pendente.
-7. CI verde não substitui teste funcional.
-8. Quando houver alteração executável, entregar somente Setup Windows x64 `.exe`, em perfil isolado.
-9. Atualizar este plano, a matriz, o handoff e o log em cada mudança relevante.
-10. Retomar sempre pela documentação e pelo código/HEAD reais, nunca pela memória do chat.
+| Ordem | Lote | Prioridade | Estado inicial |
+|---|---|---|---|
+| 1 | Idiomas/variantes + importação integral Suwayomi + capa imediata | P0 — essencial para usar | AGUARDANDO PARECER DO USUÁRIO |
+| 2 | Ficha, Sources associadas, capítulos e progresso | P1 | PLANEJADO |
+| 3 | Extensões, Sources, repositórios, credenciais e saúde | P1 | PLANEJADO |
+| 4 | Biblioteca e gerenciamento de coleção | P1 | PLANEJADO |
+| 5 | Descoberta: Pesquisa Global, Source browse, Tags e Popular | P1 | PLANEJADO |
+| 6 | Migração individual e em lote | P1 | PLANEJADO |
+| 7 | Home completa: Highlights, Hero, ambiência e atividade | P2 | PLANEJADO |
+| 8 | Leitor de manga/comics e novels | P2 | PLANEJADO |
+| 9 | Preparação, automação e upscale local | P2 | PLANEJADO |
+| 10 | Tradução de páginas contextual | P3 | PLANEJADO |
+| 11 | Diagnósticos, armazenamento, portabilidade e acabamento | P2/P3 | PLANEJADO |
 
-## Situação inicial
+A ordem só muda com justificativa técnica/documental. O Lote 1 é prioritário e combina os dois fundamentos que o usuário apontou como essenciais: idioma/identidade correta e importação sem perdas.
 
-- Baseline de código próprio registrado: Moku Test #28 — Moku `cf6d60f6fa3a2587f6b617ecace6433f65138837`; Tsunagu `2b49df858754d14a38e9929ca5cd04e9eaa09d40`.
-- Snapshot posterior disponível para comparação: Moku `986db9536f0320a7607a74112d44a56511a82cec`; Tsunagu `296015172b9d55404c51c20244ed03c43e743aa2`.
-- O compare estrutural revelou 910 commits posteriores no Moku e 820 no Tsunagu. A leitura funcional completa ainda não ocorreu.
-- Três auditorias técnicas e um inventário amplo já existem, mas ainda precisam ser reconciliados com a linha do tempo.
-- A classificação de perdas e futuro foi corrigida: perdas são recursos de versões posteriores do nosso próprio fork ausentes após rollback; futuro são recursos nunca implementados em nenhuma versão.
-- Os documentos anteriores registram a base oficial Moku 0.17.0/Tsunagu 0.10.0 para a nova linhagem. A explicação mais recente também fala em partir do baseline aprovado do fork. Essa escolha precisa ser confirmada antes de criar repositórios ou iniciar código.
+## 6. Regras de entrega por lote
 
-## Definições funcionais
+1. Verificar base, branch, HEAD, arquivos e estado real do código.
+2. Mapear o que já está nativo e o delta do lote.
+3. Fechar contrato funcional, dependências, riscos, migrations e checklist antes de implementar.
+4. Implementar o lote completo em blocos coerentes; não interromper para gerar um Setup a cada commit ou detalhe pequeno.
+5. Executar testes unitários, integração, typecheck, lint, build e CI relevantes nos SHAs exatos.
+6. Gerar uma única build integrada Setup Windows x64 .exe no fim do lote, quando aplicável; registrar manifesto e SHA-256.
+7. Entregar ao usuário um checklist manual abrangente do lote.
+8. Aguardar o teste completo do usuário.
+9. Se houver erro, manter o lote ativo, reproduzir, corrigir e repetir regressões e checklist afetados.
+10. Avançar somente depois do aceite explícito do usuário.
 
-- **Preservada:** existia no baseline aprovado do próprio fork.
-- **Perdida no rollback:** foi implementada em versão posterior do próprio fork e desapareceu ao voltar ao baseline.
-- **Parcial/não aceita:** foi iniciada, mas não chegou a fluxo funcional e aceito.
-- **Futura:** nunca foi implementada em qualquer versão histórica do fork.
-- **Nativa da base de partida:** já existe no código escolhido para a nova linhagem; classificação separada.
+CI verde, existência de componente, build ou Setup não equivalem a aceite funcional.
 
-A comparação com o upstream oficial não define perdas do rollback. Serve apenas para saber o que já existe na base escolhida e evitar trabalho duplicado.
+## 7. Pedidos novos e atualização do escopo
 
-## Ordem obrigatória
+Quando o usuário trouxer ideia, correção ou nova funcionalidade:
+- procurar primeiro se já existe na base, nos forks antigos, no código e nos documentos;
+- não duplicar recurso nativo do 0.17;
+- adicionar ou revisar o item correspondente na lista mestra;
+- associar o pedido ao lote correto, registrando prioridade, dependências, risco de dados/performance e critérios de teste;
+- atualizar roadmap, handoff, índice, plano e prompt se a ordem/escopo mudar;
+- não implementar imediatamente por padrão: respeitar a ordem de dependências. Só antecipar quando for requisito bloqueador ou o usuário pedir explicitamente.
 
-### FASE 0 — Auditoria histórica do fork e preparação
+## 8. Regras permanentes de segurança e produto
 
-**Estado: EM ANÁLISE — BLOQUEIA implementação.**
+- Windows x64; entrega de teste apenas Setup .exe.
+- Perfis, bancos, diretórios, logs e extensões de teste isolados.
+- Não tocar em instalações normais, AppData, backups reais ou dados originais do Suwayomi.
+- Não alterar main/upstream nem fazer merge de PR sem autorização.
+- Não remover, mesclar, migrar, associar ambiguamente ou substituir conteúdo automaticamente.
+- AniList e MyAnimeList estão fora do escopo.
+- Sync entre instalações não está aprovado; não o tornar requisito.
+- Discord Rich Presence deve ser preservado.
+- Downloads convencionais não são a finalidade principal; a área é Preparação.
+- Não criar cache persistente, pré-carga, worker ou CoverWarmup adicional de capas. Somente reutilizar imediatamente a imagem já disponível ao abrir ficha/prévia.
+- O original de qualquer página processada deve permanecer intacto.
 
-1. Confirmar os SHAs do baseline restaurado #28 em Moku e Tsunagu.
-2. Confirmar qual snapshot posterior deve ser usado como fonte de recursos.
-3. Paginar e classificar todos os 910 commits do intervalo Moku e 820 do Tsunagu.
-4. Comparar árvores e código no baseline e no snapshot posterior.
-5. Seguir cada recurso funcional em UI → estado → API → backend → banco → persistência.
-6. Correlacionar cada mudança a testes, CI, Setup e feedback/aceite manual.
-7. Preencher item por item o que foi preservado, implementado depois, perdido no rollback, parcial/não aceito e o que é somente mudança interna.
-8. Pesquisar todo o histórico antes de classificar um desejo como futuro/nunca implementado.
-9. Atualizar o inventário e os documentos de recuperação/futuro.
-10. Fazer separadamente o reconhecimento da base de código escolhida para a nova linhagem.
-11. Confirmar se a nova linhagem parte dos SHAs oficiais Moku 0.17.0/Tsunagu 0.10.0 ou diretamente do baseline aprovado do próprio fork. Não inferir essa decisão.
-12. Aprovar o inventário e a ordem final antes de criar novos repositórios ou implementar.
+## 9. Próxima ação
 
-**Aceite da Fase 0:**
-- Baseline real confirmado.
-- Snapshot posterior confirmado.
-- Todos os commits do intervalo pesquisados, sem páginas omitidas.
-- Funcionalidades preservadas, perdidas, parciais e futuras separadas corretamente.
-- Cada item com commits, arquivos, testes e aceite disponível.
-- Mudanças internas excluídas da contagem de funcionalidades.
-- Base da nova linhagem e ordem de recuperação sem ambiguidade.
-
-### FASE 1 — Idiomas, Sources e pequenos aprimoramentos de Extensions
-
-**Estado: NÃO INICIADA.**
-
-- Contrato PT-BR, EN e ALL.
-- PT-BR e EN restritos às variantes identificadas; ALL inclui todas as linguagens disponíveis na Source, sem ser limitado pela preferência global.
-- Preferência global ordenável, com PT-BR e EN em primeiro lugar.
-- Identidade estável de repositório, extensão, Source, variante e obra.
-- Preservação de idioma/origem em busca, ficha, biblioteca, capítulos, leitor, progresso e Sync.
-- Finalizar apenas os pequenos aprimoramentos confirmados de Extensions: catálogo/variantes, configurações individuais, credenciais mascaradas, acervo por Source, health e gerenciamento de repositórios.
-- Testar Manga Ball PT-BR e Xcomic PT-BR de ponta a ponta.
-
-**Aceite:** testes separados PT-BR/EN/ALL; variants isoladas; persistência das configurações; nenhum segredo em logs; fonte/idioma mantidos de pesquisa até leitura e retomada; Setup e validação Windows em perfil isolado.
-
-### FASE 2 — Backup, restauração e importação Suwayomi
-
-**Estado: NÃO INICIADA.**
-
-- Importar todas as obras normais de `.tachibk`, inclusive sem extensão/repositório.
-- Preservar metadados, capas disponíveis, categorias/pastas, capítulos, leitura, marcadores, página exata, histórico e tracking quando disponíveis.
-- Associar origem/idioma somente em correspondência verificável e única; manter origem não resolvida quando faltarem dados.
-- Permitir reassociação posterior com confirmação.
-- Prévia, progresso, relatório por obra, falhas isoladas e idempotência.
-- Não substituir biblioteca existente sem ação explícita.
-- Validar também `.mokubackup`, `.mokuext` e snapshots.
-
-**Aceite:** fixtures válidas/inválidas; origem presente/ausente; contagens reconciliadas; round-trip de página/histórico; reimportação sem duplicação; restauração testada sem dados reais; Setup e validação em perfil isolado.
-
-### FASE 3 — Reconstrução seletiva de funcionalidades próprias
-
-**Estado: NÃO INICIADA.**
-
-Usar o inventário cronológico. Recuperar primeiro as funcionalidades comprovadamente perdidas e aprovadas, depois preservar/adaptar as parciais aceitas. Não portar cegamente pastas ou commits completos.
-
-| Subetapa | Escopo inicial |
-|---|---|
-| 3.1 | Identidade da obra, ficha, Sources, capítulos alternativos, lacunas, capas e progresso por variante. |
-| 3.2 | Biblioteca, pastas, abas, filtros, ordenações, operações em lote, capas/cache e diagnósticos. |
-| 3.3 | Global Search, busca por Source, Tags, Quick Add e Popular Right Now. |
-| 3.4 | Home, Hero, pins, ambiência, Highlights, Recent Activity, Heatmap, histórico e estatísticas. |
-| 3.5 | Migração individual e em lote. |
-| 3.6 | Leitor manga e novels: modos, presets, ajustes, zoom, seek, progresso e retomada. |
-| 3.7 | Downloads, fontes locais, automações, tracking, Discord, FlareSolverr, Sync e diagnósticos. |
-| 3.8 | Desempenho, cache, capas, concorrência, memória e scroll. |
-
-A ordem final dentro da Fase 3 deverá seguir dependências comprovadas no inventário.
-
-### FASE 4 — Futuro
-
-**Estado: NÃO INICIADA.**
-
-Somente recursos que nunca existiram em nenhuma versão histórica do fork, depois de auditados e aprovados individualmente.
-
-## Ciclo obrigatório para cada etapa/subetapa
-
-1. Preparação: ler este plano, inventário, matriz, handoff e log; confirmar branch e SHA.
-2. Especificação: registrar requisito, arquivos, APIs, dados, dependências e critérios de aceite.
-3. Implementação: alterar somente o escopo ativo.
-4. Testes locais: unitários, integração, tipo, lint e build relevantes.
-5. CI: conferir workflows no SHA exato.
-6. Setup: gerar somente instalador Windows x64 `.exe` quando aplicável, com manifesto e SHA-256.
-7. Validação Windows: perfil isolado, cenários reais e sem tocar em dados de produção.
-8. Correção: se falhar, registrar CORREÇÃO NECESSÁRIA, corrigir e repetir testes.
-9. Aceite: registrar evidências, SHA, limitações e teste manual/usuário quando aplicável.
-10. Avanço: somente após CONCLUÍDA / ACEITA.
-
-## Registro por tarefa
-
-Registrar ID, estado, requisito, evidências, arquivos/símbolos, dependências, branch/SHA inicial, arquivos alterados, testes e resultados, workflows/run IDs, Setup/SHA-256, validação Windows, defeitos/correções, aceite e próxima ação.
-
-## Documentos que controlam a continuidade
-
-- Este plano: ordem, estados e gates.
-- `PROJECT_READINESS_MATRIX.md`: resumo, subordinado a este plano.
-- `CURRENT_HANDOFF.md`: estado e próxima ação.
-- `CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md`: detalhes individuais e evidências.
-- `LOST_FEATURES_RECOVERY.md` + `FORK_ROLLBACK_FEATURE_AUDIT.md`: perdas do rollback do próprio fork.
-- `FUTURE_FEATURES_BACKLOG.md`: somente recursos nunca implementados.
-- `CLEAN_BASE_ACCEPTANCE_MATRIX.md`: reconhecimento/aceite da base escolhida.
-- `EXECUTION_LOG.md`: histórico cronológico.
-
-Não alterar main/upstream, instalações normais, AppData, bancos reais ou backups originais. Não criar repositórios sem autorização. Nunca declarar funcionalidade pronta só por existir arquivo, commit, build ou CI.
+Aguardar o usuário revisar a divisão e a abrangência dos lotes, sobretudo o Lote 1. Após o parecer, começar o Lote 1 como uma única entrega integrada. Não iniciar os lotes 2–11 antes do aceite do anterior.
