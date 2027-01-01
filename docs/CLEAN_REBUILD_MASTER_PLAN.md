@@ -27,6 +27,16 @@ A classificação de cada item deve distinguir:
 
 Não tratar uma funcionalidade como pronta só porque existe um componente ou arquivo. Confirmar o caminho completo de uso, persistência, integração com Tsunagu e comportamento na instalação Windows.
 
+### Definições cronológicas obrigatórias
+
+- **Preservada no baseline:** já existia na versão aprovada do nosso próprio fork.
+- **Perdida no rollback:** foi implementada em uma versão posterior do nosso próprio fork e desapareceu quando voltamos ao baseline anterior.
+- **Parcial/não aceita:** teve código ou protótipo, mas não chegou a funcionar integrada ou não foi aceita.
+- **Futura:** nunca foi implementada em nenhuma versão histórica do nosso fork.
+- **Nativa da base inicial:** já existe no código escolhido para a nova linhagem; é uma classificação separada.
+
+Perdas do rollback são descobertas comparando SHAs e árvores do nosso próprio Moku/Tsunagu. A comparação com o upstream oficial é separada e só serve para evitar reconstruir o que a base de partida já oferece. Use `docs/FORK_ROLLBACK_FEATURE_AUDIT.md`; não use os SHAs oficiais para definir perdas históricas.
+
 ## 3. Ordem de desenvolvimento confirmada
 
 ### Etapa 0 — reconhecimento rápido da base oficial

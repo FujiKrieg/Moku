@@ -15,6 +15,21 @@ A meta é preservar comportamentos, não necessariamente copiar a implementaçã
 
 ---
 
+## Classificação cronológica obrigatória
+
+Cada funcionalidade precisa ser classificada também pela evolução do próprio fork:
+
+- **Preservada no baseline #28:** já existia em Moku `cf6d60f6fa3a2587f6b617ecace6433f65138837` / Tsunagu `2b49df858754d14a38e9929ca5cd04e9eaa09d40`.
+- **Implementada depois do #28:** apareceu em commit posterior; ainda não significa que foi perdida.
+- **Perdida no rollback:** existia no snapshot posterior e não existe no estado restaurado.
+- **Parcial/não aceita:** não chegou a fluxo completo ou não foi validada/aceita.
+- **Futura/nunca implementada:** não existiu funcionalmente em nenhuma versão histórica do fork.
+- **Nativa da base inicial:** já existe na base de código escolhida para a nova linhagem; rótulo independente.
+
+Não chame uma ideia de futura sem pesquisar todos os commits. Não chame uma correção/refatoração/teste de funcionalidade perdida. O baseline e os snapshots de comparação estão em [FORK_ROLLBACK_FEATURE_AUDIT.md](FORK_ROLLBACK_FEATURE_AUDIT.md). A reconciliação item a item ainda está aberta.
+
+---
+
 ## 1. Idiomas, Source, repositórios e Extensions — primeira prioridade
 
 ### 1.1 Idiomas e variantes

@@ -1,6 +1,6 @@
-# Continuidade — nova linhagem limpa Moku + Tsunagu
+# Continuidade — Moku + Tsunagu
 
-Continue o trabalho seguindo os documentos versionados. Não dependa da memória desta conversa.
+Continue o trabalho pelos documentos versionados. Não dependa da memória de conversas anteriores.
 
 ## Antes de qualquer ação
 
@@ -9,39 +9,52 @@ Leia, nesta ordem:
 2. CURRENT_HANDOFF.md
 3. docs/PROJECT_EXECUTION_PLAN.md
 4. PROJECT_READINESS_MATRIX.md
-5. docs/CLEAN_REBUILD_MASTER_PLAN.md
-6. docs/CLEAN_REBUILD_FEATURE_CATALOG.md
-7. docs/CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md
-8. docs/LOST_FEATURES_RECOVERY.md
-9. docs/FUTURE_FEATURES_BACKLOG.md
-10. docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md
-11. PROJECT_CONTEXT.md
-12. USER_FEEDBACK_AND_REMEDIATION_PLAN.md
-13. docs/EXECUTION_LOG.md
+5. docs/FORK_ROLLBACK_FEATURE_AUDIT.md
+6. docs/LOST_FEATURES_RECOVERY.md
+7. docs/FUTURE_FEATURES_BACKLOG.md
+8. docs/CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md
+9. docs/CLEAN_REBUILD_FEATURE_CATALOG.md
+10. docs/CLEAN_REBUILD_MASTER_PLAN.md
+11. docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md
+12. PROJECT_CONTEXT.md
+13. USER_FEEDBACK_AND_REMEDIATION_PLAN.md
+14. docs/EXECUTION_LOG.md
 
-Confira no GitHub a branch, o HEAD e os arquivos relevantes. Confira também o código real antes de afirmar que uma etapa está concluída.
+Confira no GitHub a branch, o HEAD, os SHAs e o código real antes de afirmar que uma etapa está concluída.
 
-## Como continuar
+## Próxima tarefa obrigatória
 
-- Retome exatamente a primeira tarefa não concluída em docs/PROJECT_EXECUTION_PLAN.md.
-- Trabalhe em uma etapa funcional por vez.
-- Não peça ao usuário para listar funcionalidades que devem ser descobertas nos documentos, código, histórico e commits.
-- Não comece outra etapa enquanto a atual tiver testes reprovados, defeitos abertos ou aceite Windows pendente.
-- Em caso de falha, reproduza, corrija e repita testes; mantenha a etapa atual ativa.
-- Atualize o plano, a matriz, o handoff e o log após mudanças relevantes.
-- Marque CONCLUÍDA / ACEITA somente com evidências, SHA, testes, CI, Setup e validação aplicável registrados.
-- Não considere um componente isolado como prova de funcionalidade integrada.
-- Não invente recursos perdidos: compare o fork antigo com os SHAs oficiais e classifique cada item com evidência.
-- Ideias futuras não autorizam implementação automática.
+Retome a Fase 0 de docs/PROJECT_EXECUTION_PLAN.md. **Não implemente funcionalidades ainda.**
 
-## Bases e limites
+A auditoria precisa:
+- confirmar o baseline aprovado do próprio fork (Moku Test #28 e os SHAs associados);
+- confirmar o snapshot posterior;
+- percorrer todo o histórico Git entre esses marcos, com paginação;
+- identificar o que já existia no baseline, o que foi implementado depois, o que desapareceu após rollback, o que ficou parcial/não aceito e o que nunca foi implementado;
+- cruzar commits com arquivos, testes, CI, Setup e feedback manual;
+- atualizar o inventário, a lista de recuperação e o backlog futuro;
+- separar a auditoria do rollback da comparação com o upstream oficial.
 
-- Moku oficial v0.17.0: 6f758488e7a35f3d4c73833fbff3936e0e3f180b.
-- Tsunagu oficial v0.10.0: d96c6b3d7870b5c2ce3eb73903a866d5794f537c.
-- Forks antigos mYagoSec/Moku e mYagoSec/Tsunagu permanecem intactos e são somente fonte de referência.
+Não classifique como perdida uma funcionalidade apenas porque falta na base oficial. **Perda é algo que existiu em uma versão posterior do nosso próprio fork e sumiu quando voltamos ao baseline.** Futuro é algo que nunca chegou a ser implementado em nenhuma versão.
+
+Antes de criar novos repositórios ou alterar código, confirme qual será a base da nova linhagem. Documentos anteriores registram os SHAs oficiais Moku 0.17.0/Tsunagu 0.10.0; a explicação mais recente do usuário também descreve partir do baseline aprovado do fork. Não escolha entre essas opções silenciosamente.
+
+## Quando a auditoria for aprovada
+
+Só depois de o usuário revisar o inventário e confirmar a base:
+- seguir a ordem de fases em docs/PROJECT_EXECUTION_PLAN.md;
+- trabalhar em uma etapa por vez;
+- implementar → testar → corrigir até passar → gerar Setup Windows x64 .exe quando aplicável → validar em perfil isolado → registrar aceite;
+- não avançar enquanto houver falhas, correções abertas ou teste funcional pendente.
+
+Atualize o plano, a matriz, o handoff e o log com os estados reais, SHAs, arquivos, testes, defeitos, correções e próxima ação. Use os estados definidos no plano. Não dependa da memória do chat.
+
+## Restrições
+
+- Não peça ao usuário para listar funcionalidades que podem ser encontradas em documentos, commits e código.
 - Não alterar main/upstream, instalações normais, AppData, bancos ou backups reais.
 - Não criar novos repositórios ou mudar branches sem autorização explícita.
-- Para teste e distribuição, somente Setup Windows x64 .exe.
+- Para entregas Windows, somente Setup x64 .exe.
 - Conversar em português do Brasil, priorizar qualidade e registrar fatos, hipóteses e decisões separadamente.
 
-**Regra principal:** implementar uma etapa, testar, corrigir até passar, validar e só então avançar para a próxima.
+**Regra principal:** a Fase 0 precisa terminar antes da reconstrução. Depois, cada etapa só avança quando estiver testada, corrigida e aceita.
