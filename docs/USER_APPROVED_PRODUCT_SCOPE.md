@@ -19,8 +19,8 @@
 - Preferência global ordenável, com ativação/desativação de idiomas; ordem inicial PT-BR primeiro e EN em seguida.
 - Controle global na área Extensions, próximo dos controles de saúde/diagnóstico; manter engrenagem para configuração individual por extensão/Source.
 - Aplicar automaticamente preferências nas extensões que oferecerem configuração nativa compatível; não inventar opções para as que não suportarem.
-- Filtro explícito PT-BR, EN e ALL: PT-BR mostra somente PT-BR; EN somente EN; ALL agrega todas as linguagens realmente oferecidas pela Source, inclusive as que não estejam na preferência global.
-- ALL é uma visão agregada, não é sinônimo de EN nem necessariamente o valor técnico literal `lang=all`. Não esconder EN dentro de ALL.
+- Filtro Language da Source: PT-BR mostra somente PT-BR; EN somente EN; ALL agrega as variantes/idiomas disponíveis dentro do escopo habilitado pelas preferências globais e respeita sua ordem.
+- ALL é uma visão agregada, não é sinônimo de EN nem necessariamente o valor técnico literal `lang=all`. EN deve permanecer visível/selecionável como idioma específico. A preferência global pode incluir outros idiomas oferecidos pelas Sources.
 - Não inventar idioma quando a Source não o informa nem duplicar uma resposta em dois idiomas sem evidência.
 - Preservar identidade/idioma da variante em pesquisa, ficha, Biblioteca, capítulos, leitor, progresso, retomada, backup e eventual Sync, caso seja aprovado. PT-BR e EN devem ser independentes quando forem entradas de Biblioteca independentes.
 - Casos concretos de regressão a cobrir: Manga Ball PT-BR e Xcomic PT-BR.
