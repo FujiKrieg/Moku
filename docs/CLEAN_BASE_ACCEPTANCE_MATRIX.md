@@ -1,7 +1,7 @@
 # Matriz de reconhecimento e aceite — base limpa Moku + Tsunagu
 
 **Revisada:** 01/01/2027  
-**Base proposta anteriormente:** Moku v0.17.0 `6f758488e7a35f3d4c73833fbff3936e0e3f180b`; Tsunagu v0.10.0 `d96c6b3d7870b5c2ce3eb73903a866d5794f537c`.
+**Base escolhida:** Moku v0.17.0 `6f758488e7a35f3d4c73833fbff3936e0e3f180b`; Tsunagu v0.10.0 `d96c6b3d7870b5c2ce3eb73903a866d5794f537c`.
 
 **Decisão confirmada pelo usuário:** esta é a base de código escolhida para a nova linhagem: Moku v0.17.0 e Tsunagu v0.10.0 nos SHAs acima. O baseline próprio #28 permanece apenas como referência histórica dos forks antigos.
 
@@ -59,7 +59,7 @@ Não iniciar uma reconstrução de recursos que já existem. A referência detal
 | BACK-08 | Capítulos | Preservar lista, URL, número, título, data, ordem e scanlator. |
 | BACK-09 | Leitura | Preservar lido, marcador e página exata quando o campo existir. |
 | BACK-10 | Histórico | Preservar data/hora e duração das sessões quando o backup trouxer esses dados. |
-| BACK-11 | Tracking | Importar ligação compatível; avisar se a conta não estiver configurada. |
+| BACK-11 | Metadados legados de tracking | Preservar passivamente os campos existentes no backup quando possível; não ativar integrações AniList/MAL nem exigir conta conectada. |
 | BACK-12 | Idempotência | Reimportar o mesmo arquivo não cria duplicatas. |
 | BACK-13 | Prévia/relatório | Mostrar prévia antes de importar e contagem/progresso/avisos/resultado individual por obra. |
 | BACK-14 | Não destrutivo | A biblioteca existente não é substituída sem confirmação explícita. |
@@ -81,7 +81,7 @@ Não iniciar uma reconstrução de recursos que já existem. A referência detal
 | Histórico | Data, obra, capítulo, horário, página e duração quando disponíveis; clique abre o capítulo. |
 | Migração | Individual/em lote, revisão de candidata, estado retomável e transferência de progresso seguro. |
 | Reader/novels | Modos nativos e recursos próprios aprovados, retomada por variante e fontes de novels. |
-| Downloads/integrações | Fila, histórico, CBZ, automação, tracking, Discord Presence e Sync. |
+| Preparação/integrações | Preparação para upscale/tradução, Discord Rich Presence e diagnósticos; sem AniList/MAL e sem Sync entre instalações obrigatório. |
 | Diagnósticos | Métricas úteis e exportação sanitizada, sem segredos. |
 
 ## E. Condições de entrega
