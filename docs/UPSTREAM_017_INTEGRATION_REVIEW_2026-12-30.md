@@ -132,3 +132,70 @@ Ponto arquitetural que muda a prioridade: o usuário confirmou que a mesma obra,
 Outros comportamentos aprovados: filtro Language (ALL e idioma específico), menu de contexto por botão direito, descoberta de extensões instaladas com obras, versões alternativas de capítulos agrupadas/expansíveis, progresso por obra/capítulo, Biblioteca com capas rápidas e melhor ambiência/descrição e Popular Right Now mais rápido. O usuário também quer rótulos explícitos de origem/idioma na ficha e em cada versão de capítulo, EN de primeira classe, preferências globais ordenadas e capa cacheada visível imediatamente na ficha.
 
 Limites: Pesquisa Global do upstream não foi aprovada; navegação de página e Long Strip não foram aceitos como resolvidos. O usuário não autorizou merge completo ou cópia indiscriminada do upstream. Esta nova evidência não altera as branches experimentais antigas nem promove o experimento upstream-0.17. Nenhum código funcional foi alterado nesta etapa.
+
+
+## Rejeição funcional do candidato 0.17.1 e correção inicial do leitor (31/12/2026)
+
+O usuário testou o Setup Moku Test 0.17.1 e reprovou sua aceitação funcional: o Long Strip ainda mostra rollback/repetição de páginas e o problema foi percebido como mais frequente; a barra inferior de progresso/página fica cortada quando a janela não está maximizada. O resultado de CI não elimina esta reprovação. Não há log/vídeo da sessão nova e a causa raiz permanece não comprovada.
+
+### Correção experimental posterior
+
+Moku commit `7932af56fbad07a370e79477aaa4c6a40bc74ce7` no branch `integration/upstream-017-reader-port-20261230`:
+- restaura pré-decode de imagens antes de substituir placeholders;
+- restaura captura/restauração de âncora visual com `ScrollAnchorCoordinator`;
+- compartilha com PageView a mesma regra de seleção da página sob read-line;
+- cancela a correção de scroll pendente quando o usuário assume controle ou o capítulo muda;
+- adapta largura/limites da barra inferior ao contêiner efetivo do leitor, não a `100vw`.
+
+A análise confirmou que a integração 0.17.1 havia deixado os hooks de âncora como no-op; o reflow tardio é hipótese forte, mas o commit aguarda CI e teste visual/funcional no Windows. Moku Desktop Validation run `52920742286` e Windows Rust Validation run `52920742289` estavam queued no SHA exato. Nenhum Setup novo foi gerado.
+
+### Mudança de prioridade aprovada
+
+A partir de 31/12/2026, fechar a integração e validação do leitor upstream 0.17 vem antes do port das melhorias de extensões. Após aceite funcional do leitor, avançar nos itens de `docs/UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md`. Pesquisa Global não aprovada; não fazer merge amplo nem mesclar PR #2 sem autorização.
+
+
+### Resultado dos workflows para o commit 7932af5
+
+Os workflows completaram com sucesso no SHA `7932af56fbad07a370e79477aaa4c6a40bc74ce7`:
+- Desktop Validation run `52920742286`: 618/618 unit tests, Svelte/TypeScript, traduções e build frontend passaram.
+- Windows Rust Validation run `52920742289`: 13 testes passaram, 0 falhas.
+
+O estado agora é CI verde, mas aceite visual/funcional pendente. Não gerar Setup novo até fechar os cenários Long Strip e responsividade da barra; não iniciar o port de extensões antes da aceitação do leitor.
+
+
+### Comparação estrutural de reader tree registrada em 31/12/2026
+
+Comparados os trees da pasta `src/lib/components/media/manga/` no Moku upstream release SHA `6f758488e7a35f3d4c73833fbff3936e0e3f180b` e no fork após o commit `7932af56fbad07a370e79477aaa4c6a40bc74ce7`. O upstream contém 33 entradas e o fork 51, incluindo diretórios. O único arquivo-fonte do upstream sem o mesmo caminho no fork é `lib/pageTurn.svelte.ts`; seu comportamento de peel/flip foi localizado implementado inline em `PageView.svelte` do fork, usando geometria/easing e estados de animação equivalentes. O fork contém helpers/testes adicionais para chapter-start, transições, scroll anchors, seek, append, load window, page groups e normalização. Vários componentes compartilhados diferem por adaptações locais (identidade/proveniência de fonte, Tsunagu, cache, progresso e guardas).
+
+Este resultado não é prova de paridade funcional: há 22 caminhos compartilhados com conteúdo diferente e cada diferença relevante ainda precisa ser revisada/validada antes do port ser declarado completo. Não copiar a pasta inteira por cima nem remover os helpers do fork. A prioridade segue leitor primeiro; extensões depois do aceite funcional.
+
+
+### Paridade temporal do trim do Long Strip — correção em 31/12/2026
+
+Revisão do upstream `PageView.svelte` (SHA `6f758488e7a35f3d4c73833fbff3936e0e3f180b`, trecho do trim) vs fork revelou uma diferença temporal:
+- upstream notifica/rebaseia o centro dentro do callback de mudança de chunks passado a `holdInPlace`;
+- fork fazia o rebase de `lastCenterIdx`, `lastTrackedPage/Chapter` e a notificação somente no `.then()` após o DOM `tick()`.
+
+Commit experimental Moku `ccfcffd8e99c02c3f78c305769f20bf19fd1aa51` move a atualização lógica para o callback síncrono e guarda previamente a página que permanecerá, preservando `stripRootChapterId` e metadados por capítulo. Isto aproxima a ordem efetiva do upstream e evita restaurar um índice obsoleto após o DOM tick. A relação com o rollback reportado ainda depende de teste funcional; sem causa raiz confirmada, sem Setup novo e sem merge.
+
+
+### CI da paridade temporal do trim — 31/12/2026
+
+Moku commit `ccfcffd8e99c02c3f78c305769f20bf19fd1aa51`:
+- Desktop Validation run `52922514808`: success; 618/618 testes, zero erros Svelte/TypeScript (41 warnings), checks de tradução e build frontend concluídos.
+- Windows Rust Validation run `52922514773`: success; 13/13 testes, zero falhas.
+
+CI confirma compilação/testes automatizados; teste visual/funcional do rollback e da barra inferior no Windows continua pendente. Não gerar Setup ou fazer merge até aceite.
+
+
+### Candidato Moku Test 0.17.2 construído após os ajustes do leitor — 31/12/2026
+
+Moku SHA `ec582d6fda1347aca4c7f9a31cb616e6e88227d7`, Tsunagu SHA `296015172b9d55404c51c20244ed03c43e743aa2`. O workflow [Windows Test Installer run 52924743080](https://github.com/mYagoSec/Moku/actions/runs/52924743080) concluiu success e criou `Moku-Test_0.17.2_x64-setup.exe`. SHA-256: `b0e4f4dc3847c39abdb3bab6753992f5d7a9ea5edb76b788fd6ac816a7f995c3`; tamanho 125.088.147 bytes.
+
+Pré-requisitos de build:
+- Moku Desktop Validation run `52924748717`: 622/622 testes, zero erros Svelte/TypeScript (41 warnings), traduções e build frontend passaram.
+- Moku Windows Rust run `52924748716`: 13/13 testes passaram.
+- Tsunagu CI run `52856369118`: success.
+- Build Go do backend Tsunagu, sandbox JAR, runtime Java reduzido, validação dos componentes staged e build Tauri Windows passaram. Validação de versão/manifesto e conteúdo de três arquivos passou; o SHA-256 do Setup foi recalculado independentemente após extração e confere com o manifesto/sidecar.
+
+O Setup continua sendo candidato para teste manual. Não prova que rollback ou clipping da barra foram corrigidos em uso real. A etapa de extensões continua bloqueada até aceite do leitor. PR #2 permanece draft, sem merge.

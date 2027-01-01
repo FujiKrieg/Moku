@@ -158,3 +158,26 @@ Não portar por associação automática ao release:
 - **Não aprovado:** Pesquisa Global do upstream como solução.
 - **Não concluído:** port seletivo, validação no Windows do fork e aceite manual.
 - Nenhuma mudança funcional foi autorizada ou executada por este registro.
+
+
+## 7. Retificação de escopo — Popular Right Now, ambiência e Discord
+
+**Data:** 01/01/2027  
+**Origem:** esclarecimento posterior do usuário sobre a diferença entre o upstream e a implementação própria dos forks antigos.
+
+A avaliação positiva registrada na seção 2.7 deve ser interpretada de forma limitada: ela registra que, no teste do upstream 0.17, o carregamento/disponibilidade inicial de conteúdo e capas pareceu melhor do que no fork que estava sendo testado naquele momento. **Isso não significa que o Popular Right Now do upstream seja a melhor implementação funcional, nem que substitua o Popular aprimorado que já existiu nos forks antigos.**
+
+O usuário esclareceu que a implementação própria é muito superior em funcionalidade e controle. Um exemplo concreto é a possibilidade de controlar Sources específicas, ligando ou desligando cada uma individualmente. A versão simples do upstream não oferece a mesma granularidade.
+
+**Interpretação atual e prioritária:**
+- Recuperar a implementação própria do Popular Right Now e seus controles no Lote 5.
+- Usar o upstream somente como referência técnica para partes de carregamento/velocidade que provarem ser melhores e puderem ser aproveitadas sem perder os controles da solução própria.
+- Não marcar Popular como concluído só porque existe uma página com esse nome no 0.17.
+- A decisão não autoriza remover opções da implementação própria nem substituí-la pela experiência simplificada do upstream.
+
+O usuário também esclareceu:
+- **Pesquisa Global:** a implementação própria anterior é melhor que a Pesquisa Global simples do upstream; recuperar a solução própria no Lote 5.
+- **Ambiência da Home:** Hero, descrição e atividade podem ser aproveitados do 0.17, mas a existência de apresentação visual/backdrop não prova que os modos de ambiência aprovados estejam presentes. Comparar antes de classificar como concluído; completar no Lote 7 quando necessário.
+- **Discord Rich Presence:** preservar a integração, porém não presumir que esteja funcionando. Validar conexão, estados Browsing/Reading, transições, fechamento e reconexão.
+
+Esta retificação complementa o feedback original sem apagar o registro de que o carregamento do Popular 0.17 teve aspectos positivos. Para o produto final, a profundidade de controle da implementação própria aprovada é o requisito; velocidade nativa pode ser reutilizada apenas se não degradar essa experiência.

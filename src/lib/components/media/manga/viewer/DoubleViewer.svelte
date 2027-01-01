@@ -4,7 +4,7 @@
   import type { PeelGeometry } from "#lib/components/media/manga/lib/pagePeel.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
   import { getCachedAspect, spreadLayout } from "#lib/components/media/manga/lib/pageLoader.ts";
-  import { zoomPanOffset } from "../lib/readerZoomLayout.ts";
+  import { resolveDoubleSpreadFit, zoomPanOffset } from "../lib/readerZoomLayout.ts";
 
   export interface SpreadFlip {
     fromRight:  boolean;
@@ -103,11 +103,11 @@
     }, 0);
   });
 
-  const spreadHeight = $derived.by(() => {
-    if (!effectiveWidth || !effectiveHeight || !spreadAspect) return undefined;
-    if (fitMode === "original") return undefined;
-    return Math.min(effectiveHeight, effectiveWidth / spreadAspect);
-  });
+  const spreadFit = $derived.by(() =>
+    resolveDoubleSpreadFit(fitMode, effectiveWidth, effectiveHeight, spreadAspect)
+  );
+  const spreadHeight = $derived(spreadFit.height);
+  const spreadUncapped = $derived(spreadFit.uncapped);
 </script>
 
 <div
@@ -121,6 +121,7 @@
       class:fit-original={fitMode === "original"}
       style:width={flip ? `${flip.boxW}px` : undefined}
       style:height={flip ? `${flip.boxH}px` : spreadHeight != null ? `${spreadHeight}px` : undefined}
+      style:max-height={spreadUncapped ? "none" : undefined}
       style:--page-aspect={pageAspect}
     >
       {#if flip}
@@ -248,7 +249,7 @@
     --spread-h: calc(var(--visual-vh, 100vh) - 80px);
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: safe center;
     width: 100%;
     /* Layout zoom repaints page rasters at the requested size; transform is reserved for pan. */
     will-change: transform;

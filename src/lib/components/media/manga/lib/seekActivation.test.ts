@@ -224,10 +224,10 @@ test("page picker preserves 1-based Single targets at first, intermediate, and f
   assert.equal(resolvePagedSeekTarget(10, "single", 10, []), 10);
 });
 
-test("page picker resolves a Double target to the spread that contains that physical page", () => {
+test("page picker preserves the requested physical page inside its Double spread", () => {
   const groups = [[1], [2, 3], [4, 5], [6, 7], [8, 9], [10]];
   assert.equal(resolvePagedSeekTarget(1, "double", 10, groups), 1);
-  assert.equal(resolvePagedSeekTarget(7, "double", 10, groups), 6);
+  assert.equal(resolvePagedSeekTarget(7, "double", 10, groups), 7);
   assert.equal(resolvePagedSeekTarget(10, "double", 10, groups), 10);
 });
 
@@ -235,6 +235,7 @@ test("page picker rejects invalid pages and keeps Single-equivalent mapping when
   assert.equal(resolvePagedSeekTarget(0, "single", 10, []), null);
   assert.equal(resolvePagedSeekTarget(7, "double", 10, []), 7);
   assert.equal(resolvePagedSeekTarget(11, "double", 10, [[1], [2, 3], [4, 5], [6, 7], [8, 9], [10]]), 10);
+  assert.equal(resolvePagedSeekTarget(7, "double", 10, [[1], [2, 3]]), null);
 });
 
 test("page selection resolves the original source URL at physical pages 1, 7 and 10 in every reader mode", () => {
@@ -248,13 +249,26 @@ test("page selection resolves the original source URL at physical pages 1, 7 and
     assert.equal(urls[single - 1], `source-page-${page}`);
 
     const double = resolvePagedSeekTarget(page, "double", urls.length, groups);
-    assert.ok(double);
-    const spread = groups.find(group => group[0] === double);
+    assert.equal(double, page);
+    const spread = groups.find(group => group.includes(double));
     assert.ok(spread?.includes(page), `Double spread must contain physical page ${page}`);
-    assert.equal(urls[page - 1], `source-page-${page}`);
+    assert.equal(urls[double - 1], `source-page-${page}`);
 
     const stripIndex = resolveStripSeekIndex(page, "chapter-exact", chunk);
     assert.notEqual(stripIndex, null);
     assert.equal(urls[stripIndex!], `source-page-${page}`);
+  }
+});
+
+
+test("offset Double spreads keep even page selections 18 and 40 instead of reverting to 17 and 39", () => {
+  const urls = Array.from({ length: 60 }, (_, index) => `page-${index + 1}`);
+  const groups = buildPageGroups(urls, true);
+
+  for (const page of [18, 40]) {
+    const target = resolvePagedSeekTarget(page, "double", urls.length, groups);
+    assert.equal(target, page);
+    const spread = groups.find(group => group.includes(page));
+    assert.ok(spread?.includes(target!), `the spread must contain requested physical page ${page}`);
   }
 });

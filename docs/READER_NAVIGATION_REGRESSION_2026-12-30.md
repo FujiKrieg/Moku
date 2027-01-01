@@ -85,3 +85,71 @@ O Backend Log disponível cobre aproximadamente 07:55:31–08:18:25 local. Ele c
 ## 8. Escopo desta atualização
 
 Somente documentação e registro de requisitos. Nenhum código funcional, schema, banco de dados ou progresso de leitura foi alterado nesta etapa.
+
+
+## Reteste do Setup 0.17.1 e correção experimental do layout anchoring — 31/12/2026
+
+### Nova evidência manual
+
+O usuário testou Moku Test 0.17.1 e confirmou que o Long Strip ainda retrocede/reapresenta páginas; relatou que ocorre com mais frequência que antes. Também confirmou que a barra inferior de progresso/página fica incompleta quando a janela não está maximizada. O teste reprova o aceite funcional do candidato 0.17.1, apesar de CI/build bem-sucedidos. Nenhum JSON/log novo, vídeo ou sequência exata de reprodução foi fornecido nesta mensagem.
+
+### Diff que motivou a correção experimental
+
+No Moku 0.17.1, `LongstripViewer.svelte` deixava os hooks de âncora como funções vazias e mostrava a imagem logo após resolver sua URL, atualizando a proporção real apenas em `onload`. A base anterior do fork executava decode antes de inserir e preservava a posição da página sob a read-line. Um reflow tardio poderia deslocar a página ativa e provocar salto aparente, mas esta hipótese ainda precisa de validação com a sessão real.
+
+### Correção inicial na branch isolada
+
+Moku commit `7932af56fbad07a370e79477aaa4c6a40bc74ce7`:
+- pré-decode da imagem e aplicação de sua proporção real antes de substituir o placeholder;
+- restauração de âncora pela página selecionada com a mesma regra usada para progresso/capítulo no PageView;
+- cancelamento de correções pendentes após scroll/navegação manual, mudança de capítulo e destruição do componente;
+- barra inferior do ReaderProgressBar limitada ao contêiner real do leitor, não ao `100vw`.
+
+Esta é uma correção experimental inicial, não uma declaração de que o rollback está resolvido. A ordem aprovada pelo usuário é leitor primeiro, extensões depois.
+
+### Critérios ainda pendentes
+
+Executar no Windows, com mais de quatro capítulos em Long Strip:
+1. deixar imagens distantes/adjacentes terminarem de decodificar fora de ordem;
+2. avançar automaticamente até o capítulo seguinte, observando que a sequência não volta a páginas anteriores;
+3. rolar para trás e para frente, parar e inverter a rolagem durante carregamentos;
+4. atravessar trim/remoção de capítulos antigos e conferir a página atual;
+5. trocar manualmente de capítulo e confirmar página 1; reabrir o mesmo capítulo e confirmar retomada salva;
+6. repetir com mais de uma obra/fonte.
+7. redimensionar a janela, maximizar/restaurar, e confirmar barra inferior inteira sem cortes.
+
+CI no SHA `7932af56fbad07a370e79477aaa4c6a40bc74ce7`: Desktop run `52920742286` e Windows Rust run `52920742289` estavam queued no registro inicial. Sem Setup novo e sem aceite manual nesta etapa.
+
+
+### Resultado dos checks automatizados da correção inicial (31/12/2026)
+
+No commit Moku `7932af56fbad07a370e79477aaa4c6a40bc74ce7`:
+- [Desktop Validation run 52920742286](https://github.com/mYagoSec/Moku/actions/runs/52920742286): success; diagnostics e traduções passaram, 618/618 unit tests, production frontend build passou.
+- [Windows Rust Validation run 52920742289](https://github.com/mYagoSec/Moku/actions/runs/52920742289): success; 13 testes passaram, 0 falhas.
+
+CI está verde; a regressão continua aberta até a reprodução/validação visual e funcional no Windows. Não foi gerado Setup novo.
+
+
+### Diferença de ordenação no trim identificada em 31/12/2026
+
+Upstream Moku 0.17.0 `PageView.svelte` executa `stripChunks = stripChunks.slice(drop)` e `strip.notifyScrollCenter(rebasedIndex)` dentro do callback síncrono de `holdInPlace`. No fork, a remoção era síncrona, mas a reindexação de `lastCenterIdx`, `lastTrackedPage/Chapter` e notificação ocorriam em `.then()` depois do `tick()` interno de `holdInPlace`. O fork, portanto, podia reaplicar um centro capturado anteriormente depois que a lista visual já havia mudado.
+
+Moku commit `ccfcffd8e99c02c3f78c305769f20bf19fd1aa51` move o rebase e notificação para o callback síncrono e pré-calcula a página retida na lista antiga. Isso alinha a sequência com upstream sem remover identidade e proteção do fork. É hipótese plausível para a regressão, não causa raiz provada. Testar no Windows auto-append com 4+ capítulos, trim e rolagem manual durante as mudanças; validar progress/save e sequência monotônica.
+
+
+### Resultado da CI da mudança de trim (31/12/2026)
+
+Moku commit `ccfcffd8e99c02c3f78c305769f20bf19fd1aa51`:
+- [Desktop Validation run 52922514808](https://github.com/mYagoSec/Moku/actions/runs/52922514808): success — 618/618 testes; diagnósticos Svelte/TypeScript sem erros (41 warnings); tradução e build de produção passaram.
+- [Windows Rust Validation run 52922514773](https://github.com/mYagoSec/Moku/actions/runs/52922514773): success — 13 testes passaram, zero falhas.
+
+A regressão segue aberta até a validação visual/funcional no Windows; sem Setup novo.
+
+
+### Candidato Setup 0.17.2 para reteste do rollback e do rodapé — 31/12/2026
+
+Candidato gerado com Moku SHA `ec582d6fda1347aca4c7f9a31cb616e6e88227d7` e Tsunagu SHA `296015172b9d55404c51c20244ed03c43e743aa2`: [Windows Test Installer run 52924743080](https://github.com/mYagoSec/Moku/actions/runs/52924743080). Setup `Moku-Test_0.17.2_x64-setup.exe`, 125.088.147 bytes, SHA-256 `b0e4f4dc3847c39abdb3bab6753992f5d7a9ea5edb76b788fd6ac816a7f995c3`.
+
+No SHA Moku exato, Desktop Validation run `52924748717` passou com 622/622 testes, zero erros Svelte/TypeScript, 41 warnings, traduções e build de produção; Windows Rust run `52924748716` passou 13/13. Tsunagu CI `52856369118` passou para a revisão empacotada.
+
+Teste manual ainda precisa confirmar: Long Strip com 4+ capítulos, auto-append, trim, rolagem manual durante carregamento/trim, sequência monotônica sem reapresentar páginas, capítulo diferente na página 1, retomada do mesmo capítulo e barra inferior inteira em janela restaurada/redimensionada e no modo containerizado. Não declarar a regressão corrigida antes dessa validação.

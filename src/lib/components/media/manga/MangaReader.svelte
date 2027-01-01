@@ -14,12 +14,15 @@
   import { TapZonePreviewState }                             from "#lib/components/media/manga/lib/tapZonePreview.svelte.ts";
   import { markChapterRead, toggleBookmark }                 from "#lib/components/media/manga/lib/chapterActions.ts";
   import { goForward, goBack, jumpToPage }                   from "#lib/components/media/manga/lib/navigation.ts";
+  import { ProgressSaver }                                   from "#lib/components/media/manga/lib/progressSaver.ts";
+  import { beforeQuit }                                      from "#lib/state/quit.svelte.ts";
+  import { applySavedChapterProgress }                       from "#lib/core/chapterProgress.ts";
+  import { tsunagu }                                         from "#lib/server-adapters/tsunagu/index.ts";
   import { clampZoom, captureZoomAnchor, restoreZoomAnchor } from "#lib/components/media/manga/lib/zoomHelpers.ts";
   import { clampInspectPan, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
   import { loadChapter, teardownReader, getNextPrefetchUrls, getPagesForChapter, type StartPos } from "#lib/components/media/manga/lib/chapterLoader.ts";
   import { historyState }                                    from "#lib/state/history.svelte.ts";
   import { seriesState } from "#lib/state/series.svelte.ts";
-  import { tsunagu }                                         from "#lib/server-adapters/tsunagu/index.ts";
   import { baseUrl }                                         from "#lib/server-adapters/tsunagu/gql.ts";
   import { setReading }                                      from "#lib/core/discord.ts";
   import { cancelQueuedFetches, preloadBlobUrls } from "#lib/core/cache/imageCache.ts";
@@ -224,9 +227,15 @@
     appending = false;
   }
   let hasNavigated       = false;
-  let startPosRef        = { current: "first" as StartPos };
+  let startPosRef        = { current: "first" as StartPos, exactPage: 1 };
   let tickTimer:     ReturnType<typeof setTimeout> | null = null;
-  let progressTimer: ReturnType<typeof setTimeout> | null = null;
+  const progress = new ProgressSaver(async (payload) => {
+    const saved = await tsunagu.updateReadingProgress(payload);
+    // The chapter ID is the persisted source identity; refresh only that row.
+    seriesState.patchChapters(payload.libraryEntryId, chapters => applySavedChapterProgress(chapters, saved));
+    return saved;
+  });
+  let progressOwner: { mediaId: string; chapterId: string } | null = null;
 
   $effect(() => {
     if (rawStyle !== "auto" || !wideContainer || !readerState.pageUrls.length) return;
@@ -319,7 +328,7 @@
 
   function moveVertical(direction: -1 | 1, byPage: boolean) {
     if (style !== "longstrip") {
-      if (direction < 0) goPrev(); else goNext();
+      if (!pageViewRef?.panVertical(direction, byPage)) turnPage(direction);
       return;
     }
 
@@ -371,10 +380,22 @@
     applySettings({ readerZoom: next });
   }
 
-  function crossBoundary(dir: 1 | -1, _targetPage: number) {
+  function setChapterStartPosition(chapterId: string, position: StartPos, exactPage = 1) {
+    startPosRef.current = position;
+    startPosRef.exactPage = exactPage;
+    // Physical boundary turns override openReader's default chapter-first marker.
+    readerState.clearChapterStartAtFirstPage(chapterId);
+  }
+
+  const startAtLastPage = (chapterId: string) => setChapterStartPosition(chapterId, "last");
+  const startBoundaryForward = (chapterId: string) => setChapterStartPosition(chapterId, "boundaryForward");
+  const startBoundaryBack = (chapterId: string) => setChapterStartPosition(chapterId, "boundaryBack");
+
+  function crossBoundary(dir: 1 | -1, targetPage: number) {
     const ch = dir === 1 ? adjacent.next : adjacent.prev;
     if (!ch) return;
     readerState.openReader(ch, readerState.activeManga);
+    setChapterStartPosition(ch.id, "exact", targetPage);
   }
 
   function primedJump(page: number) {
@@ -448,12 +469,22 @@
 
   const playPeel = (dir: 1 | -1) => pageViewRef?.playPeel(dir) ?? Promise.resolve(false);
 
+  function turnPage(dir: 1 | -1) {
+    if (style !== "longstrip") pageViewRef?.enterAtEnd(dir < 0);
+    if (dir > 0) goForward(style, transition, adjacent, lastPage, maybeMarkCurrentRead, startBoundaryForward, playPeel);
+    else goBack(style, transition, adjacent, startAtLastPage, startBoundaryBack, playPeel);
+  }
+
+  function stepReading(dir: 1 | -1) {
+    if (style === "longstrip" || !pageViewRef?.panReading(dir)) turnPage(dir);
+  }
+
   const goNext = $derived(rtl
-    ? () => goBack(style, transition, adjacent, playPeel)
-    : () => goForward(style, transition, adjacent, lastPage, maybeMarkCurrentRead, playPeel));
+    ? () => stepReading(-1)
+    : () => stepReading(1));
   const goPrev = $derived(rtl
-    ? () => goForward(style, transition, adjacent, lastPage, maybeMarkCurrentRead, playPeel)
-    : () => goBack(style, transition, adjacent, playPeel));
+    ? () => stepReading(1)
+    : () => stepReading(-1));
 
   function handleSwipe(forward: boolean) {
     if (forward) goNext(); else goPrev();
@@ -462,7 +493,7 @@
   function retryChapter() {
     const ch = readerState.activeChapter, manga = readerState.activeManga;
     if (!ch || !manga) return;
-    loadChapter(manga.id, ch.id, useBlob, abortCtrl, startPosRef, markedRead, adjacent);
+    loadChapter(manga.id, ch.id, useBlob, abortCtrl, startPosRef, markedRead, style === "double", effectiveReaderSettings.offsetDoubleSpreads ?? false, adjacent);
   }
 
   function handleCloseReader() {
@@ -561,10 +592,18 @@
 
   $effect(() => {
     const ch = readerState.activeChapter;
+    const mediaId = readerState.activeManga?.id;
     if (ch) {
       untrack(() => {
         cancelStripAppend();
         hasNavigated = false;
+        if (
+          progressOwner &&
+          (progressOwner.chapterId !== ch.id || progressOwner.mediaId !== mediaId)
+        ) {
+          void progress.flush();
+        }
+        progressOwner = mediaId ? { mediaId, chapterId: ch.id } : null;
         const chapterStartsAtFirstPage = readerState.consumeChapterStartAtFirstPage(ch.id);
         if (chapterStartsAtFirstPage) {
           readerState.pageNumber = 1;
@@ -576,7 +615,7 @@
           manga.id, manga.title, manga.thumbnailUrl,
           ch.id, ch.name, readerState.pageNumber,
         );
-        loadChapter(manga.id, ch.id, useBlob, abortCtrl, startPosRef, markedRead, adjacent);
+        loadChapter(manga.id, ch.id, useBlob, abortCtrl, startPosRef, markedRead, style === "double", effectiveReaderSettings.offsetDoubleSpreads ?? false, adjacent);
       });
     }
   });
@@ -626,7 +665,7 @@
 
     untrack(() => {
       cancelStripAppend();
-      const resumeTo = readerState.resumePage;
+      const resumeTo = readerState.pageNumber;
       const offset = readerState.resumeOffset;
       readerState.resumeOffset = 0;
       visibleChapterId = ch.id;
@@ -710,22 +749,7 @@
     }
   });
 
-  let pendingProgress: { mediaId: string; chapterId: string; page: number; offset: number; total: number; completed: boolean } | null = null;
   let settleTimer: ReturnType<typeof setTimeout> | null = null;
-
-  function flushProgress() {
-    if (progressTimer) { clearTimeout(progressTimer); progressTimer = null; }
-    const p = pendingProgress;
-    pendingProgress = null;
-    if (!p) return;
-    tsunagu.updateReadingProgress({
-      libraryEntryId: p.mediaId,
-      chapterId:      p.chapterId,
-      progress:       p.completed ? 1 : Math.min(1, (p.page - 1 + p.offset) / p.total),
-      completed:      p.completed,
-      page:           p.page,
-    }).catch(console.error);
-  }
 
   // Paged views start each page at its top; only a settled scroll says how far into it you are.
   function saveProgress(fromScroll: boolean) {
@@ -745,11 +769,12 @@
     const atLast = page === total;
     if (style !== "longstrip" && (settingsState.settings.autoMarkRead ?? true) && atLast) markChapterRead(chapterId, markedRead);
 
-    if (progressTimer) { clearTimeout(progressTimer); progressTimer = null; }
-    if (markedRead.has(chapterId)) { pendingProgress = null; return; }
+    if (markedRead.has(chapterId)) {
+      progress.finished(manga.id, chapterId);
+      return;
+    }
     seriesState.setResume(manga.id, chapterId, page, offset);
-    pendingProgress = { mediaId: manga.id, chapterId, page, offset, total, completed: atLast };
-    progressTimer = setTimeout(flushProgress, 2_000);
+    progress.queue({ mediaId: manga.id, chapterId, page, offset, total, completed: atLast });
   }
 
   $effect(() => {
@@ -780,6 +805,7 @@
   });
 
   onMount(() => {
+    const unregisterBeforeQuit = beforeQuit(() => progress.flush());
     showUi();
     pageViewRef.focusViewer();
     window.addEventListener("keydown", onReaderKeyDown);
@@ -803,6 +829,7 @@
     containerEl?.addEventListener("scroll", onScrollSettle, { passive: true });
 
     return () => {
+      unregisterBeforeQuit();
       historyState.closeSession();
       cancelStripAppend();
       abortCtrl.current?.abort();
@@ -812,7 +839,7 @@
       stopVerticalScroll();
       if (settleTimer) clearTimeout(settleTimer);
       containerEl?.removeEventListener("scroll", onScrollSettle);
-      flushProgress();
+      void progress.flush();
       window.removeEventListener("keydown", onReaderKeyDown);
       window.removeEventListener("keyup", readerKeys.onKeyUp);
       window.removeEventListener("blur", readerKeys.onBlur);
@@ -920,6 +947,7 @@
     onWheel={handleWheel}
     onToggleUi={toggleUiVisibility}
     onSwipe={handleSwipe}
+    onTurn={(dir) => turnPage(dir)}
     {bindContainer}
     onPageChange={(p) => { readerState.pageNumber = p; }}
     onChapterChange={(id) => { visibleChapterId = id; }}

@@ -105,6 +105,9 @@ function mapChapter(
 	return {
 		id: c.id,
 		sourceId: c.sourceId ?? null,
+		readingProgress: c.readingProgress
+			? { progress: c.readingProgress.progress, completed: c.readingProgress.completed }
+			: null,
 		name: c.title ?? '',
 		chapterNumber: deriveChapterNumber(c.number, c.title ?? ''),
 		sourceChapterNumber: c.number,

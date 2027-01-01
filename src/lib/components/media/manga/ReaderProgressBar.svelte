@@ -247,9 +247,14 @@
 
 <style>
   .bottombar {
-    position: fixed; z-index: var(--z-reader-bars);
-    bottom: var(--sp-4); left: 50%; transform: translateX(-50%);
-    width: min(1320px, calc(100vw - var(--sp-8)));
+    /* Anchor to the reader root in both fullscreen and containerized layouts. */
+    position: absolute; z-index: var(--z-reader-bars);
+    bottom: var(--sp-4);
+    left: max(var(--sp-4), calc((100% - 1320px) / 2));
+    right: max(var(--sp-4), calc((100% - 1320px) / 2));
+    width: auto;
+    max-width: 1320px;
+    box-sizing: border-box;
     display: flex; align-items: center; gap: var(--sp-3);
     padding: var(--sp-2) var(--sp-3);
     border-radius: var(--radius-lg);
@@ -259,7 +264,7 @@
     box-shadow: var(--frost-shadow);
     transition: opacity 0.25s ease, transform 0.2s ease;
   }
-  .bottombar.hidden { opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(8px); }
+  .bottombar.hidden { opacity: 0; pointer-events: none; transform: translateY(8px); }
 
   .nav-btn { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: var(--radius-md); border: none; color: var(--text-muted); transition: background var(--t-base), color var(--t-base); }
   .nav-btn:hover:not(:disabled) { background: var(--bg-raised); color: var(--text-primary); }

@@ -25,6 +25,42 @@ export function readingProgressFromChapters(
  * An empty chapter list is treated conservatively: the initial fetch may have
  * failed, so keep the old retry behavior when a tracker link exists.
  */
+/**
+ * Applies a confirmed progress response to the matching persisted chapter only.
+ * Chapter IDs are source-owned; chapter number or media title are not identities.
+ */
+export function applySavedChapterProgress<T extends {
+  id: string;
+  read: boolean;
+  readingProgress?: { progress: number; completed: boolean } | null;
+}>(
+  chapters: readonly T[],
+  saved: Pick<ReadingProgress, "chapterId" | "progress" | "completed">,
+): T[] {
+  return chapters.map((chapter) => chapter.id === saved.chapterId
+    ? {
+        ...chapter,
+        readingProgress: { progress: saved.progress, completed: saved.completed },
+        read: saved.completed,
+      }
+    : chapter
+  );
+}
+
+/**
+ * Reads the current chapter's progress from the authoritative chapter cache.
+ * A cached null means the chapter has no saved progress and must override an
+ * older activeChapter snapshot; fallback is used only while the chapter is not cached.
+ */
+export function readingProgressForChapter(
+  chapters: readonly Pick<LocalChapter, "id" | "readingProgress">[],
+  activeChapter: Pick<LocalChapter, "id" | "readingProgress"> | null | undefined,
+): LocalChapter["readingProgress"] | null {
+  if (!activeChapter) return null;
+  const cached = chapters.find((item) => item.id === activeChapter.id);
+  return cached ? cached.readingProgress ?? null : activeChapter.readingProgress ?? null;
+}
+
 export function trackerSyncNeedsChapterRefresh(
   chapters: readonly Pick<LocalChapter, "sourceChapterNumber" | "read">[],
   links: readonly Pick<TrackLink, "lastChapterRead">[],

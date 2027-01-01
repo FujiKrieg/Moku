@@ -57,13 +57,26 @@ Se o build falhar antes de produzir um Setup, a versão reservada pode ser reuti
 | Data | Versão | Moku (código) | Tsunagu (código) | Workflow | Instalador | SHA-256 | Situação |
 |---|---|---|---|---|---|---|---|
 | 30/12/2026 | 0.16.0 | `dba30c9fc3d7f62d204afa3c9b07ab84e22d6879` | `ddd4ce57ea7a33bd4554c7c9a906f4d381586592` | [52748760005](https://github.com/mYagoSec/Moku/actions/runs/52748760005) | `Moku-Test_0.16.0_x64-setup.exe` | `a6d69dfcd574248b559759fad418bdad08677eae2683f069d924ea73a0150e9f` | Entregue para teste; comportamento manual relatado como regressivo pelo usuário em 30/12/2026. |
+| 31/12/2026 | 0.17.1 | `0aea6bb254629ce4c2cdee75e861f5921fa2deaa` | `296015172b9d55404c51c20244ed03c43e743aa2` | [52897308471](https://github.com/mYagoSec/Moku/actions/runs/52897308471) | `Moku-Test_0.17.1_x64-setup.exe` | `9ea125dcae2c3d8014a763bdd7681016c9e0521473d0f61506ad26c50fe9b831` | Gerado e testado pelo usuário; reprovado funcionalmente em 31/12/2026. Versão consumida; não reutilizar. |
+| 31/12/2026 | 0.17.2 | `ec582d6fda1347aca4c7f9a31cb616e6e88227d7` | `296015172b9d55404c51c20244ed03c43e743aa2` | [52924743080](https://github.com/mYagoSec/Moku/actions/runs/52924743080) | `Moku-Test_0.17.2_x64-setup.exe` | `b0e4f4dc3847c39abdb3bab6753992f5d7a9ea5edb76b788fd6ac816a7f995c3` | Gerado; manifesto/sidecar e checksum recalculado conferem; aguarda validação funcional do usuário. Versão consumida. |
+| 31/12/2026 | 0.17.3 | `2b4887617fafa06d715d9c2603bb64db6d939f99` | `296015172b9d55404c51c20244ed03c43e743aa2` | [52954513964](https://github.com/mYagoSec/Moku/actions/runs/52954513964) | `Moku-Test_0.17.3_x64-setup.exe` | `55e32271932c4ed8ac01837ac4d2e0ead2a7de8f683a6732fcf308565d6ae70e` | Gerado e verificado; entregue para teste manual; aceite funcional ainda pendente. Versão consumida. |
 
 ## 5. Próxima numeração
 
-- Se o próximo build continuar na linha de código `0.16.x`, usar **`0.16.1`**.
-- Se uma futura etapa incorporar a base oficial `0.17.0`, o primeiro Setup próprio posterior deve ser **`0.17.1`**, evitando confundir o instalador customizado com o número oficial `0.17.0`.
-- Não decidir a base de código do próximo build por este documento. A identificação do último build funcional anterior ao Setup `0.16.0` precisa ser confirmada pelo histórico de teste/conversa do usuário. Não presumir que Moku Test #28 seja esse build.
+- A versão `0.17.1` foi gerada, entregue e reprovada funcionalmente; está consumida.
+- A versão `0.17.2` foi gerada em 31/12/2026 e está consumida; aguarda validação funcional do usuário.
+- O Setup 0.17.3 foi gerado em 31/12/2026 e está consumido; não reutilizar `0.17.1`, `0.17.2` ou `0.17.3`. Próximo PATCH: **`0.17.4`**.
+- Mudanças de funcionalidade mais amplas continuam sujeitas às regras SemVer da seção 1.
 
 ## 6. Responsabilidade de continuidade
 
 Toda nova conversa deve ler este documento e conferir o último registro antes de compilar, renomear ou entregar um Setup. O usuário não deve precisar descobrir a versão pelo horário, nome genérico do arquivo, workflow ou memória da conversa. A versão visível no aplicativo, o nome do Setup, o manifesto e o SHA-256 precisam apontar para um único artefato inequívoco.
+
+## Registro de verificação adicional — Setup 0.17.3
+
+- Workflow 52954513964 completed/success; artifact id 18326740761.
+- Moku: 2b4887617fafa06d715d9c2603bb64db6d939f99; Desktop 52954520607 640/640; Rust 52954520609 13/13.
+- Tsunagu: 296015172b9d55404c51c20244ed03c43e743aa2; CI 52856369118 success.
+- Setup size: 125083787 bytes. SHA-256 independente: 55e32271932c4ed8ac01837ac4d2e0ead2a7de8f683a6732fcf308565d6ae70e.
+- ZIP size: 124820508 bytes; SHA-256: facc95f57018f097b8bf409f3219a12d7ce520dde9601b4fe64545084007ee29. Conteúdo exatamente Setup, sidecar e manifesto.
+- O artefato foi entregue para avaliação manual; isso não implica aceite funcional. Próximo PATCH: 0.17.4.

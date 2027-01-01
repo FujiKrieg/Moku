@@ -90,12 +90,14 @@ export function resolvePagedSeekTarget(
   pageGroups: readonly (readonly number[])[],
 ): number | null {
   if (!Number.isInteger(page) || page < 1 || lastPage < 1) return null;
+  const target = Math.max(1, Math.min(lastPage, page));
   if (style === "double" && pageGroups.length) {
-    const group = pageGroups.find((pages) => pages.includes(page))
-      ?? pageGroups.findLast((pages) => pages[0] <= page);
-    return group?.[0] ?? null;
+    // Keep the requested physical page as the active page while displaying
+    // its spread. Returning group[0] made even-page seeks appear to jump back.
+    const group = pageGroups.find((pages) => pages.includes(target));
+    return group ? target : null;
   }
-  return Math.max(1, Math.min(lastPage, page));
+  return target;
 }
 
 

@@ -7,20 +7,19 @@
   import { createPinchTracker } from "#lib/components/media/manga/lib/pinchZoom.ts";
   import type { PinchTracker }  from "#lib/components/media/manga/lib/pinchZoom.ts";
   import { clampInspectPan, createPageGestures, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
+  import { createPagePanner } from "#lib/components/media/manga/lib/pagePanner.svelte.ts";
   import { READ_LINE_PCT, alignElementToReadLine, findReadLineSlotIndex, holdPosition } from "#lib/components/media/manga/lib/scrollHandler.ts";
   import { isReaderTransitionCurrent, ReaderTransitionEpoch } from "#lib/components/media/manga/lib/readerTransitionGuard.ts";
+  import { rebaseStripTrimPosition } from "#lib/components/media/manga/lib/stripTrimState.ts";
   import { pageMenuTrigger }    from "#lib/components/media/manga/lib/pageMenuTrigger.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
   import { tick, untrack }      from "svelte";
   import LongstripViewer        from "#lib/components/media/manga/viewer/LongstripViewer.svelte";
   import type { FitMode } from "#lib/types/settings.ts";
   import SingleViewer           from "#lib/components/media/manga/viewer/SingleViewer.svelte";
-  import DoubleViewer, { type SpreadFlip } from "#lib/components/media/manga/viewer/DoubleViewer.svelte";
-  import {
-    type PeelGeometry,
-    type FoldHalf,
-    PEEL_MS, FLIP_MS, peelGeometry, peelCorner, easeOutCubic, spreadShade,
-  } from "#lib/components/media/manga/lib/pagePeel.ts";
+  import DoubleViewer from "#lib/components/media/manga/viewer/DoubleViewer.svelte";
+  import { type FoldHalf, peelCorner } from "#lib/components/media/manga/lib/pagePeel.ts";
+  import { PageTurn } from "#lib/components/media/manga/lib/pageTurn.svelte.ts";
   import { spreadLayout, buildPageGroups, clearResolvedUrl, reloadPage } from "#lib/components/media/manga/lib/pageLoader.ts";
   import { pageGroupSourceKey } from "#lib/components/media/manga/lib/pageGroups.ts";
   import { resolveWithRetry, PAGE_RETRY_DELAYS } from "#lib/components/media/manga/lib/pageRetry.ts";
@@ -28,6 +27,8 @@
   import { t }              from "#lib/i18n/index.svelte.ts";
   import { goto }           from "$app/navigation";
   import ExtensionIcon      from "#lib/components/extensions/ExtensionIcon.svelte";
+  import { seriesState } from "#lib/state/series.svelte.ts";
+  import { selectReaderMediaSource } from "#lib/core/chapterSourceSelection.ts";
 
   export interface StripChapter {
     chapterId:   string;
@@ -73,6 +74,7 @@
     onWheel:          (e: WheelEvent) => void;
     onToggleUi:       () => void;
     onSwipe:          (forward: boolean) => void;
+    onTurn:           (dir: 1 | -1) => void;
     bindContainer:    (el: HTMLDivElement) => void;
     onPageChange:     (page: number) => void;
     onChapterChange:  (chapterId: string) => void;
@@ -84,21 +86,41 @@
     onPageMenu:       (x: number, y: number, page: PageTarget) => void;
   }
 
+  const readerChapterSourceRequests = $derived.by(() => {
+    const mediaId = readerState.activeManga?.id;
+    return mediaId ? seriesState.chapterSourceRequestsFor(mediaId) : [];
+  });
+  const readerChapterSource = $derived(readerState.activeChapter);
+  const readerHasExactSourceContext = $derived(
+    !!readerChapterSource?.sourceId?.trim()
+    || readerChapterSourceRequests.length > 0
+    || (readerState.activeManga?.sources?.length ?? 0) > 1
+  );
   const readerSource = $derived.by(() =>
-    readerState.activeManga?.sources?.find(s => s.active) ??
-    readerState.activeManga?.sources?.[0] ?? null
+    selectReaderMediaSource(
+      readerChapterSource,
+      readerState.activeManga?.sources,
+      readerChapterSourceRequests,
+    )
   );
   const readerSourceName = $derived(
     readerSource?.kind === "local"
       ? t("series.sources.localLibrary")
-      : readerSource?.extensionName ||
-        readerState.activeManga?.source?.displayName ||
-        readerState.activeManga?.source?.name ||
-        readerState.activeManga?.sourceName ||
-        ""
+      : readerSource
+        ? (readerSource.extensionName || readerSource.packageName || "")
+        : readerHasExactSourceContext
+          ? ""
+          : readerState.activeManga?.source?.displayName ||
+            readerState.activeManga?.source?.name ||
+            readerState.activeManga?.sourceName ||
+            ""
   );
   const readerSourceIcon = $derived(
-    readerSource?.extensionIconUrl ?? readerState.activeManga?.source?.iconUrl ?? null
+    readerSource
+      ? readerSource.extensionIconUrl
+      : readerHasExactSourceContext
+        ? null
+        : readerState.activeManga?.source?.iconUrl ?? null
   );
   const readerSourceLang = $derived(readerSource?.extensionLang ?? "");
   const readerSourceMissing = $derived(
@@ -109,15 +131,23 @@
     style, imgCls, effectiveWidth, effectiveHeight, fitMode, zoom, pageGap, offsetDoubleSpreads, loading, error, pageReady,
     pageGroups, currentGroup, turning, turnDir, transition, rtl,
     tapToToggleBar, pinchZoomEnabled, useBlob, barPosition, normalizePageSize,
-    onGetZoom, onSetZoom, resolveUrl, onTap, onWheel, onToggleUi, onSwipe, bindContainer,
+    onGetZoom, onSetZoom, resolveUrl, onTap, onWheel, onToggleUi, onSwipe, onTurn, bindContainer,
     onPageChange, onChapterChange, onCenterIdxChange, onMarkRead, onAppend, onCrossBoundary, onRetry, onPageMenu,
   }: Props = $props();
 
   let stripChunks = $state<StripChapter[]>([]);
+  let stripRootChapterId: string | null = null;
+  let lastTrackedPage = 0;
+  let lastTrackedChapter = "";
+  let lastCenterIdx = -1;
 
   export function loadStrip(chapterId: string, chapterName: string, urls: string[], resumeTo = 0, offset = 0) {
     // A chapter replacement supersedes delayed restores and hold callbacks.
     cancelStripRestore();
+    stripRootChapterId = chapterId;
+    lastTrackedPage = 0;
+    lastTrackedChapter = "";
+    lastCenterIdx = 0;
     stripChunks = [{ chapterId, chapterName, urls }];
     if (resumeTo <= 1 && offset <= 0) return;
     const idx = Math.max(0, resumeTo - 1);
@@ -175,6 +205,7 @@
     stopHold?.();
     const el = containerEl;
     if (!el || offset <= 0) return;
+    heldOffsetFor = `${readerState.activeChapter?.id ?? ""}:${readerState.pageNumber}`;
     stopHold = holdPosition(el, () => { el.scrollTop = offset * (el.scrollHeight - el.clientHeight); });
   }
 
@@ -185,6 +216,43 @@
 
   export function getStripChunks(): StripChapter[] {
     return stripChunks;
+  }
+
+  // Retain the current chapter and two preceding chapters. This bounds the
+  // DOM/memory footprint during long continuous reading sessions.
+  const KEEP_BEHIND = 2;
+
+  function trimStrip(chapterId: string) {
+    const chapterIndex = stripChunks.findIndex(chunk => chunk.chapterId === chapterId);
+    const drop = chapterIndex - KEEP_BEHIND;
+    if (drop <= 0 || !stripRef) return;
+
+    const removedPages = stripChunks
+      .slice(0, drop)
+      .reduce((count, chunk) => count + chunk.urls.length, 0);
+    const anchor = slotList?.[removedPages];
+    if (!anchor) return;
+
+    const strip = stripRef;
+    const trimPosition = rebaseStripTrimPosition(
+      lastCenterIdx,
+      removedPages,
+      flatPages[lastCenterIdx],
+    );
+    const retainedRootChapterId = stripChunks[drop]?.chapterId ?? null;
+    void strip.holdInPlace(anchor, () => {
+      // Rebase the logical page in the same synchronous mutation as the
+      // upstream trim. Deferring this until after holdInPlace's DOM tick can
+      // reapply an old center index after the visible strip has already moved.
+      stripRootChapterId = retainedRootChapterId;
+      stripChunks = stripChunks.slice(drop);
+      lastCenterIdx = trimPosition.centerIndex;
+      if (trimPosition.page) {
+        lastTrackedPage = trimPosition.page.localIndex + 1;
+        lastTrackedChapter = trimPosition.page.chapterId;
+      }
+      strip.notifyScrollCenter(trimPosition.centerIndex);
+    });
   }
 
   const flatPages = $derived.by<FlatPage[]>(() => {
@@ -208,11 +276,7 @@
   let srcPage          = 0;
   let srcUrl           = "";
   let srcGroupKey      = "";
-  let incomingPeelSrc  = $state<string | null>(null);
-  let peelGeom         = $state<PeelGeometry | null>(null);
-  let spreadFlip       = $state<SpreadFlip | null>(null);
-  let peelRaf          = 0;
-  let peelWait         = null as (() => void) | null;
+  const turn = new PageTurn();
 
   // A page that still failed after every retry shows tap-to-retry; bumping retryNonce loads it again.
   let pageFailed  = $state(false);
@@ -325,15 +389,7 @@
 
   $effect(() => {
     void readerState.activeChapter?.id;
-    return () => {
-      if (peelRaf) cancelAnimationFrame(peelRaf);
-      peelRaf = 0;
-      peelWait?.();
-      peelWait = null;
-      peelGeom = null;
-      incomingPeelSrc = null;
-      spreadFlip = null;
-    };
+    return () => turn.reset();
   });
 
   function waitDecoded(src: string): Promise<void> {
@@ -357,33 +413,6 @@
     return { w, h };
   }
 
-  function runPeelAnim(corner: ReturnType<typeof peelCorner>, w: number, h: number): Promise<void> {
-    return new Promise(resolve => {
-      const t0 = performance.now();
-      let settled = false;
-      const finish = () => {
-        if (settled) return;
-        settled = true;
-        if (peelRaf) cancelAnimationFrame(peelRaf);
-        peelRaf = 0;
-        peelWait = null;
-        resolve();
-      };
-      peelWait = finish;
-      const frame = (now: number) => {
-        const t = Math.min(1, (now - t0) / PEEL_MS);
-        peelGeom = peelGeometry(corner, easeOutCubic(t), w, h);
-        if (t < 1) {
-          peelRaf = requestAnimationFrame(frame);
-          return;
-        }
-        finish();
-      };
-      peelRaf = requestAnimationFrame(frame);
-      setTimeout(finish, PEEL_MS + 80);
-    });
-  }
-
   function measureSpread(): { w: number; h: number } | null {
     const wrap = containerEl?.querySelector<HTMLElement>(".double-wrap");
     if (!wrap) return null;
@@ -391,37 +420,6 @@
     const h = wrap.offsetHeight;
     if (w < 16 || h < 8) return null;
     return { w, h };
-  }
-
-  function runSpreadPeelAnim(corner: ReturnType<typeof peelCorner>, w: number, h: number, fold: FoldHalf): Promise<void> {
-    return new Promise(resolve => {
-      const t0 = performance.now();
-      let settled = false;
-      const finish = (t = 1) => {
-        if (settled) return;
-        settled = true;
-        if (peelRaf) cancelAnimationFrame(peelRaf);
-        peelRaf = 0;
-        peelWait = null;
-        if (spreadFlip) {
-          spreadFlip = { ...spreadFlip, geom: peelGeometry(corner, 1, w, h, fold), shade: spreadShade(t) };
-        }
-        resolve();
-      };
-      peelWait = () => finish(1);
-      const frame = (now: number) => {
-        const t = Math.min(1, (now - t0) / FLIP_MS);
-        const geom = peelGeometry(corner, easeOutCubic(t), w, h, fold);
-        if (spreadFlip) spreadFlip = { ...spreadFlip, geom, shade: spreadShade(t) };
-        if (t < 1) {
-          peelRaf = requestAnimationFrame(frame);
-          return;
-        }
-        finish(1);
-      };
-      peelRaf = requestAnimationFrame(frame);
-      setTimeout(() => finish(1), FLIP_MS + 80);
-    });
   }
 
   async function srcForPage(pg: number): Promise<string | null> {
@@ -479,13 +477,11 @@
       if (readerState.activeChapter?.id !== chapterId) return false;
       if (readerState.pageNumber !== from) return false;
 
-      spreadFlip = {
+      await turn.flip({
         fromRight,
         foldFull:   false,
         boxW:       box.w,
         boxH:       box.h,
-        geom:       peelGeometry(corner, 0, box.w, box.h, fold),
-        shade:      1,
         underLeft:  toLeft,
         underRight: toRight,
         underFull:  null,
@@ -497,9 +493,7 @@
         fromEnd:    gi === groups.length - 1,
         toStart:    toGi === 0,
         toEnd:      toGi === groups.length - 1,
-      };
-      await tick();
-      await runSpreadPeelAnim(corner, box.w, box.h, fold);
+      }, corner, fold);
       if (!isReaderTransitionCurrent(chapterId, from, readerState.activeChapter?.id, readerState.pageNumber)) return false;
 
       currentGroupSrcs = toVis.map(pg => {
@@ -513,16 +507,12 @@
         readerState.pageUrls,
       );
       readerState.pageNumber = toFile[0];
-      spreadFlip = null;
+      turn.reset();
       return true;
     } catch {
       return false;
     } finally {
-      if (peelRaf) cancelAnimationFrame(peelRaf);
-      peelRaf = 0;
-      peelWait?.();
-      peelWait = null;
-      spreadFlip = null;
+      turn.reset();
       readerState.turning = false;
     }
   }
@@ -591,13 +581,11 @@
       if (readerState.activeChapter?.id !== chapterId) return false;
       if (readerState.pageNumber !== from) return false;
 
-      spreadFlip = {
+      await turn.flip({
         fromRight,
         foldFull:   false,
         boxW:       box.w,
         boxH:       box.h,
-        geom:       peelGeometry(corner, 0, box.w, box.h, fold),
-        shade:      1,
         underLeft:  toLeft,
         underRight: toRight,
         underFull:  null,
@@ -609,22 +597,16 @@
         fromEnd:    gi === groups.length - 1,
         toStart:    false,
         toEnd:      false,
-      };
-      await tick();
-      await runSpreadPeelAnim(corner, box.w, box.h, fold);
+      }, corner, fold);
       if (!isReaderTransitionCurrent(chapterId, from, readerState.activeChapter?.id, readerState.pageNumber)) return false;
 
-      spreadFlip = null;
+      turn.reset();
       onCrossBoundary(dir, toFile[0]);
       return true;
     } catch {
       return false;
     } finally {
-      if (peelRaf) cancelAnimationFrame(peelRaf);
-      peelRaf = 0;
-      peelWait?.();
-      peelWait = null;
-      spreadFlip = null;
+      turn.reset();
       readerState.turning = false;
     }
   }
@@ -674,29 +656,20 @@
       if (readerState.activeChapter?.id !== chapterId) return false;
       if (readerState.pageNumber !== from) return false;
 
-      incomingPeelSrc = incoming;
       const corner = peelCorner(dir, rtl);
-      peelGeom = peelGeometry(corner, 0, box.w, box.h);
-      await runPeelAnim(corner, box.w, box.h);
+      await turn.peelTo(incoming, corner, box.w, box.h);
       if (!isReaderTransitionCurrent(chapterId, from, readerState.activeChapter?.id, readerState.pageNumber)) return false;
 
       currentSrc = incoming;
       srcPage = to;
       srcUrl = url;
-      incomingPeelSrc = null;
-      peelGeom = null;
+      turn.reset();
       readerState.pageNumber = to;
       return true;
     } catch {
       return false;
     } finally {
-      if (peelRaf) cancelAnimationFrame(peelRaf);
-      peelRaf = 0;
-      peelWait?.();
-      peelWait = null;
-      incomingPeelSrc = null;
-      peelGeom = null;
-      spreadFlip = null;
+      turn.reset();
       readerState.turning = false;
     }
   }
@@ -705,9 +678,6 @@
     void readerState.pageNumber;
     if (style !== "longstrip" && containerEl) containerEl.scrollTo(0, 0);
   });
-
-  let lastTrackedPage    = 0;
-  let lastTrackedChapter = "";
 
   // Each chapter's last flat index, so marking read doesn't rescan every page.
   const chunkEnds = $derived.by(() => {
@@ -723,13 +693,21 @@
   let slotList: HTMLCollectionOf<HTMLElement> | null = null;
   let slotListFor: HTMLElement | null = null;
   let scrollRaf = 0;
-  let lastCenterIdx = -1;
   const reportedRead = new Set<string>();
 
   $effect(() => {
+    const firstChapterId = stripChunks[0]?.chapterId ?? null;
     void stripChunks;
     reportedRead.clear();
-    lastCenterIdx = -1;
+    // Appending a following chapter leaves the current flat index stable.
+    // Only a true strip replacement resets it; a trim sets the retained root
+    // explicitly before changing chunks and adjusts the index after the DOM tick.
+    if (firstChapterId !== stripRootChapterId) {
+      stripRootChapterId = firstChapterId;
+      lastTrackedPage = 0;
+      lastTrackedChapter = "";
+      lastCenterIdx = firstChapterId ? 0 : -1;
+    }
   });
 
   $effect(() => () => { if (scrollRaf) cancelAnimationFrame(scrollRaf); });
@@ -753,11 +731,12 @@
     const count = Math.min(slots.length, flatPages.length);
     if (!count) return;
 
-    // Share the exact active-slot rule with Long Strip layout-anchor capture.
+    // The same no-hysteresis lower-bound + nearest-center rule is used by
+    // LongstripViewer when it captures a layout anchor before image reflow.
     const centerFlatIdx = findReadLineSlotIndex(count, readY, index => {
       const bounds = slots[index].getBoundingClientRect();
       return { top: bounds.top, bottom: bounds.bottom };
-    }, lastCenterIdx);
+    });
     if (centerFlatIdx === null) return;
 
     if (centerFlatIdx !== lastCenterIdx) {
@@ -788,6 +767,8 @@
     const scrollBottom = containerEl.scrollTop + containerEl.clientHeight;
     const scrollTotal  = containerEl.scrollHeight;
     if (scrollTotal - scrollBottom < containerEl.clientHeight * 1.5) onAppend();
+
+    trimStrip(page.chapterId);
   }
 
   let containerEl = $state<HTMLDivElement | undefined>();
@@ -811,6 +792,7 @@
   }
 
   function handlePageMouseDown(e: MouseEvent) {
+    panner.release();
     if (style === "longstrip") cancelStripRestore();
     onInspectMouseDown(e);
   }
@@ -823,6 +805,7 @@
   function handlePageWheel(e: WheelEvent) {
     if (style === "longstrip" && !e.ctrlKey) cancelStripRestore();
     if (e.ctrlKey) e.preventDefault();
+    else if (style !== "longstrip") panner.wheel(e);
     handleWheel(e);
   }
 
@@ -839,6 +822,43 @@
   export function beginManualScroll()           { stripRef?.beginManualScroll(); }
   export function endManualScroll()             { stripRef?.endManualScroll(); }
   export function focusViewer()                { containerEl?.focus({ preventScroll: true }); }
+
+  const panner = createPagePanner({
+    getContainer: () => containerEl,
+    getZoom:      () => zoom,
+    isPaged:      () => style !== "longstrip",
+    isRtl:        () => rtl,
+    onMove:       () => stopHold?.(),
+    onTurn:       (dir) => onTurn(dir),
+  });
+  $effect(() => () => panner.destroy());
+
+  export const panReading = panner.reading;
+  export const panVertical = panner.vertical;
+
+  let enterBack = false;
+  let entered = { chapter: "", page: 0 };
+  let heldOffsetFor = "";
+
+  export function enterAtEnd(back = true) { enterBack = back; }
+
+  $effect(() => {
+    const page = readerState.pageNumber;
+    const chapter = readerState.activeChapter?.id ?? "";
+    if (style === "longstrip" || !containerEl || !pageReady) return;
+    untrack(() => {
+      if (entered.chapter === chapter && entered.page === page) return;
+      const atEnd = enterBack && (entered.chapter !== chapter || page < entered.page);
+      entered = { chapter, page };
+      enterBack = false;
+      const key = `${chapter}:${page}`;
+      if (heldOffsetFor === key) return;
+      heldOffsetFor = "";
+      stopHold?.();
+      const el = containerEl!;
+      stopHold = holdPosition(el, () => panner.enter(atEnd));
+    });
+  });
 
   const gestures = createPageGestures({
     getContainer:    () => containerEl,
@@ -927,6 +947,7 @@
   class:fit-fill={imgCls.includes("fit-fill")}
   class:swipeable={style !== "longstrip"}
   class:inspect-active={zoom > 1}
+  class:pan-glide={panner.gliding}
   style={`--reader-zoom:${zoom};${effectiveWidth != null ? `--effective-width:${effectiveWidth}px` : ""}${effectiveHeight != null ? `;--effective-height:${effectiveHeight}px` : ""}`}
   role="application"
   aria-label={t("reader.viewerLabel")}
@@ -935,6 +956,7 @@
   onauxclick={(e) => { if (e.button === 1 && style === "longstrip") e.preventDefault(); }}
   ondblclick={handleDblClick}
   onscroll={style === "longstrip" ? handleScroll : undefined}
+  onscrollend={panner.release}
   onmousedown={handlePageMouseDown}
   onpointerdown={handlePagePointerDown}
   onwheel={handlePageWheel}
@@ -1000,13 +1022,13 @@
     >
       {#if style === "double"}
         <DoubleViewer
-          {imgCls} {currentGroup} srcs={currentGroupSrcs} {pageGroups} {rtl} flip={spreadFlip}
+          {imgCls} {currentGroup} srcs={currentGroupSrcs} {pageGroups} {rtl} flip={turn.spread}
           {effectiveWidth} {effectiveHeight} {fitMode} {zoom}
           boundaryPrevSrc={readerState.boundaryPrevSrc} boundaryNextSrc={readerState.boundaryNextSrc}
           onError={onPageImgError}
         />
       {:else}
-        <SingleViewer {imgCls} src={currentSrc} incomingSrc={incomingPeelSrc} peel={peelGeom} {zoom} onError={onPageImgError} />
+        <SingleViewer {imgCls} src={currentSrc} incomingSrc={turn.incoming} peel={turn.peel} {zoom} onError={onPageImgError} />
       {/if}
     </div>
   {/if}
@@ -1029,6 +1051,7 @@
   .viewer:focus { outline: none; }
   .viewer.inspect-active { cursor: grab; }
   .viewer.inspect-active:active { cursor: grabbing; }
+  .viewer.pan-glide :global(.inspect-wrap) { transition: transform 0.2s ease-out; }
 
   .viewer.swipeable { touch-action: pan-y; }
   .viewer.swipeable.inspect-active { touch-action: none; }

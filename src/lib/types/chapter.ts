@@ -22,6 +22,8 @@ export interface Chapter {
   scanlator?:    string | null
   /** Language of the exact extension/source variant this chapter was fetched from. */
   sourceLanguage?: string | null
+  /** Progress returned with this exact persisted chapter, preserving source identity. */
+  readingProgress?: { progress: number; completed: boolean } | null
   manga?: {
     id:           string
     title:        string

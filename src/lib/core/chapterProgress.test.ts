@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Chapter as LocalChapter } from "#lib/types/chapter.ts";
 import type { Chapter, ReadingProgress, TrackLink } from "#lib/server-adapters/types.ts";
-import { readingProgressFromChapters, trackerSyncNeedsChapterRefresh } from "#lib/core/chapterProgress.ts";
+import { applySavedChapterProgress, readingProgressForChapter, readingProgressFromChapters, trackerSyncNeedsChapterRefresh } from "#lib/core/chapterProgress.ts";
 
 function progress(chapterId: string, completed = false): ReadingProgress {
   return {
@@ -107,4 +107,81 @@ test("uses the highest synchronized tracker progress", () => {
 test("keeps a retry when the initial chapter list is empty", () => {
   assert.equal(trackerSyncNeedsChapterRefresh([], [trackerLink(0)]), true);
   assert.equal(trackerSyncNeedsChapterRefresh([], []), false);
+});
+
+
+test("applies a saved update only to the exact chapter ID, not a same-number alternative", () => {
+  const chapters = [
+    {
+      id: "chapter-ptbr",
+      read: false,
+      sourceId: "source-ptbr",
+      readingProgress: { progress: 0.2, completed: false },
+      chapterNumber: 18,
+    },
+    {
+      id: "chapter-en",
+      read: false,
+      sourceId: "source-en",
+      readingProgress: null,
+      chapterNumber: 18,
+    },
+  ];
+
+  const updated = applySavedChapterProgress(chapters, {
+    chapterId: "chapter-en",
+    progress: 0.65,
+    completed: false,
+  });
+
+  assert.deepEqual(updated[0], chapters[0]);
+  assert.deepEqual(updated[1], {
+    ...chapters[1],
+    readingProgress: { progress: 0.65, completed: false },
+    read: false,
+  });
+});
+
+test("marks only the exact completed chapter as read", () => {
+  const chapters = [
+    { id: "chapter-a", read: false, readingProgress: null },
+    { id: "chapter-b", read: false, readingProgress: null },
+  ];
+
+  const updated = applySavedChapterProgress(chapters, {
+    chapterId: "chapter-b",
+    progress: 1,
+    completed: true,
+  });
+
+  assert.equal(updated[0].read, false);
+  assert.equal(updated[0].readingProgress, null);
+  assert.equal(updated[1].read, true);
+  assert.deepEqual(updated[1].readingProgress, { progress: 1, completed: true });
+});
+
+
+test("a current cached null progress overrides an older active chapter snapshot", () => {
+  const stale = { progress: 0.72, completed: false };
+  const result = readingProgressForChapter(
+    [{ id: "chapter-exact", readingProgress: null }],
+    { id: "chapter-exact", readingProgress: stale },
+  );
+  assert.equal(result, null);
+});
+
+test("cached chapter progress is selected by exact chapter ID, not chapter number", () => {
+  const ptbr = { progress: 0.2, completed: false };
+  const english = { progress: 0.8, completed: false };
+  const result = readingProgressForChapter([
+    { id: "chapter-ptbr", readingProgress: ptbr },
+    { id: "chapter-en", readingProgress: english },
+  ], { id: "chapter-en", readingProgress: ptbr });
+  assert.deepEqual(result, english);
+});
+
+test("an active chapter snapshot is a fallback only when the chapter is not cached", () => {
+  const stale = { progress: 0.72, completed: false };
+  assert.deepEqual(readingProgressForChapter([], { id: "chapter-exact", readingProgress: stale }), stale);
+  assert.equal(readingProgressForChapter([], null), null);
 });
