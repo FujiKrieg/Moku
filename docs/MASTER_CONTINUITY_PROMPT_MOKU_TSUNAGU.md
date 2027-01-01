@@ -71,6 +71,22 @@ Exemplos já decididos:
 
 ## Prioridades inegociáveis
 
+### Comparação upstream e forks antigos — regra permanente
+
+A existência de uma funcionalidade no 0.17 não comprova que o produto aprovado esteja atendido. Comparar qualidade, controles, opções, granularidade, velocidade, estabilidade e preservação de estado com os forks antigos. Classificar como “nativa, porém inferior” quando aplicável.
+
+- Popular Right Now do 0.17 não substitui o Popular próprio aprimorado; recuperar a versão dos forks antigos no Lote 5.
+- Pesquisa Global do 0.17 existe, mas foi considerada ruim; recuperar a implementação própria aprovada no Lote 5.
+- Hero, descrição e atividade da Home devem ser aproveitados; a ambiência ainda precisa de comparação explícita. Completar no Lote 7 se faltar.
+- Discord Rich Presence está presente no código, mas requer teste real de conexão, transições Browsing/Reading, fechamento e reconexão.
+- Biblioteca/capas: preservar a experiência aprovada e não criar outro cache/preloader. Apenas reutilizar imediatamente a capa disponível ao abrir ficha/prévia.
+
+### Delimitação dos Lotes 2 e 3
+
+- **Lote 2:** gestão/apresentação da ficha, associação segura de múltiplas Sources à mesma obra lógica, inventário de capítulos, gaps, filtros/ordenação, atualização e progresso operacional. Não redefine idioma/ALL, nem reimplementa a identidade técnica estabelecida no Lote 1.
+- **Lote 3:** gestão avançada de extensões/repositórios. Configurações são opções que a extensão expõe; credenciais são autenticação/sessões por Source; coexistência significa manter vários repositórios/extensões ao mesmo tempo sem colisão de pacote/Source ID, nem sobrescrita de configurações, credenciais ou vínculos das obras.
+
+
 ### Lote 1 — P0
 Deve incluir, numa única entrega integrada:
 A. idioma/variantes: inglês e PT-BR como idiomas de primeira classe; outras linguagens quando a Source as fornecer; preferência global ordenável; Language=ALL como visão agregada dentro do escopo habilitado; filtro específico retorna exatamente a variante pedida; identidade da variante preservada da Source à ficha, Biblioteca, capítulos, leitor, progresso e retomada; cabeçalho e alternativas de capítulos deixam o idioma/origem claros.
@@ -82,7 +98,7 @@ O carregamento/caching/pré-carga de capas da Biblioteca que o Moku 0.17 já pos
 
 ### Outras decisões
 - AniList e MyAnimeList: fora do escopo. Não implementar conexão, importação ou sync de status/score/estatísticas.
-- Discord Rich Presence: manter o que existe no 0.17; corrigir apenas defeitos comprovados.
+- Discord Rich Presence: preservar o que existe no 0.17, mas validar conexão e ciclo de vida em runtime; corrigir defeitos comprovados.
 - Sync entre instalações: não foi aprovado como requisito; não implementar nem o tratar como obrigação.
 - Downloads convencionais de capítulos não são a finalidade principal. A área deve tornar-se Preparação para upscale/tradução, com obtenção apenas dos insumos explicitamente escolhidos.
 - Não criar filtros de imagem adicionais não aprovados nem notas Markdown privadas por obra.
@@ -110,7 +126,7 @@ Não gerar instalador ou pedir teste do usuário a cada pequena funcionalidade, 
 
 Sempre que o usuário sugerir uma melhoria, uma ideia ou novo comportamento:
 1. procurar se já existe na base 0.17, no código da branch, nos forks antigos, na lista mestra e nos documentos;
-2. explicar se é nativo, parcial, ausente ou se colide com algo aprovado;
+2. explicar se é nativo equivalente, parcial, nativo porém inferior ao fork aprovado, regressivo, ausente ou incerto;
 3. se for válido, adicionar/revisar o item na lista mestra sem apagar rastreabilidade;
 4. encaixar no lote correto da roadmap ou propor lote novo se houver dependência;
 5. definir prioridade P0/P1/P2/P3, dependências, riscos, critério de aceite e testes;
