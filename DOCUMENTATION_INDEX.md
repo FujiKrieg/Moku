@@ -4,66 +4,60 @@
 
 ## Direção atual
 
-A estratégia de base de código da nova linhagem ainda precisa ser confirmada: os documentos anteriores registram os SHAs oficiais Moku v0.17.0/Tsunagu v0.10.0, enquanto o baseline aprovado do próprio fork é usado para auditar as perdas históricas. Não confundir a base usada para medir rollback com a base escolhida para iniciar implementação.
+A base da nova linhagem está escolhida e fixada: Moku v0.17.0 (6f758488e7a35f3d4c73833fbff3936e0e3f180b) + Tsunagu v0.10.0 (d96c6b3d7870b5c2ce3eb73903a866d5794f537c).
 
-Os forks antigos permanecem preservados como fonte de código, histórico, testes, decisões e funcionalidades a recuperar.
+O trabalho será executado em lotes grandes. O Lote 1 reúne idioma/variantes e importação Suwayomi integral, mais o reuso imediato da capa na ficha/prévia. Não reconstruir recursos nativos aprovados do 0.17. Os forks antigos são fonte de código, testes, decisões e funcionalidades a aproveitar seletivamente.
 
-## Escopo aprovado do produto
+## Documentos centrais do produto
 
-- [docs/USER_APPROVED_COMPLETE_FEATURE_LIST.md](docs/USER_APPROVED_COMPLETE_FEATURE_LIST.md) — lista mestra linear com 217 funcionalidades numeradas individualmente, descrição e comportamento esperado; referência principal para revisão do usuário e planejamento posterior.
-- [docs/USER_APPROVED_PRODUCT_SCOPE.md](docs/USER_APPROVED_PRODUCT_SCOPE.md) — resumo consolidado do escopo do produto.
-- [docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md](docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md) — especificação funcional complementar, com contratos, limites e decisões que não devem ser presumidas.
+- [docs/USER_APPROVED_COMPLETE_FEATURE_LIST.md](docs/USER_APPROVED_COMPLETE_FEATURE_LIST.md) — lista mestra linear das 217 funcionalidades do produto. Nem todos os itens são trabalho novo: consultar a reconciliação da base.
+- [docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md](docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md) — descrição funcional detalhada, contratos e limites.
+- [docs/MOKU_017_BASELINE_RECONCILIATION.md](docs/MOKU_017_BASELINE_RECONCILIATION.md) — o que a base 0.17 já oferece, o que preservar e lacunas confirmadas.
+- [docs/MOKU_TSUNAGU_BATCH_ROADMAP.md](docs/MOKU_TSUNAGU_BATCH_ROADMAP.md) — roadmap atual com 11 lotes, prioridades, dependências, escopos e critérios de teste.
+- [docs/UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md](docs/UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md) — avaliação manual do 0.17 feita pelo usuário.
 
 ## Leitura obrigatória para continuar
 
 1. [CURRENT_HANDOFF.md](CURRENT_HANDOFF.md) — estado atual e próxima ação.
-2. [docs/USER_APPROVED_COMPLETE_FEATURE_LIST.md](docs/USER_APPROVED_COMPLETE_FEATURE_LIST.md) — revisão obrigatória do conjunto de 217 funcionalidades antes de planejar implementação.
-3. [docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md](docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md) — contratos e limites funcionais complementares.
-4. [docs/PROJECT_EXECUTION_PLAN.md](docs/PROJECT_EXECUTION_PLAN.md) — ordem operacional, estados e gates.
-5. [PROJECT_READINESS_MATRIX.md](PROJECT_READINESS_MATRIX.md) — resumo dos estados.
-6. [docs/FORK_ROLLBACK_FEATURE_AUDIT.md](docs/FORK_ROLLBACK_FEATURE_AUDIT.md) — marcos Git e auditoria histórica das versões do próprio fork.
-7. [docs/LOST_FEATURES_RECOVERY.md](docs/LOST_FEATURES_RECOVERY.md) — recursos implementados depois do baseline e desaparecidos no rollback.
-8. [docs/FUTURE_FEATURES_BACKLOG.md](docs/FUTURE_FEATURES_BACKLOG.md) — somente funcionalidades nunca implementadas em qualquer versão histórica; conferir commits antes de classificar.
-9. [docs/CLEAN_REBUILD_MASTER_PLAN.md](docs/CLEAN_REBUILD_MASTER_PLAN.md) — estratégia geral.
-10. [docs/CLEAN_REBUILD_FEATURE_CATALOG.md](docs/CLEAN_REBUILD_FEATURE_CATALOG.md) — ordem e classificação resumida.
-11. [docs/CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md](docs/CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md) — inventário item a item.
-12. [docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md](docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md) — reconhecimento/aceite da base de código escolhida.
-13. [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) — contexto técnico permanente.
-14. [USER_FEEDBACK_AND_REMEDIATION_PLAN.md](USER_FEEDBACK_AND_REMEDIATION_PLAN.md) — decisões e requisitos confirmados.
-15. [docs/EXECUTION_LOG.md](docs/EXECUTION_LOG.md) — histórico cronológico, evidências, decisões, SHAs, testes e artefatos.
-16. [docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md](docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md) — prompt curto de continuidade; orienta continuar pela Fase 0, não começar implementação.
+2. [docs/MOKU_TSUNAGU_BATCH_ROADMAP.md](docs/MOKU_TSUNAGU_BATCH_ROADMAP.md) — ordem ativa por lote e checklist de entrega.
+3. [docs/MOKU_017_BASELINE_RECONCILIATION.md](docs/MOKU_017_BASELINE_RECONCILIATION.md) — evita reconstruir recursos nativos.
+4. [docs/USER_APPROVED_COMPLETE_FEATURE_LIST.md](docs/USER_APPROVED_COMPLETE_FEATURE_LIST.md) — escopo de produto, 217 itens.
+5. [docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md](docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md) — contratos funcionais detalhados.
+6. [docs/PROJECT_EXECUTION_PLAN.md](docs/PROJECT_EXECUTION_PLAN.md) — fonte de verdade dos estados e gates.
+7. [PROJECT_READINESS_MATRIX.md](PROJECT_READINESS_MATRIX.md) — resumo dos estados.
+8. [docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md](docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md) — prompt autossuficiente de retomada.
+9. [docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md](docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md) — critérios de reconhecimento da base e aceite.
+10. [docs/UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md](docs/UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md) — feedback manual original da base.
+11. [docs/CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md](docs/CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md) — recursos dos forks antigos e evidências.
+12. [docs/FORK_ROLLBACK_FEATURE_AUDIT.md](docs/FORK_ROLLBACK_FEATURE_AUDIT.md) — histórico/SHAs do próprio fork.
+13. [docs/LOST_FEATURES_RECOVERY.md](docs/LOST_FEATURES_RECOVERY.md) — referência histórica para recursos próprios a recuperar.
+14. [docs/FUTURE_FEATURES_BACKLOG.md](docs/FUTURE_FEATURES_BACKLOG.md) — referência histórica, somente após conferir o histórico.
+15. [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) e [USER_FEEDBACK_AND_REMEDIATION_PLAN.md](USER_FEEDBACK_AND_REMEDIATION_PLAN.md) — contexto técnico e decisões.
+16. [docs/EXECUTION_LOG.md](docs/EXECUTION_LOG.md) — histórico cronológico de decisões, SHAs, testes e artefatos.
 
-## Documentos ativos e suas funções
+## Responsabilidade dos documentos
 
 | Documento | Responsabilidade |
 |---|---|
-| CURRENT_HANDOFF.md | Snapshot, estado atual e próxima ação. |
-| docs/USER_APPROVED_PRODUCT_SCOPE.md | Escopo único do produto pedido/aprovado pelo usuário, independente do estado de implementação. |
-| docs/PROJECT_EXECUTION_PLAN.md | Fonte de verdade da ordem, estado e gates de execução. |
-| PROJECT_READINESS_MATRIX.md | Resumo do estado, subordinado ao plano. |
-| docs/FORK_ROLLBACK_FEATURE_AUDIT.md | Linha do tempo, SHAs, diffs e auditoria de rollback do próprio fork. |
-| docs/LOST_FEATURES_RECOVERY.md | Funcionalidades que existiam em versões posteriores do próprio fork e desapareceram no rollback. |
-| docs/FUTURE_FEATURES_BACKLOG.md | Funcionalidades que nunca chegaram a ser implementadas em qualquer versão histórica. |
-| docs/CLEAN_REBUILD_MASTER_PLAN.md | Estratégia e prioridades gerais. |
-| docs/CLEAN_REBUILD_FEATURE_CATALOG.md | Classificação resumida e links entre inventário, perdas e futuro. |
-| docs/CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md | Descrição item a item e evidências técnicas. |
-| docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md | Critérios de reconhecimento e aceite da base escolhida. |
-| PROJECT_CONTEXT.md | Contexto técnico permanente. |
-| USER_FEEDBACK_AND_REMEDIATION_PLAN.md | Decisões e requisitos confirmados. |
-| docs/EXECUTION_LOG.md | Registro cronológico append-only. |
-| docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md | Prompt curto de continuidade entre conversas. |
+| CURRENT_HANDOFF.md | Estado atual e próxima ação. |
+| docs/MOKU_TSUNAGU_BATCH_ROADMAP.md | Escopo, prioridade, dependências, lotes e checklist de entrega. |
+| docs/PROJECT_EXECUTION_PLAN.md | Estados oficiais, ciclo de trabalho e gates. |
+| PROJECT_READINESS_MATRIX.md | Resumo do plano. |
+| docs/MOKU_017_BASELINE_RECONCILIATION.md | Não regressão e deltas da base escolhida. |
+| docs/USER_APPROVED_COMPLETE_FEATURE_LIST.md | Escopo total do produto. |
+| docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md | Descrição/contratos de comportamento. |
+| docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md | Instruções autossuficientes de continuidade e registro. |
+| docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md | Testes de base e critérios de aceite dos lotes. |
+| docs/EXECUTION_LOG.md | Registro append-only da execução. |
 
-## Referências históricas e técnicas
+## Referências históricas
 
-- docs/audits/ — três auditorias técnicas extensas.
-- docs/CHAT_HISTORY_REVIEW_2026-12-30.md — revisão do histórico e registro dos SHAs do Test #28.
-- docs/UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md — avaliação manual do upstream 0.17.
-- docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md — histórico do trabalho na linhagem antiga.
-- docs/UPSTREAM_017_STAGED_PORT_PLAN.md — estratégia histórica de port seletivo; não sobrepor às prioridades atuais.
-- docs/EXTENSION_PORTABILITY_AND_MULTILINGUAL_SOURCE_PLAN_2026-12-30.md — proveniência, extensões e idiomas.
-- docs/adr/0001-repository-scoped-extension-identity.md — decisão de identidade a reconciliar com a base escolhida antes de migrations.
-- USER_FEEDBACK_AND_REMEDIATION_ARCHIVE_2026-12-20.md e docs/archive/ — evidências históricas.
+- docs/CLEAN_REBUILD_MASTER_PLAN.md e docs/CLEAN_REBUILD_FEATURE_CATALOG.md: planejamento anterior, substituído pelo roteiro de lotes de 01/01/2027.
+- docs/audits/: auditorias técnicas dos forks.
+- docs/CHAT_HISTORY_REVIEW_2026-12-30.md: histórico e marcos do Test #28.
+- docs/LOST_FEATURES_RECOVERY.md e docs/FUTURE_FEATURES_BACKLOG.md: pesquisa histórica, não uma ordem de execução atual.
+- docs/UPSTREAM_017_INTEGRATION_REVIEW_2026-12-30.md e docs/UPSTREAM_017_STAGED_PORT_PLAN.md: histórico da linhagem antiga/port do leitor; não substituem a roadmap atual.
 
 ## Regra documental
 
-Registrar separadamente: o que existia no baseline do fork, o que foi implementado depois, o que desapareceu após rollback, o que ficou parcial/não aceito, o que nunca foi implementado e o que já existe nativamente na base escolhida. Não usar a comparação com o upstream para definir perdas do rollback. Não declarar recurso completo pela existência de arquivo. Se documentos divergirem, conferir o código, os commits e os testes reais antes de avançar.
+Todo avanço funcional deve atualizar roadmap, plano, readiness, handoff e log. Se o escopo mudar, atualizar também a lista mestra, especificação, prompt e índice. Registrar fatos, hipóteses, escolhas, SHAs, testes, CI, artefato e aceite separadamente.
