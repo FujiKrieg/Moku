@@ -1,5 +1,8 @@
 # Catálogo priorizado — reconstrução limpa Moku + Tsunagu
 
+> **CATÁLOGO HISTÓRICO / SUPERSEDEDIDO EM 01/01/2027.** Não use a antiga ordem de auditoria → idiomas → backup → reconstrução/futuro como plano ativo. A base Moku 0.17/Tsunagu 0.10 foi escolhida. A lista mestra do produto está em [USER_APPROVED_COMPLETE_FEATURE_LIST.md](USER_APPROVED_COMPLETE_FEATURE_LIST.md); a reconciliação do que já existe está em [MOKU_017_BASELINE_RECONCILIATION.md](MOKU_017_BASELINE_RECONCILIATION.md); a execução atual está em [MOKU_TSUNAGU_BATCH_ROADMAP.md](MOKU_TSUNAGU_BATCH_ROADMAP.md). Este arquivo permanece somente como referência histórica das análises anteriores.
+
+
 **Revisado:** 01/01/2027  
 **Objetivo:** separar o que foi preservado no baseline, o que se perdeu no rollback do nosso próprio fork e o que nunca foi implementado. A base de código inicial da nova linhagem permanece pendente de confirmação.
 
