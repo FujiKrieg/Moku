@@ -1,48 +1,52 @@
 # Moku + Tsunagu — handoff atual
 
 **Atualizado:** 01/01/2027  
-**Estado:** auditoria histórica e planejamento; nenhuma implementação funcional da nova linhagem foi iniciada.
+**Estado:** base 0.17 escolhida; reconciliação nativa e plano de lotes documentados; aguardando parecer do usuário antes de iniciar o Lote 1.
 
-## Correção de entendimento
+## Base fixa
 
-"Funcionalidades perdidas" significa recursos que foram implementados em versões posteriores do nosso próprio fork e desapareceram quando voltamos ao baseline aprovado. Não significa recursos ausentes na base oficial.
+- Moku upstream 0.17.0: 6f758488e7a35f3d4c73833fbff3936e0e3f180b.
+- Tsunagu upstream 0.10.0: d96c6b3d7870b5c2ce3eb73903a866d5794f537c.
+- Branch documental: integration/upstream-017-reader-port-20261230.
+- Nenhum código funcional foi alterado nesta atualização; foram criados/atualizados documentos e o plano.
 
-"Funcionalidades futuras" significa recursos que nunca foram implementados em nenhuma versão histórica do nosso fork. Um recurso implementado depois do baseline e ausente após o rollback pertence à recuperação, não ao backlog futuro.
+O baseline antigo Moku Test #28 permanece uma referência para investigar o próprio histórico dos forks, não é a base nova.
 
-## Marcos Git conhecidos
+## Decisões recentes do usuário
 
-| Marco | Moku | Tsunagu |
-|---|---|---|
-| Baseline aprovado registrado como Test #28 | `cf6d60f6fa3a2587f6b617ecace6433f65138837` | `2b49df858754d14a38e9929ca5cd04e9eaa09d40` |
-| Snapshot posterior disponível | `986db9536f0320a7607a74112d44a56511a82cec` | `296015172b9d55404c51c20244ed03c43e743aa2` |
-
-Compare preliminar: 910 commits posteriores no Moku e 820 no Tsunagu; 193 e 167 caminhos de arquivo alterados. Os totais incluem código, testes, documentação, CI, correções e refatorações. A auditoria funcional de todos os commits ainda está aberta. O Setup exato do #28 não foi identificado com segurança nos documentos históricos.
-
-## Ordem
-
-0. Concluir a auditoria do rollback no próprio fork e identificar o que nunca foi implementado.
-1. Idiomas, Sources e extensões: PT-BR, EN, ALL, identidade de variantes e aprimoramentos pequenos.
-2. Backup e importação integral Suwayomi, além dos formatos próprios.
-3. Recuperar funcionalidades aprovadas que se perderam no rollback, por dependência.
-4. Implementar recursos futuros somente se nunca tiverem existido e forem aprovados.
-
-A comparação com a base oficial é separada e não define perdas do rollback. A escolha entre usar o baseline próprio #28 como base de código inicial ou manter os SHAs oficiais registrados nos documentos anteriores precisa ser confirmada antes de criar repositórios ou iniciar implementação.
+1. Primeira prioridade: inglês e PT-BR como idiomas de primeira classe, com identidade da variante preservada de pesquisa até leitura/progresso.
+2. Primeira prioridade: importação Suwayomi completa, sem descartar obras porque a Source não está instalada e preservando metadados, pastas, capítulos, lido/não lido, bookmarks, página e histórico disponíveis.
+3. Esses dois fundamentos compõem juntos o Lote 1.
+4. Sobre capas: não criar cache persistente, CoverWarmup, workers ou pré-carga adicional. A única melhoria desejada é reutilizar imediatamente a capa já disponível ao abrir página da obra ou prévia flutuante.
+5. Não entregar uma build/teste por pequena funcionalidade. Cada lote será uma entrega consolidada com checklist abrangente; corrigir defeitos do mesmo lote antes de avançar.
+6. Não implementar AniList/MAL. Discord Rich Presence permanece. Sync entre instalações ainda não foi aprovado.
 
 ## Documentos principais
 
-- [Plano de execução](docs/PROJECT_EXECUTION_PLAN.md)
-- [Auditoria histórica do rollback](docs/FORK_ROLLBACK_FEATURE_AUDIT.md)
-- [Funcionalidades perdidas](docs/LOST_FEATURES_RECOVERY.md)
-- [Backlog futuro](docs/FUTURE_FEATURES_BACKLOG.md)
-- [Inventário detalhado](docs/CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md)
-- [Catálogo priorizado](docs/CLEAN_REBUILD_FEATURE_CATALOG.md)
+- [Índice da documentação](DOCUMENTATION_INDEX.md)
+- [Roteiro por lotes](docs/MOKU_TSUNAGU_BATCH_ROADMAP.md)
+- [Reconciliação Moku 0.17](docs/MOKU_017_BASELINE_RECONCILIATION.md)
+- [Lista mestra de 217 funcionalidades](docs/USER_APPROVED_COMPLETE_FEATURE_LIST.md)
+- [Especificação funcional](docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md)
+- [Plano operacional](docs/PROJECT_EXECUTION_PLAN.md)
 - [Matriz de prontidão](PROJECT_READINESS_MATRIX.md)
-- [Matriz de aceite](docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md)
+- [Prompt base de continuidade](docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md)
+- [Aceitação manual do upstream 0.17](docs/UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md)
+- [Inventário técnico dos forks antigos](docs/CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md)
+- [Registro cronológico](docs/EXECUTION_LOG.md)
 
-## Limites
+## Lotes e estado
 
-Os forks antigos permanecem preservados como referência. Não alterar main/upstream, instalações normais, AppData, bancos reais ou backups originais. Nenhum novo repositório foi criado.
+| Ordem | Lote | Estado |
+|---|---|---|
+| 1 | Idiomas/variantes + importação Suwayomi + capa imediata | AGUARDANDO PARECER DO USUÁRIO |
+| 2–6 | Ficha/capítulos; extensões; Biblioteca; descoberta; migração | PLANEJADOS |
+| 7–11 | Home; leitor/novels; Preparação/upscale; tradução; diagnósticos/portabilidade | PLANEJADOS |
 
 ## Próxima ação
 
-Completar Fase 0: percorrer o intervalo Git entre baseline #28 e snapshot posterior; comparar código e testes; identificar, uma por uma, as funcionalidades preservadas, perdidas no rollback, parciais e nunca implementadas. Depois confirmar a base de código inicial da nova linhagem. Não iniciar implementação antes desse gate.
+Aguardar o parecer do usuário sobre a lista e o roteiro. Após aprovação, iniciar Lote 1 e trabalhar em uma entrega integrada; ao final, fornecer o checklist completo de teste Windows. Se o usuário trouxer uma ideia nova, verificar se já existe e adicioná-la ao lote correto antes de decidir quando implementar.
+
+## Restrições
+
+Não alterar main/upstream, instalações normais, AppData, banco real ou backups originais. Não criar repositórios sem autorização explícita. Não entregar builds de teste incrementais por pequenas mudanças; um Setup Windows x64 por lote consolidado.
