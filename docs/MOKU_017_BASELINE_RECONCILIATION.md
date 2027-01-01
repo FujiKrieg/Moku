@@ -2,7 +2,7 @@
 
 **Estado:** auditoria documental e de código realizada para orientar o plano por lotes.  
 **Base fixada pelo usuário:** Moku 0.17.0 + Tsunagu 0.10.0.  
-**Regra:** não reconstruir funções já fornecidas pela base. Preservar e testar o comportamento nativo; planejar apenas lacunas ou mudanças explicitamente pedidas. A avaliação manual de 30/12/2026 em [UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md](UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md) é a interpretação mais recente do usuário para idiomas/ALL e prevalece sobre formulações antigas de 18/12/2026 que descreviam ALL de forma diferente.
+**Regra:** não reconstruir uma função nativa que seja equivalente ou melhor que o produto aprovado. Porém, a simples existência de uma tela/componente com o mesmo nome não basta: comparar profundidade, opções, controle, qualidade, velocidade, estabilidade e comportamento com a implementação própria aprovada nos forks antigos. A avaliação manual de 30/12/2026 em [UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md](UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md) é a interpretação mais recente do usuário para idiomas/ALL e prevalece sobre formulações antigas de 18/12/2026 que descreviam ALL de forma diferente.
 
 ## 1. SHAs de referência
 
@@ -63,13 +63,29 @@ A lista abaixo reúne o que está demonstrado pelo aceite manual do usuário e/o
 
 ### 2.5 Popular Right Now
 
-- O usuário aprovou a abertura e disponibilidade de conteúdo/capas do Popular do 0.17 como referência de velocidade.
-- Preservar o comportamento nativo que já está rápido.
-- Não fazer uma substituição ampla do Popular só por existir uma implementação histórica diferente.
+O 0.17 tem uma funcionalidade Popular básica e seu carregamento/disponibilidade podem servir como referência técnica de desempenho. **Isso não significa que ela substitui o Popular Right Now aprimorado dos forks antigos.** O usuário informou que a implementação própria era muito superior e tinha controles/granularidade que não estão disponíveis na experiência simples do upstream.
 
-**Não reconstruir:** uma nova tela Popular básica nem um pipeline de carregamento de capas para o Popular.
+**Diretriz:** recuperar o código, histórico, requisitos e testes do Popular Right Now dos forks antigos e usá-los como referência principal de produto no Lote 5. Comparar opção por opção, inclusive seleção individual de Sources, habilitar/desabilitar fontes específicas, Select all/Select none, composição/intercalação, shuffle/refresh e preservação de estado/snapshot, conforme a implementação aprovada documentar.
 
-**Aprimoramentos posteriores:** apenas recursos específicos já aprovados que faltarem na base, como seleção independente de Sources, composição/intercalação configurável, snapshot/retorno de estado ou integração como feed dos Highlights da Home. Medir antes de mexer no desempenho.
+**Preservar:** qualquer caminho nativo de carregamento que seja objetivamente rápido e possa ser reutilizado sem reduzir os controles. Não preservar uma limitação de UX sob o argumento de que Popular já existe.
+
+**Não fazer:** substituir a experiência própria por uma lista Popular genérica do 0.17; reescrever o pipeline de carregamento antes de medir; misturar Popular com Pesquisa Global.
+
+### 2.6 Pesquisa Global
+
+O 0.17 contém uma implementação de Pesquisa Global, mas o usuário já informou que a considera ruim. Os forks antigos possuem uma experiência própria aprimorada e aprovada, incluindo resultados agrupados por Source e preservação de estado/contexto.
+
+**Diretriz:** o upstream Search não está aprovado como solução final apenas por existir. No Lote 5, recuperar e comparar a implementação dos forks antigos (código, commits, testes e feedback); portar sua experiência e seus controles. Preservar componentes ou partes do backend do 0.17 somente quando forem equivalentes/mais fortes e não eliminarem os comportamentos aprovados.
+
+### 2.7 Ambiência e Home
+
+O 0.17 possui Hero, descrição e atividade. Isso deve ser preservado onde for equivalente. Entretanto, **a auditoria documental atual não confirma que a ambiência do 0.17 corresponda aos modos aprovados pelo usuário**. Um backdrop baseado na capa ou uma apresentação colorida não é prova suficiente de equivalência.
+
+No Lote 7, comparar os modos reais do upstream com a especificação e com o fork anterior: Off, Home, Home+Preview e All title pages, além de backdrop, blur/scrim, cor dominante e fallback. Se a base não oferecer os mesmos modos e comportamento, implementar somente o delta que falta.
+
+### 2.8 Discord Rich Presence
+
+A integração existe no código do 0.17, mas não foi validada aqui em runtime. Portanto, não classificá-la como funcional/concluída por inspeção estática. Fazer smoke test antecipado e validação do ciclo completo no Lote 11: Browsing/Reading, título/capítulo/arte/tempo, troca/fechamento, limpeza, configuração liga/desliga e reconexão quando Discord abre antes/depois.
 
 ### 2.6 Progresso da obra e do capítulo
 
@@ -96,7 +112,7 @@ O 0.17 já inclui:
 
 **Não reconstruir:** botões, telas e formatos básicos que já existem. O trabalho é melhorar a semântica do importador e a portabilidade que realmente faltar.
 
-## 2.10 Reconciliação resumida dos 217 itens da lista mestra
+## 2.11 Reconciliação resumida dos 217 itens da lista mestra
 
 Esta tabela evita interpretar cada item da lista como uma nova implementação. É uma triagem de base baseada no aceite manual do usuário, nos arquivos inspecionados e nos inventários históricos. A classificação não substitui a auditoria do lote ativo no código exato antes de alterar arquivos.
 
@@ -105,21 +121,21 @@ Esta tabela evita interpretar cada item da lista como uma nova implementação. 
 | 1–5 | São identidade/regras gerais do produto, não uma feature isolada | Aplicar a todos os lotes; manter Windows x64, foco leitura, performance e proteção de dados. |
 | 6–8 | Parcial: o 0.17 já tem variantes e filtro de idioma, mas a semântica global/ALL e o percurso completo EN/PT-BR precisam ser fechados | Lote 1 completa a identidade e não reconstrói o seletor/telas do zero. |
 | 9–29 | Misto: catálogo, extensões, Sources, preferências, health e backend já têm componentes; colisões entre repositórios, proveniência e alguns fluxos precisam ser confirmados | Lote 3 audita cada capacidade e implementa apenas a lacuna real. |
-| 30–43 | Existe pesquisa por palavra-chave/Global Search na base, mas o upstream Search não foi aprovado pelo usuário como solução final; os forks antigos contêm melhorias de busca agrupada e preservação de estado | Lote 5 reaproveita a solução própria aprovada; não portar o layout upstream sem revisão. |
+| 30–43 | Pesquisa Global existe no 0.17, mas foi considerada ruim; a solução própria anterior é superior e precisa ser recuperada/comparada | Lote 5 porta a experiência própria aprovada; a presença do upstream não conta como aceite. |
 | 44–51 | Navegação por Source, filtro Language, menu de contexto e adição à Biblioteca existem parcialmente/nativamente | Lote 5 preserva os componentes e completa saved/recent search e Quick Add conforme necessário. |
-| 52–60 | Tags e Popular Right Now existem na base | Lote 5 preserva a funcionalidade básica; adiciona somente semântica AND/OR, seleção independente de Sources, intercalação/snapshot e critérios já aprovados que ainda faltem. |
+| 52–60 | Tags e Popular básico existem; Popular do 0.17 é inferior à implementação própria aprovada | Lote 5 recupera o Popular aprimorado dos forks antigos, preservando o que for útil do carregamento nativo. |
 | 61 | Descoberta por metadados depende do dado exposto na ficha e dos atalhos existentes | Lote 5 só completa o que não estiver conectado. |
 | 62–86 | Ficha, Source list, capítulo, agrupamento de versões, progresso e leitor básico existem | Lote 2 corrige identidade/idioma/gaps/filtros/progresso e preserva o agrupamento de versões; não cria uma ficha ou ChapterList alternativa. |
 | 87–102 | Biblioteca, pastas, vistas e estados básicos existem | Lote 4 aperfeiçoa ações em lote, filtros/sorts, diagnósticos e fluidez somente onde o código demonstrar lacuna. |
 | 103–111 | O 0.17 tem estrutura de migração/link/merge, mas a experiência individual/em lote e transferência precisam de verificação por cenário | Lote 6 melhora o fluxo existente, sem reconstruir um sistema paralelo. |
 | 112–117 | Importação .tachibk existe, mas foi confirmado que entradas remotas são ignoradas quando sua Source não está instalada; prévia/relatório por obra e tolerância a falhas também são insuficientes | Lote 1 corrige importação e preservação de todas as entradas. |
 | 118–120 | Exportação Mihon/Tachiyomi, snapshots SQLite e restore de banco já existem | Lote 11 valida round-trip e amplia apenas formatos/manifestos/segurança que estiverem faltando. |
-| 121–147 | Hero, descrição, Recent Activity, Heatmap e partes das estatísticas existem; o configurador completo de Highlights e suas fontes/opções é mais amplo | Lote 7 preserva Home nativa e completa a configuração de 10 destaques/5 pins/feeds/pasta/rotação/ambiência/histórico. |
+| 121–147 | Hero, descrição e atividade existem; equivalência da ambiência aprovada ainda não foi confirmada; configurador completo de Highlights é mais amplo | Lote 7 preserva o que for equivalente e implementa os modos/opções de ambiência e Highlights que faltarem. |
 | 148–166 | Single/Double/Long Strip, controles principais e leitor de novels são nativos | Lote 8 corrige contratos e regressões, testa e adiciona apenas lacunas comprovadas; não reescreve os leitores. |
 | 167–181 | Há sistema de downloads/automação no código, mas o produto solicitado é Preparação para processamento, não download offline convencional | Lote 9 reorganiza o objetivo e implementa a fila de preparação/upscale/tradução sem polling agressivo. |
 | 182–194 | Integração local de upscale do escopo aprovado ainda é uma capacidade nova a construir sobre Upscayl/CLI | Lote 9. |
 | 195–201 | Pipeline integrado de tradução por OCR/inpainting/lettering é uma capacidade nova e complexa | Lote 10, separado do upscale e posterior a ele. |
-| 202 | Discord Rich Presence já está integrado no 0.17 | Preservar e testar ciclo de vida no Lote 11; não reconstruir. |
+| 202 | Discord Rich Presence está integrado no código, mas ainda não foi validado em runtime | Smoke test antecipado e validação completa/reparo no Lote 11; não marcar como funcional apenas por existir. |
 | 203–210 | Armazenamento e alguns diagnósticos já existem; instrumentação/relatórios e limites variam | Lote 11 inspeciona por item e completa só as lacunas, preservando StorageInfo e snapshots. |
 | 211–217 | Prévia flutuante, menus de contexto, diálogos e interações já têm componentes nativos | Preservar. A correção de capa imediata pertence ao Lote 1; demais melhorias só se houver falha observada/necessidade aprovada. |
 
@@ -181,9 +197,11 @@ Não criar:
 | Navegação por Source e menu de contexto | Preservar; somente melhorar o filtro/identificação |
 | Agrupamento de versões de capítulo | Preservar; completar os rótulos de idioma/origem |
 | Biblioteca e carga de capas aprovada | Preservar; não criar preload/cache alternativo |
-| Popular básico e sua boa disponibilidade | Preservar; aprimorar só requisitos que faltam |
+| Popular Right Now básico | Não é equivalente à implementação própria superior; recuperar controles e experiência dos forks antigos no Lote 5 |
+| Pesquisa Global upstream | Existe, mas é inferior ao requisito aprovado; recuperar a implementação própria dos forks antigos no Lote 5 |
+| Discord Rich Presence | Código presente; funcionamento ainda depende de teste runtime e ciclo de reconexão |
 | Ficha, lista de capítulos e leitor | Preservar; correções pontuais por contrato |
-| Hero/descrição e atividade já existentes | Preservar; ampliar somente o configurador desejado |
+| Hero/descrição e atividade | Preservar o que for equivalente; verificar os modos de ambiência antes de declarar concluído |
 | Importação/exportação .tachibk básica e snapshots SQLite | Preservar; corrigir lacunas do importador |
 | Backup de dados/configurações do app | Preservar; não criar sistema duplicado |
 
