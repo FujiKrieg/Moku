@@ -10,26 +10,28 @@ Os forks antigos permanecem preservados como fonte de código, histórico, teste
 
 ## Escopo aprovado do produto
 
-- [docs/USER_APPROVED_PRODUCT_SCOPE.md](docs/USER_APPROVED_PRODUCT_SCOPE.md) — resumo consolidado do que o usuário pediu/aprovou para Moku + Tsunagu.
-- [docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md](docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md) — especificação funcional detalhada, com finalidade, comportamento esperado, limites e decisões pendentes de cada recurso.
+- [docs/USER_APPROVED_COMPLETE_FEATURE_LIST.md](docs/USER_APPROVED_COMPLETE_FEATURE_LIST.md) — lista mestra linear com 217 funcionalidades numeradas individualmente, descrição e comportamento esperado; referência principal para revisão do usuário e planejamento posterior.
+- [docs/USER_APPROVED_PRODUCT_SCOPE.md](docs/USER_APPROVED_PRODUCT_SCOPE.md) — resumo consolidado do escopo do produto.
+- [docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md](docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md) — especificação funcional complementar, com contratos, limites e decisões que não devem ser presumidas.
 
 ## Leitura obrigatória para continuar
 
 1. [CURRENT_HANDOFF.md](CURRENT_HANDOFF.md) — estado atual e próxima ação.
-2. [docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md](docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md) — descrição item a item dos recursos e decisões funcionais atuais.
-3. [docs/PROJECT_EXECUTION_PLAN.md](docs/PROJECT_EXECUTION_PLAN.md) — ordem operacional, estados e gates.
-4. [PROJECT_READINESS_MATRIX.md](PROJECT_READINESS_MATRIX.md) — resumo dos estados.
-5. [docs/FORK_ROLLBACK_FEATURE_AUDIT.md](docs/FORK_ROLLBACK_FEATURE_AUDIT.md) — marcos Git e auditoria histórica das versões do próprio fork.
-6. [docs/LOST_FEATURES_RECOVERY.md](docs/LOST_FEATURES_RECOVERY.md) — recursos implementados depois do baseline e desaparecidos no rollback.
-7. [docs/FUTURE_FEATURES_BACKLOG.md](docs/FUTURE_FEATURES_BACKLOG.md) — somente funcionalidades nunca implementadas em qualquer versão histórica; conferir commits antes de classificar.
-8. [docs/CLEAN_REBUILD_MASTER_PLAN.md](docs/CLEAN_REBUILD_MASTER_PLAN.md) — estratégia geral.
-9. [docs/CLEAN_REBUILD_FEATURE_CATALOG.md](docs/CLEAN_REBUILD_FEATURE_CATALOG.md) — ordem e classificação resumida.
-10. [docs/CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md](docs/CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md) — inventário item a item.
-11. [docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md](docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md) — reconhecimento/aceite da base de código escolhida.
-12. [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) — contexto técnico permanente.
-13. [USER_FEEDBACK_AND_REMEDIATION_PLAN.md](USER_FEEDBACK_AND_REMEDIATION_PLAN.md) — decisões e requisitos confirmados.
-14. [docs/EXECUTION_LOG.md](docs/EXECUTION_LOG.md) — histórico cronológico, evidências, decisões, SHAs, testes e artefatos.
-15. [docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md](docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md) — prompt curto de continuidade; orienta continuar pela Fase 0, não começar implementação.
+2. [docs/USER_APPROVED_COMPLETE_FEATURE_LIST.md](docs/USER_APPROVED_COMPLETE_FEATURE_LIST.md) — revisão obrigatória do conjunto de 217 funcionalidades antes de planejar implementação.
+3. [docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md](docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md) — contratos e limites funcionais complementares.
+4. [docs/PROJECT_EXECUTION_PLAN.md](docs/PROJECT_EXECUTION_PLAN.md) — ordem operacional, estados e gates.
+5. [PROJECT_READINESS_MATRIX.md](PROJECT_READINESS_MATRIX.md) — resumo dos estados.
+6. [docs/FORK_ROLLBACK_FEATURE_AUDIT.md](docs/FORK_ROLLBACK_FEATURE_AUDIT.md) — marcos Git e auditoria histórica das versões do próprio fork.
+7. [docs/LOST_FEATURES_RECOVERY.md](docs/LOST_FEATURES_RECOVERY.md) — recursos implementados depois do baseline e desaparecidos no rollback.
+8. [docs/FUTURE_FEATURES_BACKLOG.md](docs/FUTURE_FEATURES_BACKLOG.md) — somente funcionalidades nunca implementadas em qualquer versão histórica; conferir commits antes de classificar.
+9. [docs/CLEAN_REBUILD_MASTER_PLAN.md](docs/CLEAN_REBUILD_MASTER_PLAN.md) — estratégia geral.
+10. [docs/CLEAN_REBUILD_FEATURE_CATALOG.md](docs/CLEAN_REBUILD_FEATURE_CATALOG.md) — ordem e classificação resumida.
+11. [docs/CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md](docs/CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md) — inventário item a item.
+12. [docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md](docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md) — reconhecimento/aceite da base de código escolhida.
+13. [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) — contexto técnico permanente.
+14. [USER_FEEDBACK_AND_REMEDIATION_PLAN.md](USER_FEEDBACK_AND_REMEDIATION_PLAN.md) — decisões e requisitos confirmados.
+15. [docs/EXECUTION_LOG.md](docs/EXECUTION_LOG.md) — histórico cronológico, evidências, decisões, SHAs, testes e artefatos.
+16. [docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md](docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md) — prompt curto de continuidade; orienta continuar pela Fase 0, não começar implementação.
 
 ## Documentos ativos e suas funções
 
