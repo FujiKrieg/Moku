@@ -1,7 +1,9 @@
 # Matriz de reconhecimento e aceite — base limpa Moku + Tsunagu
 
-**Revisada:** 31/12/2026  
-**Bases:** Moku v0.17.0 `6f758488e7a35f3d4c73833fbff3936e0e3f180b`; Tsunagu v0.10.0 `d96c6b3d7870b5c2ce3eb73903a866d5794f537c`.
+**Revisada:** 01/01/2027  
+**Base proposta anteriormente:** Moku v0.17.0 `6f758488e7a35f3d4c73833fbff3936e0e3f180b`; Tsunagu v0.10.0 `d96c6b3d7870b5c2ce3eb73903a866d5794f537c`.
+
+**Atenção — gate bloqueador:** a base efetiva da nova linhagem ainda precisa ser confirmada. O usuário esclareceu que o baseline próprio do fork (Test #28) foi a versão aprovada para comparação do rollback e mencionou usá-la como base de desenvolvimento. Essa matriz se aplica somente se a escolha final for a base oficial listada acima. Não executar BASE-01/BASE-02 nem criar repositórios até a decisão; se a base escolhida for o próprio fork #28, adaptar a matriz aos respectivos SHAs.
 
 Esta matriz tem duas funções diferentes:
 1. reconhecer o que já existe nativamente na base oficial;

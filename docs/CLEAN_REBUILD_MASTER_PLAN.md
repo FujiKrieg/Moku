@@ -5,14 +5,16 @@
 
 ## 1. Objetivo e bases fixas
 
-Criar uma nova linhagem própria, limpa e reconhecível, partindo exatamente dos snapshots oficiais:
+Os documentos anteriores registraram como proposta de base os snapshots oficiais:
 
 - **Moku v0.17.0:** `6f758488e7a35f3d4c73833fbff3936e0e3f180b`.
 - **Tsunagu v0.10.0:** `d96c6b3d7870b5c2ce3eb73903a866d5794f537c`.
 
+A explicação mais recente do usuário também descreve usar o baseline aprovado do próprio fork como base de desenvolvimento. Essas opções ainda não foram reconciliadas. **Não criar novos repositórios nem iniciar implementação até confirmar qual código será a base da nova linhagem.** O baseline Moku Test #28 é o marco para auditar perdas históricas; isso não o torna automaticamente a base de implementação.
+
 Não usar `main`/HEAD móvel como ponto de partida. Os forks antigos continuam preservados como fonte de funcionalidades, código reutilizável, testes, documentação e decisões.
 
-A reconstrução não significa reescrever os dois projetos inteiros. Significa manter a base oficial reconhecível e reconstruir seletivamente cada recurso próprio, com contrato claro e teste próprio.
+A reconstrução não significa reescrever os dois projetos inteiros. Significa manter a base escolhida reconhecível e reconstruir seletivamente cada recurso próprio, com contrato claro e teste próprio.
 
 ## 2. Regra central: inventariar antes de reconstruir
 
@@ -39,9 +41,9 @@ Perdas do rollback são descobertas comparando SHAs e árvores do nosso próprio
 
 ## 3. Ordem de desenvolvimento confirmada
 
-### Etapa 0 — reconhecimento rápido da base oficial
+### Etapa 0 — auditoria histórica do fork e reconhecimento da base escolhida
 
-Preparar uma build isolada de Moku 0.17.0 + Tsunagu 0.10.0 e registrar o que já existe nativamente nas áreas necessárias. Essa etapa é reconhecimento, não uma frente de correções do fork antigo.
+Primeiro concluir a auditoria histórica do baseline Moku Test #28 até as versões posteriores dos nossos forks, separando recursos preservados, perdidos no rollback, parciais e nunca implementados. Depois de confirmar qual código será a base de implementação, preparar um ambiente isolado dessa base e registrar o que já existe nativamente. O reconhecimento não é uma fila de correções herdadas dos forks antigos.
 
 A base deve usar perfil, AppData, banco, diretórios, atalhos e identificador de aplicação próprios, sem compartilhar dados com as instalações existentes.
 
@@ -124,6 +126,6 @@ Rótulos, contadores, filtros, menus e histórico devem usar terminologia coeren
 
 ## 6. Próximo trabalho
 
-Concluir a auditoria detalhada do código, documentação e histórico dos dois forks antigos; reconciliar cada item do inventário com o que já existe no upstream oficial; então preparar a criação dos novos repositórios usando os SHAs fixos acima.
+Concluir a auditoria detalhada do histórico, código e documentação dos dois forks antigos; provar item a item o que foi perdido no rollback e o que nunca foi implementado; confirmar a base de código de partida; então preparar a criação dos novos repositórios somente após autorização.
 
 **Não é necessário que o usuário reconstrua a lista de memória.** A lista deve continuar sendo extraída das fontes técnicas e dos registros históricos, com perguntas apenas quando houver uma decisão de produto que não possa ser determinada por evidência.
