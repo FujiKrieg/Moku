@@ -355,7 +355,7 @@ A interface precisa explicar qual dessas operações está prestes a executar.
 ### 7.1 Importar backup Suwayomi/Mihon
 **O que é:** trazer a biblioteca existente de um arquivo de backup compatível para o Moku.
 
-**Comportamento esperado:** importar obras, metadados, URLs, capas disponíveis, pastas, capítulos, estados lidos, bookmarks, página lida, histórico e tracking compatível quando presentes no arquivo. A falta de uma extensão não pode impedir a importação da obra.
+**Comportamento esperado:** importar obras, metadados, URLs, capas disponíveis, pastas, capítulos, estados lidos, bookmarks, página lida, histórico e campos complementares presentes no arquivo, preservando-os como dados importados sem ativar integrações externas. A falta de uma extensão não pode impedir a importação da obra.
 
 ### 7.2 Obras importadas sem Source disponível
 **O que é:** manter uma obra cujo site/extensão original não está instalado ou não pode ser identificado.
@@ -412,7 +412,7 @@ Backup é uma cópia exportada/restaurável de um momento. Sync, se aprovado, se
 ### 8.5 Ambiência da capa
 **O que é:** fundo visual da Home derivado da capa da obra destacada.
 
-**Comportamento esperado:** extrair e cachear cor dominante, ampliar/blur a imagem e aplicar escurecimento/gradiente para preservar legibilidade. Oferecer os modos Off, Home, Home + Preview e All title pages, conforme definido na configuração. Não aplicar a ambiência como wallpaper do aplicativo inteiro. Respeitar a opção de movimento reduzido.
+**Comportamento esperado:** extrair e cachear cor dominante, ampliar/blur a imagem e aplicar escurecimento/gradiente para preservar legibilidade. Oferecer os modos Off, Home, Home + Preview e All title pages, conforme definido na configuração. Home + Preview também aplica a ambiência à área de prévia flutuante descrita na seção 17; o comportamento exato deve ser confirmado no componente existente. Não aplicar a ambiência como wallpaper do aplicativo inteiro. Respeitar a opção de movimento reduzido.
 
 ### 8.6 Recent Activity
 **O que é:** pequeno feed com as obras lidas mais recentemente.
