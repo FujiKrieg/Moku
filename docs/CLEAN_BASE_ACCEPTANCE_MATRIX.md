@@ -26,7 +26,7 @@ Não iniciar uma reconstrução de recursos que já existem. A referência detal
 | BASE-09 | Novels | Registrar fontes e formatos locais de novels suportados. |
 | BASE-10 | Backup nativo | Exportar/importar um fixture pequeno sem dados reais. |
 
-## B. Aceite da prioridade 1 — idiomas e Extensions
+## B. Lote 1 — Frente A: idiomas, variantes e identidade
 
 | ID | Teste | Aceite |
 |---|---|---|
@@ -45,7 +45,7 @@ Não iniciar uma reconstrução de recursos que já existem. A referência detal
 | EXT-04 | Health | Check individual e em lote guardam estado/data/erro sanitizado. |
 | EXT-05 | Credenciais | Campos secretos não são revelados nem registrados em logs. |
 
-## C. Aceite da prioridade 2 — importação Suwayomi e backup
+## C. Lote 1 — Frente B: importação integral Suwayomi/Mihon
 
 | ID | Teste | Aceite |
 |---|---|---|
@@ -63,11 +63,18 @@ Não iniciar uma reconstrução de recursos que já existem. A referência detal
 | BACK-12 | Idempotência | Reimportar o mesmo arquivo não cria duplicatas. |
 | BACK-13 | Prévia/relatório | Mostrar prévia antes de importar e contagem/progresso/avisos/resultado individual por obra. |
 | BACK-14 | Não destrutivo | A biblioteca existente não é substituída sem confirmação explícita. |
+
+## D. Lote 11 — backup portátil e snapshots avançados
+
+Estas validações não bloqueiam o Lote 1; a base 0.17 já possui importação .tachibk e snapshots SQLite básicos. O Lote 11 conclui os formatos próprios e a segurança de restauração.
+
+| ID | Teste | Aceite |
+|---|---|---|
 | BACK-15 | `.mokubackup` | Round-trip de biblioteca, configurações, fontes/variantes e capas. |
 | BACK-16 | `.mokuext` | Round-trip de repositórios/binários com identidade e hashes validados. |
 | BACK-17 | Snapshot | Restore de fixture válido conserva integridade e mantém cópia anterior. |
 
-## D. Aceite das funcionalidades próprias
+## E. Aceite das demais funcionalidades próprias
 
 | Área | Cenários mínimos |
 |---|---|
@@ -84,7 +91,7 @@ Não iniciar uma reconstrução de recursos que já existem. A referência detal
 | Preparação/integrações | Preparação para upscale/tradução, Discord Rich Presence e diagnósticos; sem AniList/MAL e sem Sync entre instalações obrigatório. |
 | Diagnósticos | Métricas úteis e exportação sanitizada, sem segredos. |
 
-## E. Condições de entrega
+## F. Condições de entrega
 
 - Perfil Windows x64 totalmente separado.
 - Somente Setup `.exe` para instalação de teste.
