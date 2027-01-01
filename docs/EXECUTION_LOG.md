@@ -765,3 +765,58 @@ No momento desta entrada, a mudança de versão/workflow está sendo preparada p
 - Nenhum novo repositório foi criado.
 - Fase 0: EM ANÁLISE. A auditoria não está completa; ainda não existe lista final comprovada de perdas ou de funcionalidades futuras.
 - Próxima ação: confirmar baseline restaurado e snapshot avançado; paginar todo o intervalo de commits Moku/Tsunagu e reconciliar funcionalidades individualmente.
+
+## 01/01/2027 — reconciliação do Moku 0.17 e roteiro de lotes
+
+### Solicitação e decisões do usuário
+- O usuário confirmou a base Moku 0.17 + Tsunagu 0.10 para a nova linhagem.
+- Recursos que já existem na base devem ser preservados, não reconstruídos como trabalho novo.
+- A prioridade máxima é idioma/variantes corretos (EN como idioma de primeira classe, PT-BR equivalente e ALL agregado conforme a preferência global) e importação integral do backup Suwayomi.
+- Essas duas frentes devem formar juntas o primeiro lote, com uma única entrega integrada e checklist manual completo.
+- O usuário não quer builds/testes intermediários por cada pequeno detalhe; lotes seguintes também devem ser entregues em grupos grandes.
+- A única melhoria de capa solicitada é reutilizar a capa/thumb já disponível ao abrir ficha ou prévia flutuante. Não criar novos caches, workers, CoverWarmup ou pré-carga de todas as capas.
+
+### Bases consultadas e confirmação
+- Moku upstream 0.17.0: `6f758488e7a35f3d4c73833fbff3936e0e3f180b`, confirmado por fetch_commit.
+- Tsunagu upstream 0.10.0: `d96c6b3d7870b5c2ce3eb73903a866d5794f537c`, confirmado por fetch_commit.
+- Os dois SHAs existem. O baseline próprio Moku Test #28 permanece uma referência histórica dos forks antigos, não a base escolhida.
+
+### Reconciliação nativa do 0.17
+- Foram inspecionados os registros de aceite manual do usuário e componentes reais da base: SeriesDetail, SeriesHeader, MediaPreview, Thumbnail, ChapterList, SourceTab, Home/Hero, BackupSection e adaptadores/serviços de backup.
+- Recursos nativos a preservar incluem variantes/entradas independentes na Biblioteca, navegação por Source e menu de contexto, agrupamento de versões de capítulos, Biblioteca e carregamento de capas, Popular básico, ficha/leitor/novels, Hero/descrição/atividade, Discord Rich Presence e backup/snapshot básico.
+- A lista mestra de 217 itens foi mantida para expressar o produto, mas agora avisa que itens nativos não são trabalho de reconstrução. Foi criada uma matriz por faixas de IDs e lotes no documento de reconciliação.
+- A semântica vigente de ALL foi harmonizada com a aceitação 0.17 de 30/12/2026: ALL é uma visão agregada dos idiomas dentro do escopo habilitado pela preferência global; PT-BR e EN são filtros específicos; EN é idioma de primeira classe. Essa aceitação mais recente prevalece sobre formulações internas antigas que descreviam ALL de modo diferente.
+
+### Defeito confirmado no importador Suwayomi
+- Arquivos examinados em Tsunagu 0.10: backend/internal/backup/mihonfile.go, backend/internal/backup/import.go, restore.go e snapshot.go.
+- O leitor .tachibk já decodifica protobuf/GZIP. Quando a Source está instalada e identificada, o importador já transfere vários dados: metadados, categorias/pastas, capítulos, estado lido, bookmark, última página e histórico/duração quando correspondidos.
+- Defeito confirmado: em import.go, se o Source ID da obra não existir no mapa de extensões instaladas, a obra incrementa MangaSkipped, registra warning e retorna sem criar uma entrada preservada. O requisito correto do usuário é não perder essa obra: importar como origem indisponível/não associada e permitir vínculo explícito futuro.
+- A UI nativa apresenta contagem agregada/warnings depois da operação; o lote deverá adicionar prévia antes, relatório individual, melhor isolamento de falhas e prova de idempotência. Não reescrever o importador do zero.
+
+### Documentos criados/atualizados
+- Criado docs/MOKU_017_BASELINE_RECONCILIATION.md e ampliado com uma tabela de reconciliação dos 217 itens.
+- Criado docs/MOKU_TSUNAGU_BATCH_ROADMAP.md com 11 lotes e mapa item→lote.
+- Atualizados docs/USER_APPROVED_COMPLETE_FEATURE_LIST.md (217 itens mantidos; idioma e capa corrigidos), docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md, docs/USER_APPROVED_PRODUCT_SCOPE.md e docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md.
+- Reescritos docs/PROJECT_EXECUTION_PLAN.md, CURRENT_HANDOFF.md e docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md para retomada autossuficiente e entrega por lote.
+- Atualizado PROJECT_READINESS_MATRIX.md e DOCUMENTATION_INDEX.md.
+- Marcados docs/CLEAN_REBUILD_MASTER_PLAN.md e docs/CLEAN_REBUILD_FEATURE_CATALOG.md como documentos históricos supersedidos para impedir que a antiga ordem conflitante seja seguida.
+
+### SHAs dos commits documentais desta rodada
+- Reconciliação base / mapeamento de funcionalidades: `b5ee597d0a68d23175402cbdd8d91e774a443c9e`.
+- Roadmap por lotes: `3893fe91bb8ab88259929330450480949b3d79af2`.
+- Lista mestra: `0be7d988122f933e8b9548f680be9aae480e7715`.
+- Especificação funcional: `033778b7b3861a4e0766e10f426caab4f22dd452`.
+- Plano operacional: `4629d3ea38d9b6262653633f3556838eae6bb962`.
+- Handoff: `d791f745e124986a6a9322f78a1bd2bc602296b6`.
+- Prompt de continuidade: `cec5197d89487915f4f8be3d7c84afe9b46c3bcb`.
+- Índice: `b50a51937611769a16a95efc9237b31777c76284`.
+- Matriz de prontidão: `87de4eba77f263847e028651e3b9dba10dd6361c`.
+- Matriz de aceite da base: `01b34b14359ead1ae8e5885768913b7a255b2fe4`.
+- Escopo resumido: `c7df45a4d911c28e5931e7945adc9336d26c4674`.
+- Plano mestre antigo marcado como supersedido: `e2588d325b0cd78b5c10012cf5ef6531dfad7150`.
+- Catálogo antigo marcado como histórico: `d961fd152df970e1f00752f1d1a211b38f2c9548`.
+
+### Validação e limites
+- Todos os documentos alterados foram gravados no branch `integration/upstream-017-reader-port-20261230`; a verificação final de links, contagens e coerência entre documentos ainda é necessária nesta rodada.
+- Nenhum código funcional foi alterado; nenhum Setup foi gerado; nenhum novo repositório foi criado; nenhum dado, banco, AppData ou backup real foi modificado.
+- O plano está **AGUARDANDO PARECER DO USUÁRIO**. O Lote 1 é P0 e reúne idioma/variantes, importação integral .tachibk e capa imediata na ficha/prévia. Os demais lotes só começam após o aceite do lote anterior.
