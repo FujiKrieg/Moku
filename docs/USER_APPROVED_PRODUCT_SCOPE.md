@@ -22,7 +22,7 @@
 - Filtro explícito PT-BR, EN e ALL: PT-BR mostra somente PT-BR; EN somente EN; ALL agrega todas as linguagens realmente oferecidas pela Source, inclusive as que não estejam na preferência global.
 - ALL é uma visão agregada, não é sinônimo de EN nem necessariamente o valor técnico literal `lang=all`. Não esconder EN dentro de ALL.
 - Não inventar idioma quando a Source não o informa nem duplicar uma resposta em dois idiomas sem evidência.
-- Preservar identidade/idioma da variante em pesquisa, ficha, Biblioteca, capítulos, leitor, progresso, retomada, backup e Sync. PT-BR e EN devem ser independentes quando forem entradas de Biblioteca independentes.
+- Preservar identidade/idioma da variante em pesquisa, ficha, Biblioteca, capítulos, leitor, progresso, retomada, backup e eventual Sync, caso seja aprovado. PT-BR e EN devem ser independentes quando forem entradas de Biblioteca independentes.
 - Casos concretos de regressão a cobrir: Manga Ball PT-BR e Xcomic PT-BR.
 
 ### Catálogo e gerenciamento
@@ -113,7 +113,7 @@
 - Detector conservador de capítulos ausentes, por obra e Source; separadores entre intervalos e resumo do total quando houver evidência.
 - Tratar especiais, decimais, numeração irregular, capítulos sem número, extras e scanlators diferentes sem falsos positivos.
 - Nunca criar capítulos/páginas falsos nem transformar ausência de dados em zero.
-- Preservar leitura, bookmark, página/posição, histórico e progresso em backup, restore, migração e Sync.
+- Preservar leitura, bookmark, página/posição, histórico e progresso em backup, restore, migração e eventual Sync aprovado.
 - Progresso de uma variante não pode ser confundido com o de outra; retomar capítulo e posição exatos.
 
 ## 6. Biblioteca e gerenciamento
@@ -150,7 +150,7 @@
 ## 8. Backup, restauração, importação e portabilidade
 
 - Importação completa de `.tachibk` Suwayomi/Mihon, sem descartar obras por falta de extensão/repositório.
-- Preservar obras, URL, metadados, capa disponível, pastas/categorias, capítulos, estado lido, bookmarks, página/posição, histórico e tracking compatível quando presentes.
+- Preservar obras, URL, metadados, capa disponível, pastas/categorias, capítulos, estado lido, bookmarks, página/posição, histórico e campos complementares do arquivo quando presentes, preservando-os sem exigir integração ativa com serviços externos de tracking.
 - Obra de Source indisponível permanece na Biblioteca como registro preservado/origem não resolvida; pode ser associada depois com confirmação.
 - Associar idioma/origem/repositório somente por correspondência verificável e única; não adivinhar por título, nome, package ou Source ID ambíguo.
 - Prévia, contagem, progresso, relatório por obra, avisos e falhas isoladas; importação idempotente; nunca substituir biblioteca existente sem ação explícita.
