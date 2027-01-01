@@ -820,3 +820,13 @@ No momento desta entrada, a mudança de versão/workflow está sendo preparada p
 - Todos os documentos alterados foram gravados no branch `integration/upstream-017-reader-port-20261230`; a verificação final de links, contagens e coerência entre documentos ainda é necessária nesta rodada.
 - Nenhum código funcional foi alterado; nenhum Setup foi gerado; nenhum novo repositório foi criado; nenhum dado, banco, AppData ou backup real foi modificado.
 - O plano está **AGUARDANDO PARECER DO USUÁRIO**. O Lote 1 é P0 e reúne idioma/variantes, importação integral .tachibk e capa imediata na ficha/prévia. Os demais lotes só começam após o aceite do lote anterior.
+
+
+### Conferência final de documentos e ajustes posteriores — 01/01/2027
+
+- Revisão da semântica de idioma confirmada contra o aceite manual de 30/12/2026: preferência global ordena idiomas; Language=ALL agrega as variantes dentro do escopo habilitado; PT-BR/EN retornam somente a variante específica. EN é idioma de primeira classe. O produto resumido e a lista mestra foram harmonizados.
+- Revisão da capa: itens 71/72 da lista mestra foram convertidos em regra de preservação da capacidade nativa e proibição de nova pré-carga/cache. A roadmap declara explicitamente que não haverá CoverWarmup/worker/varredura de startup adicional.
+- A tabela de rastreabilidade da roadmap foi ajustada: o item 61 de descoberta por metadados ficou no Lote 5; itens 62–86 permanecem no Lote 2.
+- A matriz de aceite foi corrigida para remover suposições de integração/tracking AniList/MAL e Sync obrigatório. Metadados legados de tracking, se presentes no arquivo, são preservados passivamente.
+- O plano mestre e o catálogo antigos foram marcados como históricos/supersedidos; a ordem atual é somente a roadmap de 11 lotes.
+- A validação do branch confirmou 217 itens numerados na lista mestra, 11 lotes e links dos documentos ativos no índice. Nenhum código funcional foi modificado.
