@@ -1,31 +1,33 @@
-# Matriz de prontidão — reconstrução limpa Moku + Tsunagu
+# Matriz de prontidão — nova linhagem Moku + Tsunagu
 
-**Snapshot:** 31/12/2026. Nenhuma implementação da nova linhagem começou.
+**Snapshot:** 01/01/2027  
+**Fonte de estado detalhado:** [docs/PROJECT_EXECUTION_PLAN.md](docs/PROJECT_EXECUTION_PLAN.md). Esta matriz é apenas um resumo e não pode alterar a ordem do plano.
 
-| Fase/área | Prioridade | Estado | Próximo gate |
+## Estado geral
+
+- Nova linhagem: planejamento; implementação funcional ainda não iniciada.
+- Moku oficial de origem: v0.17.0 — 6f758488e7a35f3d4c73833fbff3936e0e3f180b.
+- Tsunagu oficial de origem: v0.10.0 — d96c6b3d7870b5c2ce3eb73903a866d5794f537c.
+- Forks antigos: preservados como referência técnica.
+- Novos repositórios: ainda não criados.
+- Auditoria: documentação extensa já existe; reconciliação item a item e classificação final de perdas ainda abertas.
+- Base oficial limpa: reconhecimento funcional isolado ainda pendente.
+- Nenhum recurso foi declarado perdido sem comparação verificável com a base oficial.
+
+## Fases e estado
+
+| Ordem | Fase | Estado | Próximo gate |
 |---|---|---|---|
-| Decisão de reconstrução limpa | P0 | Aprovada no planejamento | Revisar catálogo e preparar criação dos novos repositórios. |
-| Catálogo de funcionalidades | P0 | Inventário amplo criado; revisão de completude ainda aberta | Confrontar os grupos com auditorias/código e decidir eventuais lacunas. |
-| SHAs oficiais de origem | P0 | Verificados | Usar exatamente Moku 0.17.0 e Tsunagu 0.10.0. |
-| Novos repositórios | P0 | Ainda não criados | Definir nomes, branches, identidade de app e perfil de dados. |
-| Base limpa sem adaptações | P0 | Ainda não compilada/testada nesta nova linhagem | Criar Setup isolado e executar CLEAN_BASE_ACCEPTANCE_MATRIX.md. |
-| Rollback do leitor | P0 | Não aceito na linhagem antiga; causa não identificada | Reproduzir primeiro no clean base e comparar só depois com o port antigo. |
-| Identidade multi-repositório | P0/P1 | Requisito e ADR histórico existem; arquitetura nova ainda não desenhada | Reconciliar ADRs e desenhar contrato antes de migrations. |
-| Preferência global PT-BR/EN e filtro ALL | P1 | Requisito explicitado; não implementado na nova linhagem | Especificar capacidades de Source e testar ALL com todos os idiomas disponíveis. |
-| Recursos próprios do fork | P1/P2 | Catálogo criado; não portados | Verificar o que o 0.17 já oferece e reconstruir seletivamente. |
-| Recursos possivelmente perdidos | P1/P2 | Lista investigativa; nada declarado perdido confirmado | Comparar builds aprovadas, diffs, código e testes. |
-| Backup/restore/Sync | P1 | Requisitos históricos documentados | Definir compatibilidade e gates de dados antes de migrations. |
-| Tradução/upscale/preload e demais futuro | P3 | Roadmap catalogado | Priorizar só após estabilidade e decisão específica. |
+| 0 | Fechar auditoria, reconciliar inventário e reconhecer a base oficial | EM ANÁLISE | Cruzar as três auditorias com código/histórico e executar reconhecimento isolado dos SHAs fixos. |
+| 1 | Idiomas, Sources e pequenos aprimoramentos de Extensions | NÃO INICIADA | Fechar contrato PT-BR/EN/ALL e identidade de Source/variante. |
+| 2 | Backup e importação integral Suwayomi, .mokubackup, .mokuext e snapshots | NÃO INICIADA | Especificação de formato, fixtures e testes de integridade. |
+| 3 | Funcionalidades próprias do fork | NÃO INICIADA | Seguir as subetapas 3.1–3.8 do plano de execução. |
+| 4 | Futuro opcional | NÃO INICIADA | Revisar backlog e aprovar itens individualmente. |
 
-## SHAs de origem propostos
+## Regra de aceite
 
-- Moku oficial v0.17.0: 6f758488e7a35f3d4c73833fbff3936e0e3f180b.
-- Tsunagu oficial v0.10.0: d96c6b3d7870b5c2ce3eb73903a866d5794f537c.
+Cada etapa passa por especificação → implementação → testes → CI no SHA exato → Setup Windows x64 .exe → validação funcional no perfil isolado → correções, se necessárias → aceite.
 
-## Observação sobre o Setup 0.17.3 antigo
+Uma fase só muda para CONCLUÍDA / ACEITA quando todas as evidências e testes obrigatórios estiverem registrados. CI ou compilação, sozinhas, não concluem uma fase.
 
-O Setup Moku Test 0.17.3 foi compilado e passou por CI e verificação de checksum. O usuário informou que o rollback continua acontecendo. Portanto, a etapa do leitor na linhagem antiga não está aceita. Compilação, CI e hash não substituem o teste funcional.
-
-## Regra de gate
-
-Fase 0 (inventário/preparação) → Fase 1 (base oficial limpa) → Fase 2 (correções 0.17 reproduzidas) → Fase 3 (identidade/idiomas) → reconstrução de recursos próprios → backup/Sync → futuro. Não avançar por calendário ou por pressão para gerar instalador.
+Atualize esta matriz e o CURRENT_HANDOFF sempre que o estado mudar. O detalhamento, IDs, evidências, histórico e próxima ação ficam em docs/PROJECT_EXECUTION_PLAN.md e docs/EXECUTION_LOG.md.

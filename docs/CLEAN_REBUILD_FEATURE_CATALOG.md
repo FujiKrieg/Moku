@@ -1,55 +1,58 @@
 # Catálogo priorizado — reconstrução limpa Moku + Tsunagu
 
-**Revisado:** 31/12/2026  
-**Objetivo:** indicar a ordem de implementação e apontar para o inventário completo, item por item.
+**Revisado:** 01/01/2027  
+**Objetivo:** mostrar a ordem aprovada, apontar para o inventário item a item e separar funcionalidades antigas, perdas ainda não confirmadas e ideias futuras.
 
 ## 1. Ordem obrigatória
 
 | Ordem | Frente | Resultado esperado |
 |---|---|---|
-| 0 | Reconhecimento da base oficial | Saber o que Moku 0.17.0/Tsunagu 0.10.0 já oferecem sem adaptações. |
-| 1 | Idiomas e extensões | PT-BR, EN, ALL, identidade correta de Source/variante e os pequenos aprimoramentos restantes da tela Extensions. |
-| 2 | Backup e Suwayomi | Importar integralmente a biblioteca do `.tachibk`, incluindo obras sem extensão/repositório disponível; preservar leitura, idioma/origem conhecidos e dados não resolvidos. |
-| 3 | Funcionalidades próprias | Reconstruir Home, Popular, busca, Tags, Biblioteca, pastas, capas, capítulos, migração, leitor, novels, downloads e integrações. |
-| 4 | Futuro | Tradução, upscale, preparação de capítulos, cache em disco e refinamentos opcionais. |
+| 0 | Fechar auditoria e reconhecer a base oficial | Inventário reconciliado; saber o que Moku 0.17.0/Tsunagu 0.10.0 já oferecem sem adaptações. |
+| 1 | Idiomas e Extensions | PT-BR, EN, ALL, identidade correta de Source/variante e pequenos aprimoramentos restantes. |
+| 2 | Backup e Suwayomi | Importar integralmente a biblioteca do .tachibk, inclusive obras sem extensão/repositório disponível. |
+| 3 | Funcionalidades próprias | Reconstruir seletivamente os recursos do fork antigo que não forem cobertos pelo upstream. |
+| 4 | Futuro | Ideias opcionais somente depois das funcionalidades essenciais. |
 
-## 2. Inventário completo
+O ciclo de implementação e aceite está em [PROJECT_EXECUTION_PLAN.md](PROJECT_EXECUTION_PLAN.md).
 
-O documento [CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md](CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md) é a lista detalhada. Ele descreve o que está implementado no código antigo, o que está parcialmente conectado, o que deve ser comparado com o oficial e o que ainda é ideia.
+## 2. Inventário detalhado
 
-O inventário cobre, entre outros:
+[CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md](CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md) é a descrição funcional item a item. Abrange idiomas e extensões; backup; busca; Popular; Tags; Home; Biblioteca; ficha e capítulos; leitor; novels; arquivos locais; migração; downloads; automação; integrações; Sync; desempenho e ideias futuras.
 
-- **Idiomas e Extensions:** preferência global ordenada, PT-BR/EN/ALL, catálogo de variantes, preferências por Source, credenciais, saúde, repositórios, instalação, atualização, remoção, sideload e acervos por extensão.
-- **Backup:** importação Suwayomi `.tachibk`, obras sem origem instalada, pastas/categorias, capítulos, progresso, marcadores, página exata, histórico, rastreadores, `.mokubackup`, `.mokuext` e snapshots.
-- **Pesquisa:** Global Search por trilhos, pesquisas recentes, cancelamento, restauração de sessão, filtros por Source, Tags AND/OR, busca por Source e Quick Add.
-- **Popular Right Now:** participação independente das fontes, distribuição entre Sources, paginação progressiva, deduplicação, shuffle estável e restauração do snapshot/scroll.
-- **Biblioteca:** Saved/Downloaded, pastas, filtros, status, rastreadores, 7 critérios de ordenação, grid/lista, abas reordenáveis/ocultáveis, ações individuais/em lote e atualização por pasta.
-- **Home:** Hero de 4 slots, pins de obras, capa, ambiência baseada na capa, sinopse Markdown, gêneros clicáveis, prévia de capítulos, Recent Activity, heatmap diário/mensal, estatísticas e histórico detalhado.
-- **Obras e capítulos:** ficha, fontes associadas, alternativas por variante, inventário, lacunas, marcadores e progresso.
-- **Leitor:** modos de leitura, presets, ajustes de encaixe, zoom e suporte a novels.
-- **Operação:** migração individual/em lote, downloads, arquivos locais, automação, tracking, Discord Rich Presence, Sync, FlareSolverr e diagnósticos.
+O inventário não deve ser considerado fechado até que todos os itens sejam cruzados com as três auditorias técnicas, feedbacks e histórico de commits.
 
 ## 3. Classificação de evidência
 
-Cada item do inventário detalhado deve receber uma classificação:
-- **Código antigo confirmado:** a implementação existe no fork antigo.
-- **Integração parcial:** componente, helper ou configuração existe, mas o caminho visível completo não foi confirmado.
-- **Nativo oficial:** já existe na base oficial e será mantido se funcionar.
-- **Reconstruir/adaptar:** falta na base ou depende de identidade/idioma próprios.
-- **Ideia futura:** não foi implementada no fork antigo.
-- **Decisão pendente:** depende de escolha explícita do usuário.
+Cada item deve distinguir:
+- Implementado e comprovado no fork antigo.
+- Implementado parcialmente ou sem integração comprovada.
+- Solicitado/planejado, mas não implementado.
+- Já existente no upstream oficial.
+- Ausente no upstream e candidato a reconstrução.
+- Perda confirmada após comparação.
+- Futuro opcional.
+- Decisão pendente ou não comprovado.
 
-Existência de arquivo não significa funcionalidade integrada. A comparação precisa seguir tela → estado → API → banco → persistência/restore.
+Existência de arquivo não significa funcionalidade integrada. A comparação deve seguir tela → estado → API → banco → persistência/restore → comportamento instalado.
 
-## 4. Descobertas da auditoria que já alteram o inventário
+## 4. Descobertas já registradas
 
-1. **Horário no histórico diário/mensal:** o código antigo já formata e exibe HH:mm em cada capítulo, além da página final. Deve ser preservado e validado com dados reais de sessão.
-2. **Home Highlights:** existem helper, configuração, limites e seleção de feeds/pins no código; porém o Hero visível atual usa uma composição própria de 4 slots e não aparenta consumir integralmente o builder/editor de Highlights. O inventário separa essas duas implementações para não afirmar uma integração ainda não provada.
-3. **Popular:** o código atual implementa shuffle com ordem persistente para novos resultados; a ação explícita de reverter a ordem está presente na navegação por Source. O inventário não atribui ao Popular uma ação de revert que não foi confirmada.
-4. **Suwayomi `.tachibk`:** o importador antigo já preserva obras com Source indisponível. O formato, entretanto, não inclui packageName/chave do repositório por obra, e o importador antigo não aplica todos os campos de página/histórico existentes no protobuf.
+1. O histórico diário/mensal antigo contém formatação HH:mm por capítulo e pode exibir página final.
+2. Home Highlights tem helper e configuração, mas a integração com o Hero visível precisa ser confirmada.
+3. Popular tem shuffle persistente para resultados que chegam; a ação de reverter foi comprovada na navegação por Source, não necessariamente no Popular.
+4. O importador antigo preserva obras com Source indisponível; o formato .tachibk não fornece packageName/chave de repositório por obra, e há campos de página/histórico que precisam de implementação completa.
+5. As auditorias antigas registram limitações e recursos adicionais que ainda precisam ser reconciliados item a item com o inventário.
 
-## 5. Regra para o reconhecimento do upstream
+## 5. Recursos antigos e possíveis perdas
 
-A checagem da base limpa serve apenas para identificar o que pode ser mantido nativamente e o que precisa ser reconstruído. Não deve se transformar em uma fila de correções herdada dos forks antigos.
+A relação dos recursos encontrados no fork antigo e a matriz comparativa de recuperação estão em [LOST_FEATURES_RECOVERY.md](LOST_FEATURES_RECOVERY.md).
 
-Nenhum recurso será descartado apenas porque o código antigo está parcialmente integrado; ele permanece registrado até que sua utilidade e seu caminho técnico sejam avaliados.
+**Não há perdas confirmadas ainda.** O inventário antigo existe, mas a matriz só pode identificar perdas depois de comparar cada recurso com a base oficial fixa e comprovar sua ausência ou diferença. Recursos apenas parcialmente integrados devem manter esse estado.
+
+## 6. Backlog futuro
+
+O backlog de ideias registradas e candidatos técnicos ainda não aprovados está em [FUTURE_FEATURES_BACKLOG.md](FUTURE_FEATURES_BACKLOG.md). A presença no backlog não autoriza implementação automática nem altera a prioridade das Fases 1 e 2.
+
+## 7. Regra para o reconhecimento do upstream
+
+A checagem da base limpa serve para identificar o que pode ser mantido nativamente e o que precisa ser reconstruído. Não deve transformar problemas específicos dos forks antigos em defeitos atribuídos à base oficial. Nenhum recurso será descartado apenas porque a implementação antiga está parcialmente integrada.

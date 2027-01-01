@@ -1,8 +1,8 @@
 # Moku + Tsunagu — handoff atual
 
-**Atualizado:** 31/12/2026  
-**Estratégia:** nova linhagem baseada nos snapshots oficiais Moku v0.17.0 e Tsunagu v0.10.0.  
-**Estado:** planejamento revisado; novos repositórios ainda não criados; nenhum código funcional desta nova linhagem foi alterado.
+**Atualizado:** 01/01/2027  
+**Estratégia:** nova linhagem limpa baseada nos snapshots oficiais Moku v0.17.0 e Tsunagu v0.10.0.  
+**Estado:** planejamento e organização documental; nenhum código funcional da nova linhagem foi alterado.
 
 ## Bases fixas
 
@@ -13,38 +13,41 @@
 
 ## Ordem confirmada
 
-1. Reconhecimento breve do que já existe no upstream.
-2. **Idioma e Extensions:** PT-BR, EN, ALL, identidade correta das variantes e pequenos aprimoramentos restantes.
-3. **Backup:** importação integral da biblioteca Suwayomi `.tachibk`, inclusive obras cuja extensão/repositório não esteja disponível; preservar metadados, capítulos, leitura, categorias e dados de histórico/página existentes no arquivo.
-4. Reconstrução das funcionalidades próprias detalhadas no inventário.
-5. Ideias futuras opcionais.
+0. Fechar a reconciliação da auditoria e reconhecer a base oficial limpa.
+1. Idiomas, Sources e pequenos aprimoramentos das Extensions: PT-BR, EN, ALL e identidade correta das variantes.
+2. Backup e importação integral da biblioteca Suwayomi .tachibk, sem descartar obras cuja extensão/repositório esteja ausente.
+3. Reconstrução seletiva das funcionalidades próprias detalhadas no inventário, uma etapa por vez.
+4. Ideias futuras opcionais.
 
-O `.tachibk` não grava packageName nem chave de repositório por obra. O importador deve associar idioma/origem apenas quando a correspondência com Sources conhecidas for única; nos demais casos, preservar a obra e manter a origem não resolvida, sem adivinhar.
+## Resultado da verificação documental de 01/01/2027
 
-## Descobertas concretas da auditoria
-
-- O histórico diário e mensal antigo já formata horário HH:mm por capítulo e pode exibir página final e duração. Preservar e validar.
-- A Home visível tem Hero de 4 slots, descrição Markdown, gêneros clicáveis, pins e ambiência derivada da capa.
-- O helper/editor de Home Highlights contém mais origens de feed, até 10 itens e até 5 pins, mas a integração com o Hero atual precisa ser confirmada.
-- Popular tem fila por Source, intercalação, deduplicação, paginação, shuffle e snapshot/scroll persistente.
-- O importador antigo já preserva obras quando a Source não está disponível; o fluxo ainda precisa cobrir integralmente todos os campos de página/histórico disponíveis no padrão.
+- Existem três auditorias técnicas extensas, um inventário detalhado e uma matriz de aceite.
+- O inventário cobre grande parte dos recursos antigos, mas a reconciliação item a item com as três auditorias e o histórico ainda está aberta.
+- A comparação da implementação antiga com a base oficial limpa ainda não foi aceita; portanto, não há lista de perdas confirmadas.
+- O backlog futuro existia apenas como referência curta e foi expandido para separar ideias registradas de candidatos ainda não aprovados.
+- A antiga matriz de prontidão e o prompt de continuidade continham uma ordem anterior conflitante; agora a ordem operacional está em docs/PROJECT_EXECUTION_PLAN.md.
+- O plano de execução agora define estados, testes, correções, Setup e aceite obrigatório antes de avançar.
 
 ## Documentos canônicos
 
+- [Plano de execução](docs/PROJECT_EXECUTION_PLAN.md)
 - [Plano mestre](docs/CLEAN_REBUILD_MASTER_PLAN.md)
 - [Catálogo priorizado](docs/CLEAN_REBUILD_FEATURE_CATALOG.md)
 - [Inventário detalhado](docs/CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md)
+- [Recursos antigos e possíveis perdas](docs/LOST_FEATURES_RECOVERY.md)
+- [Backlog futuro](docs/FUTURE_FEATURES_BACKLOG.md)
+- [Matriz de prontidão](PROJECT_READINESS_MATRIX.md)
 - [Matriz de aceite](docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md)
 - [Índice documental](DOCUMENTATION_INDEX.md)
 
 ## Estado dos repositórios
 
-Os forks antigos continuam preservados:
+Os forks antigos permanecem preservados:
 - https://github.com/mYagoSec/Moku
 - https://github.com/mYagoSec/Tsunagu
 
-Nenhum novo repositório foi criado nesta etapa. Não modificar main/upstream, instalações existentes, AppData normal, bancos reais ou backups originais.
+Nenhum novo repositório foi criado. Não modificar main/upstream, forks antigos, instalações existentes, AppData normal, bancos reais ou backups originais.
 
 ## Próxima ação
 
-Terminar a reconciliação do inventário detalhado com as três auditorias, histórico de commits e módulos restantes dos dois forks; então preparar a criação dos novos repositórios pelos SHAs fixos. O usuário não precisa listar manualmente funcionalidades já documentadas ou implementadas.
+Concluir a Fase 0 do plano de execução: cruzar integralmente as auditorias, os recursos de código e o histórico de commits com o inventário; finalizar a matriz de recursos antigos/perdas; depois reconhecer em ambiente isolado as versões oficiais fixadas. Não iniciar a Fase 1 antes desse gate.
