@@ -347,10 +347,10 @@ A numeração refere-se a docs/USER_APPROVED_COMPLETE_FEATURE_LIST.md. Os itens 
 | Lote | Itens da lista mestra |
 |---|---|
 | Lote 1 | 6–8; 112–117; 211 (somente reuso imediato da capa na ficha/prévia) |
-| Lote 2 | 61–86 |
+| Lote 2 | 62–86 |
 | Lote 3 | 9–29 |
 | Lote 4 | 87–102 |
-| Lote 5 | 30–60 |
+| Lote 5 | 30–61 |
 | Lote 6 | 103–111 |
 | Lote 7 | 121–147 |
 | Lote 8 | 148–166 |
