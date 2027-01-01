@@ -830,3 +830,45 @@ No momento desta entrada, a mudança de versão/workflow está sendo preparada p
 - A matriz de aceite foi corrigida para remover suposições de integração/tracking AniList/MAL e Sync obrigatório. Metadados legados de tracking, se presentes no arquivo, são preservados passivamente.
 - O plano mestre e o catálogo antigos foram marcados como históricos/supersedidos; a ordem atual é somente a roadmap de 11 lotes.
 - A validação do branch confirmou 217 itens numerados na lista mestra, 11 lotes e links dos documentos ativos no índice. Nenhum código funcional foi modificado.
+
+
+### DOC-2027-01-01-003 — Correção da regra de equivalência upstream vs. forks antigos
+
+**Data:** 01/01/2027  
+**Tipo:** feedback do usuário; refinamento da classificação de funcionalidades e delimitação dos lotes 2 e 3.
+
+**Solicitação e esclarecimento do usuário**
+- A existência de uma funcionalidade no Moku 0.17 não significa que a solução seja equivalente à versão própria previamente desenvolvida/aprovada.
+- O Popular Right Now dos forks antigos é muito superior ao Popular simples do upstream; há controles e granularidade de escolha de Sources que não podem ser descartados.
+- A Pesquisa Global do upstream também é considerada inferior; a versão própria dos forks deve ser recuperada.
+- Hero, descrição e atividade da Home nativos podem ser mantidos, mas a ambiência só será considerada atendida depois de comparar os modos/efeitos reais do 0.17 com a especificação aprovada.
+- Discord Rich Presence permanece no escopo, mas a integração presente no código precisa de teste de runtime, ciclo de vida e reconexão.
+- O usuário pediu esclarecimento sobre os termos do Lote 3 e a finalidade do Lote 2.
+
+**Decisões documentais registradas**
+- A classificação por lote distingue: nativo equivalente/melhor; nativo parcial; nativo porém inferior ao fork aprovado; nativo com regressão; ausente; incerto/não auditado.
+- “Existe no upstream” não será usado como critério suficiente de conclusão. Comparar opções, controle/granularidade, comportamento, qualidade, velocidade, estabilidade e preservação de dados/estado com código e feedback dos forks antigos.
+- Lote 2 foi delimitado à gestão/apresentação da ficha, associação de múltiplas Sources, inventário de capítulos, gaps, filtros/ordenação, atualização e progresso operacional. O fundamento técnico de idioma/variante e importação permanece no Lote 1.
+- Lote 3 define configurações como opções expostas pelas extensões; credenciais como autenticação/sessões por Source; coexistência como múltiplos repositórios/extensões simultâneos sem colisão de pacote/Source ID, sobrescrita de configuração/credencial ou perda de associação de obras.
+- Lote 5 recuperará Popular Right Now e Pesquisa Global próprios, sem aceitar versões upstream inferiores como substitutas.
+- Lote 7 comparará e completará a ambiência se os modos aprovados não estiverem presentes no 0.17.
+- Discord terá smoke test antecipado e validação completa de ciclo de vida/reconexão no Lote 11.
+
+**Arquivos documentais modificados nesta atualização**
+- docs/MOKU_TSUNAGU_BATCH_ROADMAP.md
+- docs/MOKU_017_BASELINE_RECONCILIATION.md
+- docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md
+- CURRENT_HANDOFF.md
+- docs/PROJECT_EXECUTION_PLAN.md
+- PROJECT_READINESS_MATRIX.md
+- DOCUMENTATION_INDEX.md
+- docs/EXECUTION_LOG.md
+
+**Estado funcional e segurança**
+- Alteração exclusivamente documental. Nenhum código funcional, branch upstream, instalação, AppData, banco real, backup, extensão ou Setup foi alterado/gerado.
+- Nenhum teste de runtime/build foi executado nesta atividade.
+- As versões do Popular e Pesquisa Global dos forks antigos ainda devem ser localizadas e comparadas no checkout real; a roadmap registra o requisito, não afirma que a implementação já foi portada.
+- A ambiência do 0.17 e o Discord Rich Presence continuam pendentes de verificação comportamental.
+
+**Próxima ação**
+- Aguardar o parecer do usuário sobre o roteiro refinado. Ao iniciar os lotes, comparar cada capacidade no código exato da base e dos forks antigos; não presumir equivalência apenas pela presença no 0.17.
