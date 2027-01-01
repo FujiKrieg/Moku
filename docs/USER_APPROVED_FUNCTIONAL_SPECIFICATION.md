@@ -8,6 +8,9 @@
 
 ## 0. Decisões e pontos que não podem ser presumidos
 
+**Base de comportamento:** para saber o que já é nativo e não deve ser reconstruído, consultar [MOKU_017_BASELINE_RECONCILIATION.md](MOKU_017_BASELINE_RECONCILIATION.md). O plano de trabalho está em [MOKU_TSUNAGU_BATCH_ROADMAP.md](MOKU_TSUNAGU_BATCH_ROADMAP.md). A especificação descreve o resultado desejado, não declara que todos os itens sejam trabalho novo.
+
+
 1. **AniList e MyAnimeList não fazem parte do escopo desejado.** Não implementar conexão, importação, espelhamento de status, sincronização de score ou estatísticas nesses serviços. A atividade e as estatísticas do Moku devem vir dos próprios registros locais do aplicativo.
 2. **Discord Rich Presence permanece desejado.** É a integração externa aprovada nesta área.
 3. **A aba chamada Downloads não deve ser tratada como uma ferramenta comum para baixar capítulos para leitura offline.** O uso pretendido pelo usuário é preparar capítulos/páginas para processamento, principalmente upscale e tradução. A experiência deve ser concebida como uma área de Preparação/Processamento, ainda que algum componente interno ou legado tenha o nome Downloads.
@@ -57,25 +60,31 @@ São conceitos diferentes:
 **Comportamento esperado:** oferecer português brasileiro e inglês. Alterar esse idioma não deve alterar o idioma das obras, mudar Sources escolhidas nem converter uma variante em outra.
 
 ### 2.2 Preferência global de idiomas de conteúdo
-**O que é:** uma lista ordenável de idiomas que ajuda o aplicativo a priorizar fontes e variantes de leitura.
+**O que é:** uma lista ordenável dos idiomas/variantes que o usuário deseja habilitar e priorizar no Moku. Ela não é o idioma da interface e não deve reescrever a preferência interna de uma extensão quando esta não oferecer um controle nativo compatível.
 
 **Comportamento esperado:**
-- Preferência inicial: PT-BR em primeiro lugar e EN em seguida.
-- Permitir ativar, desativar e reordenar idiomas.
-- O controle global deve ficar na área Extensions, próximo aos controles de saúde/diagnóstico; configurações específicas continuam acessíveis pela engrenagem de cada extensão/Source.
-- Aplicar a preferência automaticamente somente quando a extensão oferecer configuração nativa compatível. Não inventar parâmetros que a Source não suporta.
-- A preferência é uma prioridade, não uma regra que apaga ou esconde variantes legítimas.
+- PT-BR aparece inicialmente em primeiro lugar e EN em seguida. Ambos são idiomas de primeira classe, com o mesmo tipo de identidade, filtro e persistência.
+- O modelo deve representar também outras linguagens efetivamente oferecidas pelas Sources, sem hardcode que trate inglês como exceção.
+- Permitir habilitar/desabilitar e reordenar os idiomas disponíveis.
+- Usar a ordem global para organizar a apresentação das variantes e para definir o escopo da visão agregada ALL.
+- O controle global deve estar acessível na área Extensions/Settings; a engrenagem individual da Source continua disponível para preferências nativas.
+- Aplicar parâmetros de idioma somente quando a extensão oferecer a configuração nativa correspondente. Não inventar filtros ou fazer requisições com parâmetros não suportados.
+- Alterar a preferência deve atualizar listas e consultas sem deixar resultados obsoletos de outro idioma na tela.
+- Não misturar a preferência global de conteúdo com o idioma dos menus do Moku.
 
-### 2.3 Filtro de idioma PT-BR / EN / ALL
-**O que é:** filtro explícito para decidir quais variantes podem aparecer numa pesquisa ou listagem.
+### 2.3 Filtro Language por Source: ALL ou idioma específico
+**O que é:** filtro de apresentação/navegação da Source. ALL é uma visão agregada de variantes; PT-BR, EN ou outro idioma específico restringe a lista àquele idioma real.
 
 **Comportamento esperado:**
-- **PT-BR:** mostrar apenas resultados identificados como português brasileiro.
-- **EN:** mostrar apenas resultados identificados como inglês.
-- **ALL:** reunir todos os idiomas realmente oferecidos pela Source, inclusive os que não estejam na preferência global.
-- ALL é uma visão agregada; não significa necessariamente enviar o parâmetro técnico lang=all à extensão.
-- Não classificar uma obra por inferência do título, não duplicar a mesma resposta em dois idiomas e não inventar idioma quando a Source não o informa.
-- A variante escolhida precisa permanecer a mesma na ficha, biblioteca, capítulos, leitor, progresso, retomada, backup e qualquer sincronização futura.
+- **ALL:** reunir as variantes/idiomas disponíveis dentro do escopo habilitado pela preferência global, respeitando a ordem configurada. ALL é uma visão agregada, não um idioma concreto e não sinônimo de inglês.
+- **PT-BR:** mostrar somente a variante realmente identificada como português brasileiro.
+- **EN:** mostrar somente a variante realmente identificada como inglês.
+- **Outro idioma:** quando oferecido pela Source e habilitado, mostrar somente a variante correspondente.
+- A seleção específica não pode devolver capítulos de outra variante como fallback silencioso. Se a origem exata estiver indisponível, apresentar o estado/erro e permitir retry ou escolha explícita.
+- O filtro ALL não significa enviar obrigatoriamente um parâmetro técnico lang=all para o APK; deve agregar as variantes que o catálogo realmente fornece.
+- Preservar Source IDs e identidades reais. Não transformar uma variante técnica All/desconhecida em EN, PT-BR ou vice-versa.
+- Mostrar claramente o idioma da obra e da alternativa de capítulo efetivamente selecionadas.
+- A identidade escolhida permanece igual na ficha, Biblioteca, inventário, capítulos alternativos, leitor, progresso, retomada e backups.
 
 ### 2.4 Catálogo de extensões e Sources
 **O que é:** a área para descobrir quais fontes de conteúdo existem e quais estão instaladas.
@@ -314,9 +323,14 @@ São conceitos diferentes:
 **Comportamento esperado:** adicionar em outra pasta sem criar outra obra; remover de uma pasta somente com ação confirmada; Cancelar preserva a coleção. Duplicatas possíveis devem ser apresentadas para revisão manual, sem merge automático.
 
 ### 5.7 Capas e desempenho da Biblioteca
-**O que é:** garantir que a coleção continue fluida mesmo com muitas obras.
+**O que é:** preservar a experiência de capas já oferecida pela base Moku 0.17, sem duplicar seu cache ou sua rotina de preparação.
 
-**Comportamento esperado:** reusar cache persistente de capas, priorizar itens visíveis, pré-aquecer imagens conhecidas em background com concorrência limitada e evitar recarregar capas ao rolar para cima. Esse aquecimento é de capas/miniaturas, não de páginas de capítulos. Ao mudar de pasta, a lista deve começar no topo da nova pasta.
+**Comportamento esperado:**
+- Manter a carga de capas da Biblioteca que já existe na base escolhida.
+- Não criar outro cache persistente, CoverWarmup, workers de pré-carga, varredura de startup ou downloads em lote de capas.
+- Ao abrir uma ficha ou a prévia flutuante, reutilizar imediatamente a capa/thumb que já está disponível no resultado/Biblioteca. A capa deve aparecer enquanto os metadados restantes carregam, sem esperar uma consulta de imagem redundante.
+- Se só houver imagem de baixa resolução já carregada, ela aparece primeiro; qualquer resolução superior é melhoria secundária e não bloqueia a primeira apresentação.
+- Ao mudar de pasta, a lista deve começar no topo da nova pasta.
 
 ### 5.8 Diagnóstico da Biblioteca
 **O que é:** relatório para identificar possíveis duplicatas, capas ausentes, Sources indisponíveis e problemas de carga.
