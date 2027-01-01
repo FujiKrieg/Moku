@@ -2,7 +2,7 @@
 
 **Estado:** auditoria documental e de código realizada para orientar o plano por lotes.  
 **Base fixada pelo usuário:** Moku 0.17.0 + Tsunagu 0.10.0.  
-**Regra:** não reconstruir funções já fornecidas pela base. Preservar e testar o comportamento nativo; planejar apenas lacunas ou mudanças explicitamente pedidas.
+**Regra:** não reconstruir funções já fornecidas pela base. Preservar e testar o comportamento nativo; planejar apenas lacunas ou mudanças explicitamente pedidas. A avaliação manual de 30/12/2026 em [UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md](UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md) é a interpretação mais recente do usuário para idiomas/ALL e prevalece sobre formulações antigas de 18/12/2026 que descreviam ALL de forma diferente.
 
 ## 1. SHAs de referência
 
