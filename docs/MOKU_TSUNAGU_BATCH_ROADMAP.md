@@ -60,7 +60,7 @@ Ao abrir a página de uma obra ou a prévia flutuante/menu, reutilizar imediatam
 ## 4. Lotes e prioridades
 
 ### Lote 1 — Idiomas/variantes + importação integral Suwayomi + capa imediata
-<badge>Prioridade P0 — essencial para poder usar o aplicativo</badge>
+**Prioridade P0 — essencial para poder usar o aplicativo.**
 
 **Objetivo:** garantir que o usuário encontre e importe as obras certas e consiga começar a ler sem perda de origem, idioma ou progresso.
 
@@ -132,7 +132,7 @@ Ao abrir a página de uma obra ou a prévia flutuante/menu, reutilizar imediatam
 ---
 
 ### Lote 2 — Ficha, Sources associadas, capítulos e progresso
-<badge color="info">Prioridade P1</badge>
+**Prioridade P1.**
 
 **Objetivo:** depois que idioma e importação estiverem confiáveis, garantir que cada obra e capítulo apresente corretamente as origens e o estado de leitura.
 
@@ -153,7 +153,7 @@ Ao abrir a página de uma obra ou a prévia flutuante/menu, reutilizar imediatam
 **Teste do lote:** ficha em PT-BR e EN, múltiplas Sources da mesma obra, capítulo com alternativas, gaps confiáveis/inconclusivos, filtros e ordenações, atualização, progresso e retomada após reiniciar.
 
 ### Lote 3 — Extensões, Sources, repositórios, credenciais e saúde
-<badge color="info">Prioridade P1</badge>
+**Prioridade P1.**
 
 **Objetivo:** permitir manter Sources e extensões sem colisões e entender quando uma fonte realmente falha.
 
@@ -173,7 +173,7 @@ Ao abrir a página de uma obra ou a prévia flutuante/menu, reutilizar imediatam
 **Teste do lote:** repositórios múltiplos, pacotes com mesmo nome, variantes repetidas, instalação/sideload/update/remove, configuração de credenciais, fontes offline/Cloudflare/rate limit/vazias, obra salva com Source removida.
 
 ### Lote 4 — Biblioteca e gerenciamento de coleção
-<badge color="info">Prioridade P1</badge>
+**Prioridade P1.**
 
 **Objetivo:** tornar a coleção grande fácil de organizar e manter, sem refazer a Biblioteca que a base 0.17 já oferece.
 
@@ -192,7 +192,7 @@ Ao abrir a página de uma obra ou a prévia flutuante/menu, reutilizar imediatam
 **Teste do lote:** Biblioteca pequena/grande, pastas simples/aninhadas, grid/list, filtros e sort, ações individuais/em lote, scroll por pasta, troca de capa, duplicatas e Sources removidas.
 
 ### Lote 5 — Descoberta: Pesquisa Global, Source browse, Tags e Popular
-<badge color="info">Prioridade P1</badge>
+**Prioridade P1.**
 
 **Objetivo:** consolidar a experiência de descobrir obras, reaproveitando as melhores implementações aprovadas dos forks antigos e sem copiar a Pesquisa Global do upstream 0.17 como solução.
 
@@ -213,7 +213,7 @@ Ao abrir a página de uma obra ou a prévia flutuante/menu, reutilizar imediatam
 **Teste do lote:** várias Sources rápidas/lentas/vazias, idiomas, aliases, tags AND/OR, Quick Add, paginação, scroll/retorno, Popular com uma ou muitas fontes, shuffle e fonte indisponível.
 
 ### Lote 6 — Migração individual e em lote entre Sources
-<badge color="info">Prioridade P1</badge>
+**Prioridade P1.**
 
 **Objetivo:** mudar a origem de obras sem perder progresso ou confundir operações diferentes.
 
@@ -231,7 +231,7 @@ Ao abrir a página de uma obra ou a prévia flutuante/menu, reutilizar imediatam
 **Teste do lote:** migração individual, destino alternativo, Show entry/Back, confirmação, conflitos, capítulos sem correspondência, lote com sucesso/falha/cancelamento/reabertura e idempotência.
 
 ### Lote 7 — Home completa: Highlights, Hero, ambiência e atividade
-<badge color="info">Prioridade P2</badge>
+**Prioridade P2.**
 
 **Objetivo:** ampliar o Hero nativo para o sistema completo de destaques configuráveis, preservando a Home que já existe.
 
@@ -259,7 +259,7 @@ Ao abrir a página de uma obra ou a prévia flutuante/menu, reutilizar imediatam
 **Teste do lote:** feeds isolados e combinados, 1/10 itens, 5 pins, pasta exata, Popular com Select all/none, dedupe, rotação e pausas, sinopse presente/ausente, quatro modos de ambiência, histórico/heatmap/estatísticas, zoom/tamanhos de janela.
 
 ### Lote 8 — Leitor de manga/comics e novels: estabilidade e controles
-<badge color="info">Prioridade P2</badge>
+**Prioridade P2.**
 
 **Objetivo:** preservar o leitor 0.17 e fechar os contratos de leitura sem reescrever o reader inteiro.
 
@@ -278,7 +278,7 @@ Ao abrir a página de uma obra ou a prévia flutuante/menu, reutilizar imediatam
 **Teste do lote:** Single/Double/Long Strip, seek nos limites e spreads, capítulo novo/reabertura, append/trim/reverse scroll, callbacks tardios, zoom/pan, resize não maximizado e novels.
 
 ### Lote 9 — Preparação de capítulos, automação e upscale local
-<badge color="info">Prioridade P2</badge>
+**Prioridade P2.**
 
 **Objetivo:** transformar a antiga área Downloads em espaço de Preparação para upscale/tradução, não em centro de downloads offline convencionais.
 
@@ -304,7 +304,7 @@ Ao abrir a página de uma obra ou a prévia flutuante/menu, reutilizar imediatam
 **Teste do lote:** seleção de intervalo, variante correta, queue state/retry/cancel/restart, idle CPU/polling, limitação de recursos, comparação de imagem, perfil por obra, original preservado, fallback e leitura enquanto processa.
 
 ### Lote 10 — Tradução de páginas com pipeline contextual
-<badge color="info">Prioridade P3</badge>
+**Prioridade P3.**
 
 **Objetivo:** produzir derivados traduzidos em PT-BR sem substituir a página original.
 
@@ -322,7 +322,7 @@ Ao abrir a página de uma obra ou a prévia flutuante/menu, reutilizar imediatam
 **Teste do lote:** páginas simples/complexas, OCR incerto, nomes recorrentes, inpainting, quebra/posicionamento, repetição parcial, comparação e preservação do original.
 
 ### Lote 11 — Diagnósticos, armazenamento, portabilidade e acabamento operacional
-<badge color="info">Prioridade P2/P3</badge>
+**Prioridade P2/P3.**
 
 **Objetivo:** fornecer observabilidade e segurança de operação, sem duplicar recursos de backup ou armazenamento que já funcionam no 0.17.
 
