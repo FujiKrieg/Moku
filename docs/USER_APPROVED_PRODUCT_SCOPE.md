@@ -258,9 +258,9 @@
 - Não remover, desinstalar, mesclar, migrar ou limpar dados automaticamente.
 - Sugestões técnicas de auditoria não aprovadas não entram no escopo apenas porque foram mencionadas por um auditor.
 
-## Especificação funcional detalhada
+## Lista mestra completa para revisão do usuário
 
-A descrição individual de cada funcionalidade, incluindo finalidade, comportamento esperado, limites e pontos ainda pendentes de confirmação, está em [USER_APPROVED_FUNCTIONAL_SPECIFICATION.md](USER_APPROVED_FUNCTIONAL_SPECIFICATION.md). Esse documento é a referência para interpretar os nomes das categorias abaixo.
+A relação linear completa, com **217 funcionalidades numeradas individualmente**, descrição, finalidade e comportamento esperado, está em [USER_APPROVED_COMPLETE_FEATURE_LIST.md](USER_APPROVED_COMPLETE_FEATURE_LIST.md). Essa é a lista principal para o usuário revisar, corrigir e aprovar item por item. A especificação funcional detalhada em [USER_APPROVED_FUNCTIONAL_SPECIFICATION.md](USER_APPROVED_FUNCTIONAL_SPECIFICATION.md) complementa os contratos e limites técnicos.
 
 ## Fontes consultadas
 
