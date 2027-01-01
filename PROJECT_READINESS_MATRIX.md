@@ -7,7 +7,10 @@
 
 - Base de código escolhida: Moku upstream 0.17.0 — 6f758488e7a35f3d4c73833fbff3936e0e3f180b.
 - Base de backend escolhida: Tsunagu upstream 0.10.0 — d96c6b3d7870b5c2ce3eb73903a866d5794f537c.
-- Reconciliação inicial da base nativa concluída documentalmente. O código deve ser revalidado no início de cada lote.
+- Reconciliação inicial da base nativa concluída documentalmente, mas a classificação passa a exigir comparação de qualidade com os forks antigos. A mera existência no upstream não comprova equivalência.
+- Popular Right Now e Pesquisa Global do 0.17 são inferiores às implementações próprias aprovadas; recuperação prevista no Lote 5.
+- Ambiência da Home: equivalência com os modos aprovados ainda não verificada; comparar no Lote 7.
+- Discord Rich Presence está no código, porém runtime/ciclo de reconexão ainda precisa ser testado.
 - O importador .tachibk já existe, mas a inspeção confirmou que pula obras cuja Source não está instalada; isso precisa ser corrigido no Lote 1.
 - Não criar novo cache/preload de capas. Preservar o comportamento de capa da base e corrigir somente o reuso imediato no detalhe/prévia.
 - Nenhuma implementação funcional dos lotes foi iniciada por esta atualização. Apenas documentação e planejamento foram alterados.
