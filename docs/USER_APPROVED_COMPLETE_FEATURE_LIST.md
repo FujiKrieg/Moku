@@ -2,7 +2,7 @@
 
 **Finalidade:** relação linear de todas as funcionalidades desejadas/aprovadas, com definição e comportamento esperado. Cada item abaixo deve poder ser discutido, planejado, implementado e testado individualmente. Esta lista não separa funcionalidades por histórico de implementação, rollback ou roadmap.
 
-**Importante:** a numeração organiza a revisão; não representa prioridade nem ordem de desenvolvimento. A ordem de execução será planejada somente depois do parecer do usuário.
+**Importante:** a numeração organiza o escopo e não representa prioridade. Nem todo item numerado é trabalho novo: muitos comportamentos já existem no Moku 0.17 e devem ser preservados, não reconstruídos. A reconciliação com a base está em [MOKU_017_BASELINE_RECONCILIATION.md](MOKU_017_BASELINE_RECONCILIATION.md); a execução ocorre pelos lotes em [MOKU_TSUNAGU_BATCH_ROADMAP.md](MOKU_TSUNAGU_BATCH_ROADMAP.md).
 
 1. **Aplicativo desktop Windows x64.** O Moku deve ser um aplicativo desktop para Windows de 64 bits, com Moku como interface e Tsunagu como backend/serviço local. A distribuição destinada ao usuário é somente um instalador Setup .exe. Não criar versão portátil ZIP, AppImage, pacote Linux ou macOS.
 
@@ -14,11 +14,11 @@
 
 5. **Desempenho e responsividade em todas as telas.** Exibir primeiro os dados já disponíveis e carregar inventários, capas, contagens e metadados secundários progressivamente. Uma Source lenta ou uma tarefa em segundo plano não pode congelar a navegação. Evitar consultas repetidas, recargas de tela, loops ociosos e consumo desnecessário de CPU, GPU, RAM, disco ou rede.
 
-6. **Preferência global de idiomas das extensões.** Deve existir uma configuração global semelhante à preferência de idioma conhecida no Suwayomi, controlando exatamente All, English (EN) e Português (Brasil) (PT-BR). As três opções começam ativadas. A ordem inicial é PT-BR, English e All, mas o usuário pode ativar, desativar e reordenar cada uma. Essa preferência deve valer na Pesquisa Global, Popular, Tags, navegação por Source e gerenciamento de extensões.
+6. **Preferência global ordenável de idiomas de conteúdo.** Deve existir uma configuração global para definir quais idiomas/variantes o usuário quer utilizar e sua ordem de prioridade. PT-BR aparece primeiro e EN em seguida como idiomas de primeira classe; as demais linguagens realmente oferecidas pelas Sources também devem poder ser representadas pelo mesmo modelo, sem hardcode que trate inglês como caso especial. O usuário pode ativar, desativar e reordenar os idiomas disponíveis. Essa preferência orienta Pesquisa Global, Popular, Tags, navegação por Source e gerenciamento de extensões; só deve ser traduzida em parâmetros nativos quando a extensão realmente os oferecer.
 
-7. **Variantes All, EN e PT-BR como identidades independentes.** All não é um curinga que substitui as variantes concretas. Se uma extensão oferecer All, English e PT-BR, as três devem aparecer separadamente quando estiverem ativadas. All pode conter obras em outros idiomas, inclusive japonês. Ativar All não ativa EN/PT-BR; ativar EN/PT-BR não substitui All.
+7. **Filtro Language com ALL agregado e idiomas específicos.** Na navegação de uma Source, ALL é uma visão agregada das variantes/idiomas disponíveis dentro do escopo habilitado pelas preferências globais; não é EN nem substitui EN. Ao escolher PT-BR, somente a variante PT-BR deve aparecer; ao escolher EN, somente a variante inglesa; ALL reúne as variantes permitidas, preservando sua identidade e prioridade. A implementação deve manter os Source IDs reais e não converter uma variante técnica em outra só por conveniência.
 
-8. **Não inventar idioma de uma obra.** O aplicativo deve usar o idioma fornecido pela Source ou metadados confiáveis. Não duplicar a mesma resposta para apresentá-la artificialmente como PT-BR e EN. Quando o idioma não puder ser determinado, indicar idioma não identificado em vez de adivinhar.
+8. **Não inventar idioma nem misturar variantes.** O aplicativo deve usar o idioma fornecido pela Source/capítulo ou por metadados confiáveis. Não duplicar artificialmente um resultado para apresentá-lo como PT-BR e EN, nem atribuir a ALL o papel de inglês. Quando o idioma real não puder ser determinado, indicar idioma não identificado. A variante efetivamente escolhida precisa permanecer a mesma na ficha, Biblioteca, capítulos, leitor, progresso e retomada.
 
 9. **Preferências nativas por extensão/Source.** Além da preferência global, manter a engrenagem individual de cada extensão/Source para as opções que ela realmente oferece. Aplicar configurações nativas de idioma quando suportadas; nunca inventar um parâmetro para uma extensão que não o fornece.
 
@@ -144,9 +144,9 @@
 
 70. **Propagação da capa personalizada.** Reutilizar a nova capa na ficha, Biblioteca, Hero/Home, Recent Activity, Search e Popular. Ao trocar capa, invalidar/atualizar o cache correto para que nenhuma tela continue usando a imagem antiga.
 
-71. **Cache persistente de capas.** Guardar capas conhecidas em disco para que a primeira rolagem da Biblioteca não dependa de centenas de downloads remotos. Reutilizar capas entre Biblioteca, ficha e outras telas.
+71. **Capas locais/cacheadas da Biblioteca — capacidade nativa a preservar.** A experiência de capas que a versão 0.17 já oferece deve ser mantida. Não criar um segundo cache, novo preloader ou arquitetura alternativa de capas. Este item é uma regra de não regressão da base, não um novo lote de implementação.
 
-72. **Pré-carga controlada de capas.** Preparar em background capas conhecidas das obras salvas, em lotes e com poucos workers simultâneos. A fila mantém IDs, não todas as imagens em RAM. Atualizar quando a obra for adicionada/importada/migrada, Source ativa ou capa mudar. Isso é pré-carga de capas, não de páginas de capítulos.
+72. **Não adicionar pré-carga de capas além da base 0.17.** O usuário não solicitou novos workers, CoverWarmup, varredura no startup, download em lote ou polling de capas. Preservar o comportamento nativo que carrega as capas da Biblioteca. O único aprimoramento solicitado é reutilizar imediatamente a capa que já está disponível no item da Biblioteca/resultado ao abrir a ficha ou a prévia flutuante, sem aguardar uma segunda busca de imagem.
 
 73. **Várias Sources associadas à mesma obra.** Permitir anexar mais de uma origem quando a identidade for comprovada. Mostrar idioma, disponibilidade, total de capítulos e origem de cada uma. Associar Source não é mesclar nem migrar.
 
