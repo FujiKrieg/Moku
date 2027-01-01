@@ -26,36 +26,39 @@ Esses são os SHAs escolhidos para a nova linhagem. O baseline Moku Test #28 dos
 
 Os forks antigos continuam preservados como fonte de funcionalidades, implementação, testes e decisões. Não fazer merge amplo nem copiar commits/diretórios inteiros sem revisão.
 
-## 3. Regra fundamental: preservar o que a base já oferece
+## 3. Regra fundamental: comparar a base com o produto aprovado, não apenas procurar se a função existe
 
-A lista de 217 funcionalidades descreve o produto desejado, mas **não é uma ordem para reconstruir 217 coisas**. Parte do produto já existe no Moku 0.17/Tsunagu 0.10. O trabalho deve ser:
+A lista de 217 funcionalidades descreve o produto desejado, mas não é uma ordem para reconstruir 217 coisas. Da mesma forma, encontrar uma tela ou função com o mesmo nome no 0.17 não prova que o requisito esteja atendido. A auditoria deve comparar a experiência nativa com a implementação aprovada que já existiu nos forks antigos.
 
-- manter os comportamentos nativos aprovados;
-- corrigir regressões reais encontradas no teste;
-- completar os pontos ausentes ou incompletos;
-- portar somente funcionalidades próprias aprovadas que não estejam presentes;
-- não criar outra arquitetura para fazer algo que a base já faz bem.
+Para cada funcionalidade, avaliar comportamento real, opções, controle/granularidade, qualidade, velocidade, estabilidade, feedback, preservação de estado e identidade dos dados, além da cobertura dos cenários da lista mestra e da especificação funcional.
 
-O documento [MOKU_017_BASELINE_RECONCILIATION.md](MOKU_017_BASELINE_RECONCILIATION.md) lista os recursos nativos já identificados e a auditoria do importador.
+Classificações obrigatórias:
+1. Nativa equivalente ou melhor: preservar e testar; não reconstruir.
+2. Nativa parcial: preservar o que funciona e completar somente o delta aprovado.
+3. Nativa, porém inferior à implementação própria aprovada: não marcar como concluída; recuperar/portar a implementação melhor ou suas capacidades, mantendo o que houver de útil na base.
+4. Nativa com regressão/instabilidade: corrigir e provar por teste.
+5. Ausente: implementar conforme o escopo aprovado.
+6. Incerta/não auditada: não presumir; investigar antes de decidir.
 
-### 3.1 Recursos da base a preservar, não reconstruir
+O documento MOKU_017_BASELINE_RECONCILIATION.md é a triagem inicial, não autorização para declarar equivalência sem comparação. Os forks antigos são fonte ativa de recursos e soluções melhores, não apenas arquivos históricos. Comparar upstream e fork anterior antes de fechar cada lote.
 
-- Variantes de idioma podem gerar entradas independentes na Biblioteca.
-- Navegação por Source, filtro Language e menu de contexto de Source já existem.
-- Capítulos com versões alternativas já são agrupados e podem ser expandidos.
-- Biblioteca já tem experiência de capas aprovada pelo usuário.
-- Popular Right Now já tem carregamento/apresentação apreciados pelo usuário.
-- Ficha, lista de capítulos, leitor de manga, suporte a novels e estado de progresso já têm estruturas nativas.
-- A Home já tem Hero, descrição e atividade.
-- O aplicativo já tem importação/exportação básica .tachibk, snapshots SQLite e backup dos dados do aplicativo.
+### 3.1 Exemplos conhecidos que exigem comparação especial
 
-Os lotes devem preservar essas capacidades e preencher as lacunas descritas abaixo. A confirmação final de cada comportamento será feita pelo teste integrado no Windows.
+- Biblioteca e capas: a experiência de capas do 0.17 foi aceita para navegação. Preservar esse comportamento. Não criar outro cache/preloader. A melhoria autorizada continua limitada a mostrar imediatamente na ficha/prévia a capa já disponível.
+- Popular Right Now: o Popular básico do 0.17 pode servir como referência de carregamento, mas não substitui o Popular Right Now aprimorado dos forks antigos. O usuário considera a implementação própria muito superior, com controles e granularidade de seleção que não podem ser reduzidos ao Popular nativo. O Lote 5 deve recuperar e comparar a implementação anterior e portar o conjunto aprovado de opções/controles, incluindo seleção individual de Sources, Select all/Select none, composição/intercalação, shuffle/refresh e estado/snapshot, sem sacrificar velocidade.
+- Pesquisa Global: existir uma Pesquisa Global no 0.17 não significa atender ao requisito. A pesquisa upstream foi considerada ruim pelo usuário. O Lote 5 deve recuperar a implementação própria aprovada, com resultados organizados por Source, carregamento progressivo, controles, identidade de idioma e preservação de busca/scroll/contexto. Não aceitar a tela upstream como substituta só por existir.
+- Home e ambiência: Hero, descrição e atividade nativos devem ser aproveitados onde forem equivalentes. A existência de backdrop/efeito visual baseado em capa não prova que os modos de ambiência aprovados estejam implementados. Conferir código e comportamento contra os modos documentados; implementar o delta no Lote 7 se faltar.
+- Discord Rich Presence: a integração nativa existe no código, mas não deve ser considerada funcional apenas por estar presente. Fazer teste real de conexão, entrada/troca/fechamento de capítulo, Browsing/Reading, reconexão e limpeza do estado. Corrigir falhas comprovadas no lote apropriado.
+- Demais recursos: aplicar a mesma comparação às funcionalidades vindas dos forks antigos. Não reduzir uma implementação aprovada a uma versão upstream mais simples sem registrar a perda e obter decisão do usuário.
 
-### 3.2 Único trabalho de capa autorizado neste momento
+### 3.2 Recursos com estrutura nativa a preservar
 
-Ao abrir a página de uma obra ou a prévia flutuante/menu, reutilizar imediatamente a capa/thumb que já veio da Biblioteca ou do resultado que acionou a abertura. Não começar com espaço vazio e não esperar uma nova consulta de capa se a imagem já está disponível.
-
-**Não criar:** novo cache persistente de capas, CoverWarmup, worker de pré-carga, varredura de toda a Biblioteca, preload no startup ou download em lote de capas. O carregamento de capas que o 0.17 já oferece deve permanecer como está.
+- Variantes de idioma podem gerar entradas independentes na Biblioteca; a semântica global e o percurso completo ainda serão fechados no Lote 1.
+- Navegação por Source, filtro Language e menu de contexto existem; preservar a estrutura, corrigindo dados/identidades.
+- Capítulos com versões alternativas já são agrupados e podem ser expandidos; preservar o agrupamento, completar o que falta.
+- A Biblioteca tem comportamento de capas aprovado; não duplicar cache/pré-carga.
+- Ficha, lista de capítulos, leitor de manga/novels, Hero, descrição e atividade têm estruturas nativas; aproveitar sem pressupor que todas as opções avançadas estejam concluídas.
+- Importação/exportação básica do formato .tachibk, snapshots SQLite e backup dos dados do aplicativo já existem; melhorar lacunas sem duplicar telas/formatos básicos.
 
 ## 4. Lotes e prioridades
 
@@ -131,46 +134,48 @@ Ao abrir a página de uma obra ou a prévia flutuante/menu, reutilizar imediatam
 
 ---
 
-### Lote 2 — Ficha, Sources associadas, capítulos e progresso
+### Lote 2 — Ficha, associação de Sources, inventário de capítulos e progresso
 **Prioridade P1.**
 
-**Objetivo:** depois que idioma e importação estiverem confiáveis, garantir que cada obra e capítulo apresente corretamente as origens e o estado de leitura.
+**Objetivo:** construir a camada completa de gestão e apresentação da obra depois que o Lote 1 garantir a identidade técnica exata de idioma/variante. Este lote não refaz o sistema de idiomas do Lote 1: usa essa identidade para mostrar e operar corretamente múltiplas origens associadas à mesma obra lógica.
 
-- Manter a ficha nativa, preenchendo progressivamente metadados básicos sem esperar o inventário completo.
-- Mostrar todas as Sources/variantes ligadas à obra, com repositório, extensão, idioma e disponibilidade.
-- Completar a identificação “Source · idioma” no cabeçalho e em cada alternativa de capítulo.
-- Preservar a adição de uma Source à mesma obra lógica quando a identidade estiver comprovada.
-- Diferenciar adicionar Source, mesclar obras e migrar a origem principal.
-- Preservar agrupamento nativo de versões alternativas do mesmo capítulo, ampliando apenas os rótulos e a seleção exata de variante.
-- Mostrar total de capítulos por Source, sem confundir falta de dados com zero.
-- Detector conservador de lacunas com intervalos, sem falsos positivos em especiais, decimais, extras ou scanlators diferentes.
-- Filtros de capítulos por lido/não lido, baixado quando aplicável, bookmark/favorito e scanlator.
+- Completar a ficha com a lista de todas as Sources/variantes associadas, mostrando repositório, extensão, Source, idioma e disponibilidade.
+- Permitir associar uma nova Source à mesma obra lógica somente quando houver evidência suficiente de identidade; distinguir Adicionar Source, Mesclar obras e Migrar origem principal.
+- Mostrar total de capítulos por Source e estados distintos para contagem conhecida, ainda carregando, indisponível e zero real.
+- Preservar agrupamento nativo de versões alternativas de capítulo; completar seleção e metadados de cada versão sem reimplementar o agrupador.
+- Detector conservador de lacunas, indicando intervalos e grau de confiança. Não apontar falsos gaps por especiais, decimais, extras, numeração alternativa ou scanlators diferentes.
+- Filtros de capítulos por lido/não lido, bookmark/favorito, scanlator e estado de disponibilidade/obtenção quando aplicável.
 - Ordenação por ordem da Source, número ou data; preferências salvas por obra.
-- Progresso de obra/capítulo por variante exata; retomar a mesma variante e capítulo corretamente.
-- Atualização de inventário com status, retry e sem sync duplicado.
-- Não substituir a ficha nem a lista de capítulos da base: adicionar apenas o que falta.
+- Progresso visual e operacional de obra/capítulo baseado na variante exata já estabelecida no Lote 1; retomar o mesmo Source, capítulo e página.
+- Atualização do inventário com status, retry, cancelamento seguro e sem sincronizações duplicadas.
+- Não substituir a ficha ou a lista de capítulos da base: completar a experiência existente e os fluxos ausentes.
 
-**Teste do lote:** ficha em PT-BR e EN, múltiplas Sources da mesma obra, capítulo com alternativas, gaps confiáveis/inconclusivos, filtros e ordenações, atualização, progresso e retomada após reiniciar.
+**Fora do escopo deste lote:** redefinir preferência global de idioma, semântica de ALL, resolução básica do Source ID ou corrigir importação .tachibk; esses fundamentos pertencem ao Lote 1.
 
-### Lote 3 — Extensões, Sources, repositórios, credenciais e saúde
-**Prioridade P1.**
+**Teste do lote:** obra com várias Sources e idiomas; Source associada e indisponível; tentativa de associação ambígua; capítulos alternativos; contagens carregando/zero/erro; gaps confiáveis e inconclusivos; filtros, ordenações, atualização, progresso e retomada após reiniciar.
 
-**Objetivo:** permitir manter Sources e extensões sem colisões e entender quando uma fonte realmente falha.
+### Lote 3 — Extensões, repositórios, configurações, credenciais e coexistência
+**Prioridade P1 — reavaliável conforme bloqueios descobertos nos Lotes 1 e 2.**
 
-- Conferir o catálogo nativo e preservar listagem rápida das extensões instaladas.
-- Completar descoberta e apresentação de variantes, sem duplicar ações de instalar/remover o mesmo pacote.
-- Adicionar identidade composta por repositório + extensão/pacote + Source ID quando a base ainda não oferecer coexistência segura.
-- Permitir que dois repositórios forneçam o mesmo nome/package sem sobrescrever binário/configurações/obras do outro, se esse requisito ainda estiver ausente no checkout.
-- Gerenciar URLs de repositório: adicionar, sincronizar, atualizar, arquivar e reativar.
-- Mostrar o repositório de origem e permitir filtrar por repositório.
-- Instalar, atualizar, habilitar, desabilitar, remover e sideload; mostrar progress/error/retry. Nunca remover a biblioteca por remover extensão.
-- Configuração por Source, mascaramento de segredos e heurística cuidadosa para credenciais.
-- Login WebView isolado, somente onde a Source exigir e após verificar se a base já fornece o fluxo.
+**Objetivo:** gerir várias extensões e repositórios simultaneamente sem colisões, perda de configuração ou associação incorreta das obras.
+
+**O que cada termo significa neste roteiro:**
+- **Configurações:** opções expostas pela própria extensão/Source (preferências, filtros e parâmetros disponíveis no formulário nativo). Preservar os controles que a extensão oferece; não inventar parâmetros que ela não suporta.
+- **Credenciais:** dados de autenticação exigidos por determinadas Sources, como usuário/senha, sessão, cookies ou tokens. Devem ser isolados por Source, mascarados na interface e guardados de forma segura; nunca aparecer em logs/relatórios. Login WebView só quando necessário e suportado.
+- **Coexistência:** manter mais de um repositório ativo e extensões de origens diferentes ao mesmo tempo. Se dois repositórios fornecerem extensões com o mesmo nome, package/slug ou Source ID, o sistema precisa distinguir a origem e impedir que instalar/atualizar uma sobrescreva silenciosamente a outra, suas configurações, credenciais ou associações com obras. A identidade composta proposta é repositório + pacote/extensão + Source ID, desde que a auditoria confirme que a base não oferece solução segura equivalente.
+
+**Escopo:**
+- Auditar catálogo nativo, listagem rápida de extensões instaladas e gestão de repositórios.
+- Descobrir variantes sem duplicar ações de instalar/remover o mesmo pacote.
+- Gerenciar URLs de repositório: adicionar, sincronizar, atualizar, arquivar e reativar; mostrar origem e permitir filtrar por repositório.
+- Instalar, atualizar, habilitar, desabilitar, remover e sideload com progresso, erro e retry. Remover extensão nunca remove obras da Biblioteca.
+- Preservar e exportar/importar configurações de extensão quando suportado; isolar configuração por origem/pacote.
+- Tratar credenciais com armazenamento seguro, máscara, validação, sessão isolada e recuperação clara de falha.
 - Painel de saúde: Check individual/Check all, concorrência limitada, progresso, cancelamento e classificação de erros.
-- FlareSolverr Managed/External/Disabled se o comportamento aprovado não estiver totalmente presente; chamar somente sob desafio compatível, sem processo/browser permanente.
-- Acervo de obras por extensão/Source, inclusive fontes removidas como não associadas.
+- FlareSolverr Managed/External/Disabled se a comparação demonstrar que a capacidade aprovada não está presente ou está incompleta; acionar somente diante de desafio compatível, sem processo/browser permanente.
+- Preservar obras de extensões removidas como não associadas, sem apagá-las.
 
-**Teste do lote:** repositórios múltiplos, pacotes com mesmo nome, variantes repetidas, instalação/sideload/update/remove, configuração de credenciais, fontes offline/Cloudflare/rate limit/vazias, obra salva com Source removida.
+**Teste do lote:** dois ou mais repositórios ativos; extensões de nomes/packages repetidos; Source IDs colidentes; instalar/atualizar/remover sem sobrescrita ou exclusão de obras; settings e credenciais isolados; sessão inválida; fontes offline, Cloudflare, rate limit e vazias.
 
 ### Lote 4 — Biblioteca e gerenciamento de coleção
 **Prioridade P1.**
@@ -194,23 +199,16 @@ Ao abrir a página de uma obra ou a prévia flutuante/menu, reutilizar imediatam
 ### Lote 5 — Descoberta: Pesquisa Global, Source browse, Tags e Popular
 **Prioridade P1.**
 
-**Objetivo:** consolidar a experiência de descobrir obras, reaproveitando as melhores implementações aprovadas dos forks antigos e sem copiar a Pesquisa Global do upstream 0.17 como solução.
+**Objetivo:** recuperar a experiência de descoberta aprovada nos forks antigos. A pesquisa e o Popular nativos do 0.17 são referências técnicas, não substitutos automaticamente aceitos.
 
-- Pesquisa Global em trilhos horizontais separados por Source, com identidade visual/idioma, ordem fixa e resultados progressivos.
-- Participação de Sources da Global Search independente do Popular.
-- Pins/prioridades de Source, ordenação de idioma, relevância por título/alias sem perder ocorrências de outras fontes.
-- Estado loading/resultado/vazio/erro/cancelado; opção de ocultar Sources sem resultados.
-- Cancelamento de buscas antigas, histórico, estado e scroll restaurados ao voltar de uma ficha.
-- Contagem de capítulos e lacunas confiáveis por resultado.
-- Source browse com modos Popular/Latest/Search suportados, filtros nativos completos, infinite scroll, retry e retorno ao contexto.
-- Pesquisas salvas e histórico recente por Source, separados do histórico global.
-- Quick Add com resolução exata de identidade e escolha obrigatória de destino/pasta.
-- Tags/gêneros com AND/OR, filtros nativos ou fallback transparente, metadados cacheados e paginação.
-- Popular Right Now separado da Pesquisa Global, Sources próprias, seleção individual, Select all/Select none, intercalação equilibrada, shuffle/refresh e snapshot estável.
-- Preservar o carregamento nativo rápido do Popular 0.17; medir antes de alterar sua arquitetura.
+- **Pesquisa Global:** recuperar e comparar a implementação própria anterior. Manter trilhos/resultados separados por Source, identidade visual e idioma, ordem configurável, resultados progressivos, participação independente do Popular, pins/prioridades, estado loading/resultado/vazio/erro/cancelado, ocultação opcional de Sources sem resultados, cancelamento de buscas antigas, histórico e restauração de filtros/scroll/contexto ao voltar de uma ficha. Não portar a Pesquisa Global upstream como solução final sem demonstrar equivalência e aceite.
+- **Source browse:** preservar tela e navegação nativas onde funcionarem; completar modos Popular/Latest/Search, filtros suportados, paginação/infinite scroll, retry e retorno ao contexto.
+- **Tags/gêneros:** completar AND/OR, filtros nativos ou fallback transparente, metadados cacheados e paginação.
+- **Popular Right Now:** recuperar a implementação aprimorada dos forks antigos, que o usuário considera muito superior ao Popular simples do 0.17. Incluir seleção independente e individual de Sources, busca na lista, Select all/Select none, habilitar/desabilitar cada Source, composição/intercalação equilibrada, shuffle/refresh e snapshot estável/retorno de estado. Popular deve permanecer independente da Pesquisa Global. Usar o carregamento rápido nativo como referência ou peça reutilizável somente se a auditoria comprovar que pode coexistir com os controles sem degradar a experiência.
 - Não deduplicar obras/edições/variantes de Sources diferentes só por título parecido.
+- Medir velocidade e primeira resposta útil antes/depois; não trocar uma implementação melhor por uma mais simples.
 
-**Teste do lote:** várias Sources rápidas/lentas/vazias, idiomas, aliases, tags AND/OR, Quick Add, paginação, scroll/retorno, Popular com uma ou muitas fontes, shuffle e fonte indisponível.
+**Teste do lote:** várias Sources rápidas/lentas/vazias, idiomas, aliases, tags AND/OR, paginação e retorno; Pesquisa Global sem resultados e cancelada; Popular com seleção individual, todas/nenhuma, fontes indisponíveis, shuffle, refresh e snapshot.
 
 ### Lote 6 — Migração individual e em lote entre Sources
 **Prioridade P1.**
@@ -251,7 +249,7 @@ Ao abrir a página de uma obra ou a prévia flutuante/menu, reutilizar imediatam
 - Cache/TTL e refresh em background sem bloquear a Home.
 - Rotação Off/5/8/10/15/30 segundos, padrão 8, setas manuais, indicador de posição e pausa no hover/foco/modal.
 - Preservar sinopse Markdown; buscar apenas a descrição do item ativo quando necessário.
-- Ambiência Off/Home/Home+Preview/All title pages; backdrop baseado na capa, blur/scrim, cor dominante cacheada e fallback.
+- Antes de implementar, comparar a ambiência do fork aprovado com os modos/efeitos realmente presentes no 0.17. Só preservar como concluído se houver equivalência observável; caso contrário, completar Off/Home/Home+Preview/All title pages, backdrop baseado na capa, blur/scrim, cor dominante cacheada e fallback.
 - Recent Activity até cinco obras, layout atual + opção compacta/horizontal.
 - Heatmap estilo GitHub, clique em dia, detalhes diário, visão mensal/anual, histórico e estatísticas internas do Moku.
 - Não implementar AniList/MAL. A atividade/estatística deve vir do Moku.
