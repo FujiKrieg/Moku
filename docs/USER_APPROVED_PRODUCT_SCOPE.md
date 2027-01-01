@@ -260,7 +260,7 @@
 
 ## Lista mestra completa para revisão do usuário
 
-A relação linear completa, com **217 funcionalidades numeradas individualmente**, descrição, finalidade e comportamento esperado, está em [USER_APPROVED_COMPLETE_FEATURE_LIST.md](USER_APPROVED_COMPLETE_FEATURE_LIST.md). Essa é a lista principal para o usuário revisar, corrigir e aprovar item por item. A especificação funcional detalhada em [USER_APPROVED_FUNCTIONAL_SPECIFICATION.md](USER_APPROVED_FUNCTIONAL_SPECIFICATION.md) complementa os contratos e limites técnicos.
+A relação linear completa, com **217 funcionalidades numeradas individualmente**, descrição, finalidade e comportamento esperado, está em [USER_APPROVED_COMPLETE_FEATURE_LIST.md](USER_APPROVED_COMPLETE_FEATURE_LIST.md). Nem todo item é trabalho novo: consultar [MOKU_017_BASELINE_RECONCILIATION.md](MOKU_017_BASELINE_RECONCILIATION.md) para identificar o que já existe na base. A execução acontece pelos lotes em [MOKU_TSUNAGU_BATCH_ROADMAP.md](MOKU_TSUNAGU_BATCH_ROADMAP.md). A [especificação funcional](USER_APPROVED_FUNCTIONAL_SPECIFICATION.md) detalha os contratos e limites técnicos.
 
 ## Fontes consultadas
 
