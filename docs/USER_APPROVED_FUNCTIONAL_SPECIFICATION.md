@@ -2,7 +2,7 @@
 
 **Estado:** especificação de produto baseada nos requisitos já registrados e nas clarificações mais recentes do usuário.  
 **Objetivo:** explicar cada funcionalidade como algo que possa ser entendido, revisado e implementado sem depender de interpretações de títulos genéricos.  
-**Regra:** os títulos de seção são áreas do produto; os itens numerados abaixo são funcionalidades distintas. Uma área pode conter várias funções independentes.
+**Regra:** esta especificação detalha finalidade e comportamento. Para revisão completa sem agrupamento por categoria, a referência principal é [USER_APPROVED_COMPLETE_FEATURE_LIST.md](USER_APPROVED_COMPLETE_FEATURE_LIST.md), com 217 funcionalidades numeradas individualmente.
 
 ---
 
