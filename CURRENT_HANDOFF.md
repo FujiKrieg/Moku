@@ -10,7 +10,7 @@
 - Branch documental: integration/upstream-017-reader-port-20261230.
 - Nenhum código funcional foi alterado nesta atualização; foram criados/atualizados documentos e o plano.
 
-O baseline antigo Moku Test #28 permanece uma referência para investigar o próprio histórico dos forks, não é a base nova.
+O baseline antigo Moku Test #28 permanece uma referência para investigar o próprio histórico dos forks, não é a base nova. As implementações antigas são, porém, referência obrigatória de comparação e podem ser superiores ao upstream.
 
 ## Decisões recentes do usuário
 
@@ -19,7 +19,11 @@ O baseline antigo Moku Test #28 permanece uma referência para investigar o pró
 3. Esses dois fundamentos compõem juntos o Lote 1.
 4. Sobre capas: não criar cache persistente, CoverWarmup, workers ou pré-carga adicional. A única melhoria desejada é reutilizar imediatamente a capa já disponível ao abrir página da obra ou prévia flutuante.
 5. Não entregar uma build/teste por pequena funcionalidade. Cada lote será uma entrega consolidada com checklist abrangente; corrigir defeitos do mesmo lote antes de avançar.
-6. Não implementar AniList/MAL. Discord Rich Presence permanece. Sync entre instalações ainda não foi aprovado.
+6. Não implementar AniList/MAL. Discord Rich Presence permanece, mas não foi considerado funcional apenas por existir no código: precisa de smoke test e validação de reconexão/ciclo de vida.
+7. A comparação com o 0.17 deve considerar qualidade, opções e controle, não só existência. O Popular Right Now e a Pesquisa Global próprios dos forks antigos são superiores às versões simples do upstream e precisam ser recuperados no Lote 5.
+8. Hero, descrição e atividade da Home nativos devem ser aproveitados; a ambiência precisa ser comparada explicitamente aos modos aprovados, sem presumir que o 0.17 já os tenha.
+9. O Lote 2 foi delimitado como gestão/apresentação de ficha, múltiplas Sources, inventário de capítulos, gaps, filtros/ordenação e progresso operacional; não reimplementa o fundamento de identidade de idioma/Source do Lote 1.
+10. No Lote 3, configurações são opções da extensão; credenciais são dados de autenticação por Source; coexistência é manter vários repositórios/extensões simultaneamente sem colisões de pacote/Source ID ou sobrescrita de configurações/associações.
 
 ## Documentos principais
 
@@ -40,7 +44,7 @@ O baseline antigo Moku Test #28 permanece uma referência para investigar o pró
 | Ordem | Lote | Estado |
 |---|---|---|
 | 1 | Idiomas/variantes + importação Suwayomi + capa imediata | AGUARDANDO PARECER DO USUÁRIO |
-| 2–6 | Ficha/capítulos; extensões; Biblioteca; descoberta; migração | PLANEJADOS |
+| 2–6 | Ficha/capítulos; extensões/repositórios/credenciais; Biblioteca; descoberta (inclui recuperação de Popular e Pesquisa Global próprios); migração | PLANEJADOS |
 | 7–11 | Home; leitor/novels; Preparação/upscale; tradução; diagnósticos/portabilidade | PLANEJADOS |
 
 ## Próxima ação
