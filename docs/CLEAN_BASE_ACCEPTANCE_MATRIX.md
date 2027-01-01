@@ -3,13 +3,13 @@
 **Revisada:** 01/01/2027  
 **Base proposta anteriormente:** Moku v0.17.0 `6f758488e7a35f3d4c73833fbff3936e0e3f180b`; Tsunagu v0.10.0 `d96c6b3d7870b5c2ce3eb73903a866d5794f537c`.
 
-**Atenção — gate bloqueador:** a base efetiva da nova linhagem ainda precisa ser confirmada. O usuário esclareceu que o baseline próprio do fork (Test #28) foi a versão aprovada para comparação do rollback e mencionou usá-la como base de desenvolvimento. Essa matriz se aplica somente se a escolha final for a base oficial listada acima. Não executar BASE-01/BASE-02 nem criar repositórios até a decisão; se a base escolhida for o próprio fork #28, adaptar a matriz aos respectivos SHAs.
+**Decisão confirmada pelo usuário:** esta é a base de código escolhida para a nova linhagem: Moku v0.17.0 e Tsunagu v0.10.0 nos SHAs acima. O baseline próprio #28 permanece apenas como referência histórica dos forks antigos.
 
-Esta matriz tem duas funções diferentes:
-1. reconhecer o que já existe nativamente na base oficial;
-2. aceitar as funcionalidades que serão reconstruídas segundo o inventário detalhado.
+Esta matriz tem duas funções:
+1. verificar o que a base já oferece e deve ser preservado;
+2. testar os deltas que serão implementados nos lotes da [roadmap](MOKU_TSUNAGU_BATCH_ROADMAP.md).
 
-O reconhecimento inicial não é uma fila de correções herdada dos forks antigos.
+Não iniciar uma reconstrução de recursos que já existem. A referência detalhada da reconciliação é [MOKU_017_BASELINE_RECONCILIATION.md](MOKU_017_BASELINE_RECONCILIATION.md).
 
 ## A. Reconhecimento mínimo do upstream oficial
 
@@ -33,8 +33,8 @@ O reconhecimento inicial não é uma fila de correções herdada dos forks antig
 | LANG-01 | Catálogo de extensões | Todas as variantes disponíveis aparecem mesmo quando não são a preferência global. |
 | LANG-02 | PT-BR | Filtro mostra somente Sources PT-BR identificadas. |
 | LANG-03 | EN | Filtro mostra somente Sources EN identificadas. |
-| LANG-04 | ALL | Mostra todas as linguagens oferecidas pela Source; não é reduzido à lista preferida. |
-| LANG-05 | Preferência | Ordem global PT-BR → EN pode ser alterada, persistida e aplicada onde há configuração nativa. |
+| LANG-04 | ALL | Apresenta a visão agregada das variantes disponíveis dentro do escopo habilitado pela preferência global; não é EN nem uma variante que substitui o inglês. |
+| LANG-05 | Preferência | Ordem global inicial PT-BR → EN pode ser alterada/persistida; a mesma lógica representa outros idiomas disponíveis e só envia parâmetros nativos quando a extensão os suporta. |
 | LANG-06 | Configuração individual | Gear abre preferências da Source correta; segredos permanecem mascarados. |
 | LANG-07 | Identidade | Repositório, extensão e variante não se misturam em busca, ficha e biblioteca. |
 | LANG-08 | Manga Ball PT-BR | A Source Manga Ball é identificada pelo nome correto, retorna apenas a variante PT-BR no filtro PT-BR e mantém a mesma origem na ficha, capítulos e leitor. |
@@ -51,7 +51,7 @@ O reconhecimento inicial não é uma fila de correções herdada dos forks antig
 |---|---|---|
 | BACK-01 | Leitura do arquivo | Abrir fixture `.tachibk` válido e rejeitar arquivo inválido com mensagem clara. |
 | BACK-02 | Todas as obras | Importar todas as entradas normais da biblioteca contidas no backup. |
-| BACK-03 | Source ausente | Obra continua na Biblioteca mesmo sem extensão/repositório. |
+| BACK-03 | Source ausente | Obra nunca é descartada: continua preservada na Biblioteca como origem indisponível/não associada se não houver correspondência única. |
 | BACK-04 | Identidade conhecida | Source ID que encontra variante única associa origem/idioma corretos. |
 | BACK-05 | Identidade desconhecida | Obra permanece íntegra e marcada como não associada; nada é adivinhado. |
 | BACK-06 | Metadados | Preservar título, URL, autores, descrição, status, gêneros, capa e data. |
@@ -61,7 +61,7 @@ O reconhecimento inicial não é uma fila de correções herdada dos forks antig
 | BACK-10 | Histórico | Preservar data/hora e duração das sessões quando o backup trouxer esses dados. |
 | BACK-11 | Tracking | Importar ligação compatível; avisar se a conta não estiver configurada. |
 | BACK-12 | Idempotência | Reimportar o mesmo arquivo não cria duplicatas. |
-| BACK-13 | Prévia/relatório | Mostrar contagem, progresso, avisos e erro por obra. |
+| BACK-13 | Prévia/relatório | Mostrar prévia antes de importar e contagem/progresso/avisos/resultado individual por obra. |
 | BACK-14 | Não destrutivo | A biblioteca existente não é substituída sem confirmação explícita. |
 | BACK-15 | `.mokubackup` | Round-trip de biblioteca, configurações, fontes/variantes e capas. |
 | BACK-16 | `.mokuext` | Round-trip de repositórios/binários com identidade e hashes validados. |
