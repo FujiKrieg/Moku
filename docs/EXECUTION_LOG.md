@@ -734,3 +734,34 @@ No momento desta entrada, a mudança de versão/workflow está sendo preparada p
 - Atualizados índice, handoff, matriz de prontidão, contexto, feedback ativo e prompt de continuidade. O antigo plano de port seletivo foi marcado como histórico/supersedido.
 - Arquivadas as versões imediatamente anteriores do handoff e da readiness matrix antes de substituí-las. Nenhuma alteração de código funcional, nenhum Setup novo e nenhum novo repositório foram criados nesta etapa.
 - Próximo passo: revisar a completude do catálogo e fechar a preparação da Fase 0 antes de decidir nomes e criar novos repositórios.
+
+
+## 01/01/2027 — correção do significado de funcionalidades perdidas e abertura da auditoria de rollback
+
+### Clarificação do usuário
+- "Funcionalidades perdidas" significa recursos implementados em versões posteriores do próprio fork e que desapareceram ao voltar para um baseline anterior aprovado.
+- "Funcionalidades futuras" significa recursos desejados que nunca chegaram a ser implementados em qualquer versão histórica do fork.
+- A comparação com o upstream oficial não define perdas do rollback; ela é uma checagem independente para evitar duplicar recursos na base de implementação.
+- O usuário explicou o ciclo como: desenvolver o fork, chegar a um estado mais avançado, voltar à versão anterior aprovada/mais estável e recuperar posteriormente parte do que foi adicionado depois.
+
+### Marcos Git preliminares encontrados
+- Baseline de código registrado como Moku Test #28: Moku `cf6d60f6fa3a2587f6b617ecace6433f65138837`; Tsunagu `2b49df858754d14a38e9929ca5cd04e9eaa09d40`.
+- Heads históricos disponíveis consultados: Moku `986db9536f0320a7607a74112d44a56511a82cec`; Tsunagu `296015172b9d55404c51c20244ed03c43e743aa2`.
+- Compare estrutural Moku: 910 commits posteriores e 193 paths/arquivos alterados.
+- Compare estrutural Tsunagu: 820 commits posteriores e 167 paths/arquivos alterados.
+- Esses números incluem código, testes, documentação, workflows, correções e refatorações; não representam funcionalidades nem perdas. O endpoint comparativo retornou até 250 commits por chamada; o intervalo inteiro ainda precisa ser paginado e analisado.
+- O arquivo CHAT_HISTORY_REVIEW registra #28 como baseline comportamental, mas não identifica com segurança o Setup exato que foi testado. Confirmar se os SHAs acima correspondem ao estado restaurado e escolher o snapshot avançado correto.
+
+### Documentação criada/revisada
+- Criado `docs/FORK_ROLLBACK_FEATURE_AUDIT.md` com os marcos Git, áreas candidatas, tarefas ROL-AUD-01…08 e critério de comprovação.
+- Reescrito `docs/LOST_FEATURES_RECOVERY.md` para perdas do rollback no próprio fork.
+- Reescrito `docs/FUTURE_FEATURES_BACKLOG.md` para itens nunca implementados, deixando os candidatos em aberto até busca completa de commits.
+- Atualizados o plano de execução, readiness, handoff, catálogo, inventário, plano mestre, matriz de aceite, índice e prompt curto de continuidade.
+- O plano agora bloqueia qualquer implementação até a Fase 0 estar concluída.
+- A escolha da base de código da nova linhagem permanece pendente de confirmação: os documentos anteriores registraram Moku 0.17.0/Tsunagu 0.10.0, enquanto a explicação atual menciona o baseline aprovado do próprio fork. Não criar repositórios nem começar código até resolver essa diferença.
+
+### Estado e limites
+- Apenas documentação foi alterada. Nenhum código funcional, dados, bancos, AppData, backups, instalação ou Setup foi alterado/gerado.
+- Nenhum novo repositório foi criado.
+- Fase 0: EM ANÁLISE. A auditoria não está completa; ainda não existe lista final comprovada de perdas ou de funcionalidades futuras.
+- Próxima ação: confirmar baseline restaurado e snapshot avançado; paginar todo o intervalo de commits Moku/Tsunagu e reconciliar funcionalidades individualmente.
