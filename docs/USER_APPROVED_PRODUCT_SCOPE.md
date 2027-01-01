@@ -120,7 +120,7 @@
 
 - Biblioteca completa, integralmente visível e navegável.
 - Pastas/categorias, Saved/All e Downloaded; criar, renomear, excluir, reordenar, ocultar/mostrar abas e escolher pasta padrão.
-- Grid/lista, busca local, filtros por status, não lidas/iniciadas, baixadas, bookmarks, tracking e pasta.
+- Grid/lista, busca local, filtros por status, não lidas/iniciadas, baixadas, bookmarks e pasta; sem integração com status AniList/MAL.
 - Ordenações por nome, não lidas, total de capítulos, data de adição, última leitura, última sincronização/obtenção e direção ascendente/descendente.
 - Seleção múltipla, ações em lote e ações individuais: mover, remover, marcar, atualizar capítulos, gerenciar pasta e abrir diretório de downloads.
 - Atualizar a Biblioteca inteira, uma pasta ou uma obra.
@@ -142,7 +142,7 @@
 - Inspecionar capa, título, descrição, autores, status, tags, Source, idioma, capítulos e amostra de leitura, quando possível.
 - Ao voltar, restaurar a pesquisa de migração exatamente como estava.
 - Confirmação explícita antes de executar. Não remover a origem automaticamente.
-- Comparar origem/destino e transferir, quando suportado, progresso, capítulo/página, bookmarks, pastas/categorias, histórico e tracking.
+- Comparar origem/destino e transferir, quando suportado, progresso, capítulo/página, bookmarks, pastas/categorias e histórico.
 - Migração em lote com estado independente por obra, filas por Source, concorrência controlada, cancelamento individual, retry, seleção manual de alternativa e retomada.
 - Preservar rascunho, escolhas e exclusões temporárias ao fechar/reabrir o modal ou interromper o app.
 - Estados claros por obra, sem selecionar silenciosamente um candidato ambíguo.
@@ -163,7 +163,7 @@
 ## 9. Home, Hero, destaques, atividade e estatísticas
 
 - Hero com obra em destaque/continuação, capa, título, descrição/sinopse, metadados, progresso e ações para retomar/abrir.
-- Área Up Next/próximos capítulos e dados de tracking AniList/MyAnimeList próximos ao Hero quando cada serviço estiver conectado.
+- Área Up Next/próximos capítulos no Hero. Não incluir dados de tracking AniList/MyAnimeList.
 - Sinopse em Markdown; se não houver, não deixar placeholder/espaço vazio. Buscar metadados da obra ativa sem bloquear o primeiro paint.
 - Home Highlights configuráveis pela engrenagem: 1–10 itens, até 5 pins manuais priorizados, sem duplicatas.
 - Fontes dos destaques: últimas lidas, últimas adicionadas, Popular Now com Sources selecionáveis, aleatórias, mais lidas pelo usuário e Biblioteca/pasta escolhida.
@@ -197,17 +197,15 @@
 - Navegação de capítulos, modos de rolagem/paginado quando suportados, progresso e retomada pela identidade exata de Source/capítulo.
 - Não misturar novels com manga/comics em contadores e rótulos.
 
-## 11. Downloads, automação e preparação
+## 11. Preparação, automação e processamento
 
-- Downloads com fila, progresso, pausa, retomada, cancelamento, retry, prioridade e histórico.
-- Gerenciar pasta/destino de downloads, mostrar estado/capacidade e permitir abrir diretório.
-- Suporte CBZ quando aplicável.
-- Automação por obra para atualizar capítulos e executar tarefas configuradas, com status e recuperação.
-- Não remover/simplificar downloads; são importantes para preparação futura.
-- Fila unificada Downloads/Preparação com tipos separados: download original, upscale, tradução e combinação.
-- Escolher intervalos inclusivos de capítulos na ficha e no leitor; status por etapa/capítulo, progresso real, pause/cancel/retry e ETA só com dados suficientes.
-- Continuar lendo enquanto processamento ocorre em background; limites conservadores de CPU/GPU/RAM/disco, cancelamento cooperativo e prefetch adaptativo pequeno.
-- Notificação do Moku quando uma preparação concluída for relevante, com ação para abrir obra/capítulo; sem polling agressivo.
+- A antiga área Downloads deve servir principalmente como espaço de Preparação para upscale e tradução, não como ferramenta comum de baixar capítulos para leitura offline.
+- Obter da Source somente as páginas necessárias para a preparação explicitamente selecionada; isso não deve criar silenciosamente downloads offline de capítulos.
+- Fila de processamento com tipos separados: obtenção de insumos, upscale, tradução e combinações; status por obra/capítulo/etapa, progresso real, pause/resume/cancel/retry.
+- Escolher intervalos inclusivos de capítulos e perfis de processamento por obra; automação não pode ampliar silenciosamente o escopo para toda a Biblioteca.
+- Não executar polling agressivo nem verificações contínuas de downloads. Workers ficam ociosos sem tarefas e respeitam limites de CPU/GPU/RAM/disco.
+- Downloads offline convencionais, se mantidos por compatibilidade, ficam separados, discretos e somente por ação explícita; não são o fluxo principal.
+- Notificações locais quando uma preparação solicitada terminar; ETA somente quando houver dados suficientes.
 
 ## 12. Upscale, tradução e processamento de páginas
 
@@ -227,9 +225,9 @@
 
 ## 13. Integrações e serviços
 
-- AniList e MyAnimeList: conexão, importação/mapeamento e sincronização de progresso/estatísticas compatíveis; mostrar estado real de conexão/sync.
-- Discord Rich Presence: Browsing/Reading, título, capítulo, capa e tempo; trocar ao navegar/abrir capítulo, voltar a Browsing ao fechar e reconectar com Discord aberto antes/depois do Moku.
-- Moku Sync V1 deve continuar funcionando. Evolução futura de Sync deve incluir identidade de repositório/Source/variante, negociar capacidades e manter compatibilidade com peers antigos, sem misturar progresso.
+- Discord Rich Presence: Browsing/Reading, título, capítulo, capa e tempo; trocar ao navegar/abrir capítulo, voltar a Browsing ao fechar e reconectar com Discord aberto antes/depois.
+- AniList e MyAnimeList, incluindo espelhamento de status/score, estão explicitamente fora do escopo.
+- Sync entre instalações não é requisito confirmado nesta revisão; explicar e aprovar a finalidade e os dados antes de incluí-lo.
 - Sources locais e formatos locais suportados, inclusive novels.
 - FlareSolverr e autenticação de Sources conforme descritos na seção 2.
 
@@ -246,9 +244,9 @@
 
 ## 15. Prévia e interação
 
-- Manter a prévia flutuante de obras; sem redesign ou mudança de comportamento não aprovada.
-- Refinamentos posteriores podem melhorar carregamento/barra de progresso e truncar textos longos com reticências sem vazar dos limites do preview.
-- Menu de contexto de botão direito é distinto da engrenagem e da prévia; inventariar ações e consultar o usuário antes de modificar.
+- Prévia flutuante: resumo temporário da obra para consulta sem abrir a ficha completa; preservar o comportamento existente. Gatilho, campos e ações devem ser verificados no código antes de qualquer alteração.
+- Refinamentos possíveis: carregamento/indicador de progresso e truncamento de textos longos para respeitar os limites da prévia.
+- Menu de contexto de botão direito é distinto da engrenagem e da prévia; inventariar ações antes de modificar.
 - Dialogs/popovers/seletores de pasta devem ter fechamento e feedback coerentes; clique fora deve fechar quando apropriado.
 - Mouse, teclado, foco, drag/scroll, loading, empty/error/retry e acessibilidade devem ser consistentes.
 
@@ -259,6 +257,10 @@
 - Não reintroduzir anime/episódios nem filtros de conteúdo.
 - Não remover, desinstalar, mesclar, migrar ou limpar dados automaticamente.
 - Sugestões técnicas de auditoria não aprovadas não entram no escopo apenas porque foram mencionadas por um auditor.
+
+## Especificação funcional detalhada
+
+A descrição individual de cada funcionalidade, incluindo finalidade, comportamento esperado, limites e pontos ainda pendentes de confirmação, está em [USER_APPROVED_FUNCTIONAL_SPECIFICATION.md](USER_APPROVED_FUNCTIONAL_SPECIFICATION.md). Esse documento é a referência para interpretar os nomes das categorias abaixo.
 
 ## Fontes consultadas
 
