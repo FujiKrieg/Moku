@@ -83,7 +83,7 @@ A existência de uma funcionalidade no 0.17 não comprova que o produto aprovado
 
 ### Delimitação dos Lotes 2 e 3
 
-- **Lote 2:** gestão/apresentação da ficha, associação segura de múltiplas Sources à mesma obra lógica, inventário de capítulos, gaps, filtros/ordenação, atualização e progresso operacional. Não redefine idioma/ALL, nem reimplementa a identidade técnica estabelecida no Lote 1.
+- **Lote 2:** gestão/apresentação da ficha, associação segura de múltiplas Sources à mesma obra lógica, inventário de capítulos, gaps, filtros/ordenação, atualização e progresso operacional. Não redefine idioma/ALL, nem reimplementa a identidade técnica estabelecida no Lote 1. A associação entre Sources não pode fundir entradas independentes PT-BR/EN da Biblioteca nem compartilhar progresso quando a variante exige estado separado.
 - **Lote 3:** gestão avançada de extensões/repositórios. Configurações são opções que a extensão expõe; credenciais são autenticação/sessões por Source; coexistência significa manter vários repositórios/extensões ao mesmo tempo sem colisão de pacote/Source ID, nem sobrescrita de configurações, credenciais ou vínculos das obras.
 
 
