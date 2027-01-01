@@ -1,7 +1,7 @@
 # Catálogo priorizado — reconstrução limpa Moku + Tsunagu
 
 **Revisado:** 01/01/2027  
-**Objetivo:** separar o que foi preservado no baseline, o que se perdeu no rollback do nosso próprio fork e o que nunca foi implementado.
+**Objetivo:** separar o que foi preservado no baseline, o que se perdeu no rollback do nosso próprio fork e o que nunca foi implementado. A base de código inicial da nova linhagem permanece pendente de confirmação.
 
 ## Ordem obrigatória
 
@@ -28,6 +28,10 @@ O ciclo de implementação e testes está em [PROJECT_EXECUTION_PLAN.md](PROJECT
 - **Nativa da base de partida:** já existe na base de código escolhida para nova linhagem; classificação independente.
 
 A ausência de um recurso na base oficial não significa que ele foi perdido no rollback. A presença na base oficial também não apaga o fato histórico de que o fork o implementou antes.
+
+## Base inicial da nova linhagem
+
+Os documentos anteriores propuseram Moku 0.17.0/Tsunagu 0.10.0, mas a explicação posterior do usuário menciona usar o baseline aprovado do próprio fork como base. Confirmar a escolha antes de criar repositórios ou implementar. Não confundir base de comparação do rollback com base de implementação.
 
 ## Auditoria do rollback
 

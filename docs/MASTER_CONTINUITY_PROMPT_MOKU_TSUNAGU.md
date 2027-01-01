@@ -35,9 +35,9 @@ A auditoria precisa:
 - atualizar o inventário, a lista de recuperação e o backlog futuro;
 - separar a auditoria do rollback da comparação com o upstream oficial.
 
-Não classifique como perdida uma funcionalidade apenas porque falta na base oficial. **Perda é algo que existiu em uma versão posterior do nosso próprio fork e sumiu quando voltamos ao baseline.** Futuro é algo que nunca chegou a ser implementado em nenhuma versão.
+**Perda** significa uma funcionalidade implementada em versões posteriores do nosso próprio fork e ausente depois do rollback. **Futuro** significa uma funcionalidade que nunca foi implementada em nenhuma versão histórica do fork. Não use a ausência em upstream para declarar uma perda.
 
-Antes de criar novos repositórios ou alterar código, confirme qual será a base da nova linhagem. Documentos anteriores registram os SHAs oficiais Moku 0.17.0/Tsunagu 0.10.0; a explicação mais recente do usuário também descreve partir do baseline aprovado do fork. Não escolha entre essas opções silenciosamente.
+Antes de criar novos repositórios ou alterar código, confirme qual será a base da nova linhagem. Os documentos anteriores registram como proposta os SHAs oficiais Moku v0.17.0/Tsunagu v0.10.0; o baseline próprio #28 é o marco de comparação do rollback e pode ser a base pretendida conforme a explicação mais recente do usuário. Não escolha entre essas opções silenciosamente.
 
 ## Quando a auditoria for aprovada
 

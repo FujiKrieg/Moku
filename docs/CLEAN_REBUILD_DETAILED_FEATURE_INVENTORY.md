@@ -2,7 +2,7 @@
 
 **Revisão:** 31/12/2026  
 **Fonte principal:** código dos forks antigos, três auditorias técnicas, histórico de commits, documentação de continuidade e feedbacks registrados.  
-**Uso:** especificação de preservação/reconstrução para a nova linhagem baseada no Moku 0.17.0 e Tsunagu 0.10.0.
+**Uso:** especificação de preservação/reconstrução para a nova linhagem. Os documentos anteriores propuseram Moku 0.17.0/Tsunagu 0.10.0; a confirmação dessa base está pendente diante da explicação posterior sobre o baseline aprovado do próprio fork. O baseline #28 é usado para medir as perdas do rollback, não determina sozinho a base da nova linhagem.
 
 ## Como ler este inventário
 
