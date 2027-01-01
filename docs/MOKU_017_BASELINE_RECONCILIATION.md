@@ -63,9 +63,9 @@ A lista abaixo reúne o que está demonstrado pelo aceite manual do usuário e/o
 
 ### 2.5 Popular Right Now
 
-O 0.17 tem uma funcionalidade Popular básica e seu carregamento/disponibilidade podem servir como referência técnica de desempenho. **Isso não significa que ela substitui o Popular Right Now aprimorado dos forks antigos.** O usuário informou que a implementação própria era muito superior e tinha controles/granularidade que não estão disponíveis na experiência simples do upstream.
+O 0.17 tem uma funcionalidade Popular básica e seu carregamento/disponibilidade podem servir como referência técnica de desempenho. Isso não significa que ela substitui o Popular Right Now aprimorado dos forks antigos. O usuário informou que a implementação própria era muito superior e tinha controles/granularidade que não estão disponíveis na experiência simples do upstream.
 
-**Diretriz:** recuperar o código, histórico, requisitos e testes do Popular Right Now dos forks antigos e usá-los como referência principal de produto no Lote 5. Comparar opção por opção, inclusive seleção individual de Sources, habilitar/desabilitar fontes específicas, Select all/Select none, composição/intercalação, shuffle/refresh e preservação de estado/snapshot, conforme a implementação aprovada documentar.
+**Diretriz:** recuperar código, histórico, requisitos e testes do Popular Right Now dos forks antigos e usá-los como referência principal de produto no Lote 5. Comparar opção por opção, inclusive seleção individual de Sources, habilitar/desabilitar fontes específicas, Select all/Select none, composição/intercalação, shuffle/refresh e preservação de estado/snapshot, conforme a implementação aprovada documentar.
 
 **Preservar:** qualquer caminho nativo de carregamento que seja objetivamente rápido e possa ser reutilizado sem reduzir os controles. Não preservar uma limitação de UX sob o argumento de que Popular já existe.
 
@@ -77,33 +77,29 @@ O 0.17 contém uma implementação de Pesquisa Global, mas o usuário já inform
 
 **Diretriz:** o upstream Search não está aprovado como solução final apenas por existir. No Lote 5, recuperar e comparar a implementação dos forks antigos (código, commits, testes e feedback); portar sua experiência e seus controles. Preservar componentes ou partes do backend do 0.17 somente quando forem equivalentes/mais fortes e não eliminarem os comportamentos aprovados.
 
-### 2.7 Ambiência e Home
-
-O 0.17 possui Hero, descrição e atividade. Isso deve ser preservado onde for equivalente. Entretanto, **a auditoria documental atual não confirma que a ambiência do 0.17 corresponda aos modos aprovados pelo usuário**. Um backdrop baseado na capa ou uma apresentação colorida não é prova suficiente de equivalência.
-
-No Lote 7, comparar os modos reais do upstream com a especificação e com o fork anterior: Off, Home, Home+Preview e All title pages, além de backdrop, blur/scrim, cor dominante e fallback. Se a base não oferecer os mesmos modos e comportamento, implementar somente o delta que falta.
-
-### 2.8 Discord Rich Presence
-
-A integração existe no código do 0.17, mas não foi validada aqui em runtime. Portanto, não classificá-la como funcional/concluída por inspeção estática. Fazer smoke test antecipado e validação do ciclo completo no Lote 11: Browsing/Reading, título/capítulo/arte/tempo, troca/fechamento, limpeza, configuração liga/desliga e reconexão quando Discord abre antes/depois.
-
-### 2.6 Progresso da obra e do capítulo
+### 2.7 Progresso da obra e do capítulo
 
 O usuário aprovou os indicadores de progresso da obra na ficha e do capítulo individual. Preservar os indicadores e a associação com a variante correta. Só corrigir divergências reais de fonte/idioma ou persistência.
 
-### 2.7 Ficha, leitor, capítulos e suporte a novels
+### 2.8 Ficha, leitor, capítulos e suporte a novels
 
 A versão 0.17 já fornece a estrutura de página de obra, capítulos, versões, leitura e suporte a manga/novels. Não criar outra ficha, outro ChapterList ou outro leitor do zero. O trabalho futuro deverá ser incremental e limitado às melhorias documentadas por lote, com testes de não regressão.
 
-### 2.8 Hero, descrição e atividade
+### 2.9 Hero, descrição, atividade e ambiência
 
 O 0.17 já possui Home/Hero com obra em continuação, ações básicas, descrição em Markdown e apresentação visual baseada na capa. Também há componentes de atividade e histórico na base.
 
 **Não reconstruir:** uma Home básica, Hero básico, descrição básica ou feed básico de atividade.
 
-**Ainda pode ser ampliado:** o configurador completo de Highlights de até 10 itens, até 5 pins, escolha entre as seis origens, pasta específica, seleção de Sources para Popular Now, rotação e os modos de ambiência adicionais. Essa ampliação pertence ao lote Home, não ao Lote 1.
+**Ainda não confirmado:** a auditoria documental atual não confirma que a ambiência do 0.17 corresponda aos modos aprovados pelo usuário. Um backdrop baseado na capa ou uma apresentação colorida não é prova suficiente de equivalência.
 
-### 2.9 Backups e armazenamento que já existem
+No Lote 7, comparar os modos reais do upstream com a especificação e com o fork anterior: Off, Home, Home+Preview e All title pages, além de backdrop, blur/scrim, cor dominante e fallback. Se a base não oferecer os mesmos modos e comportamento, implementar somente o delta que falta.
+
+### 2.10 Discord Rich Presence
+
+A integração existe no código do 0.17, mas não foi validada aqui em runtime. Portanto, não classificá-la como funcional/concluída por inspeção estática. Fazer smoke test antecipado e validação do ciclo completo no Lote 11: Browsing/Reading, título/capítulo/arte/tempo, troca/fechamento, limpeza, configuração liga/desliga e reconexão quando Discord abre antes/depois.
+
+### 2.11 Backups e armazenamento que já existem
 
 O 0.17 já inclui:
 - importação/exportação básica do formato Suwayomi/Mihon .tachibk;
@@ -112,7 +108,7 @@ O 0.17 já inclui:
 
 **Não reconstruir:** botões, telas e formatos básicos que já existem. O trabalho é melhorar a semântica do importador e a portabilidade que realmente faltar.
 
-## 2.11 Reconciliação resumida dos 217 itens da lista mestra
+## 2.12 Reconciliação resumida dos 217 itens da lista mestra
 
 Esta tabela evita interpretar cada item da lista como uma nova implementação. É uma triagem de base baseada no aceite manual do usuário, nos arquivos inspecionados e nos inventários históricos. A classificação não substitui a auditoria do lote ativo no código exato antes de alterar arquivos.
 
