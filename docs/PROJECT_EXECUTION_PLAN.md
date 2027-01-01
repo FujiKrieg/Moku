@@ -31,7 +31,7 @@ Regra:
 - Ausente: implementar conforme a lista mestra e o lote.
 - Incerto: investigar o caminho UI → estado → adapter → GraphQL/REST → backend → banco antes de alterar.
 
-A comparação deve incluir comportamento, opções, controle/granularidade, qualidade, velocidade, estabilidade e preservação de estado/dados. “Existe no upstream” não equivale a “está aprovado”. Exemplos conhecidos: Popular Right Now e Pesquisa Global do upstream são inferiores às soluções próprias anteriores; ambiência da Home ainda precisa de comparação explícita; Discord exige validação runtime.
+A comparação deve incluir comportamento, opções, controle/granularidade, qualidade, velocidade, estabilidade e preservação de estado/dados. “Existe no upstream” não equivale a “está aprovado”. Exemplos conhecidos: Popular Right Now e Pesquisa Global do upstream são inferiores às soluções próprias anteriores; ambiência da Home ainda precisa de comparação explícita; Discord exige validação runtime. A associação de várias Sources à mesma obra lógica no Lote 2 nunca deve colapsar entradas independentes da Biblioteca ou misturar progresso de variantes.
 
 A lista de 217 funcionalidades é o escopo do produto, não uma ordem automática de trabalho. A roadmap liga cada faixa de IDs aos lotes. Os forks antigos são fonte ativa de recursos superiores aprovados, e não somente referência histórica.
 
