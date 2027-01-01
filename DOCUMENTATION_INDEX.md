@@ -10,24 +10,26 @@ Os forks antigos permanecem preservados como fonte de código, histórico, teste
 
 ## Escopo aprovado do produto
 
-- [docs/USER_APPROVED_PRODUCT_SCOPE.md](docs/USER_APPROVED_PRODUCT_SCOPE.md) — lista consolidada do que o usuário pediu/aprovou para Moku + Tsunagu, sem separar por estado de implementação.
+- [docs/USER_APPROVED_PRODUCT_SCOPE.md](docs/USER_APPROVED_PRODUCT_SCOPE.md) — resumo consolidado do que o usuário pediu/aprovou para Moku + Tsunagu.
+- [docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md](docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md) — especificação funcional detalhada, com finalidade, comportamento esperado, limites e decisões pendentes de cada recurso.
 
 ## Leitura obrigatória para continuar
 
 1. [CURRENT_HANDOFF.md](CURRENT_HANDOFF.md) — estado atual e próxima ação.
-2. [docs/PROJECT_EXECUTION_PLAN.md](docs/PROJECT_EXECUTION_PLAN.md) — ordem operacional, estados e gates.
-3. [PROJECT_READINESS_MATRIX.md](PROJECT_READINESS_MATRIX.md) — resumo dos estados.
-4. [docs/FORK_ROLLBACK_FEATURE_AUDIT.md](docs/FORK_ROLLBACK_FEATURE_AUDIT.md) — marcos Git e auditoria histórica das versões do próprio fork.
-5. [docs/LOST_FEATURES_RECOVERY.md](docs/LOST_FEATURES_RECOVERY.md) — recursos implementados depois do baseline e desaparecidos no rollback.
-6. [docs/FUTURE_FEATURES_BACKLOG.md](docs/FUTURE_FEATURES_BACKLOG.md) — somente funcionalidades nunca implementadas em qualquer versão histórica; conferir commits antes de classificar.
-7. [docs/CLEAN_REBUILD_MASTER_PLAN.md](docs/CLEAN_REBUILD_MASTER_PLAN.md) — estratégia geral.
-8. [docs/CLEAN_REBUILD_FEATURE_CATALOG.md](docs/CLEAN_REBUILD_FEATURE_CATALOG.md) — ordem e classificação resumida.
-9. [docs/CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md](docs/CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md) — inventário item a item.
-10. [docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md](docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md) — reconhecimento/aceite da base de código escolhida.
-11. [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) — contexto técnico permanente.
-12. [USER_FEEDBACK_AND_REMEDIATION_PLAN.md](USER_FEEDBACK_AND_REMEDIATION_PLAN.md) — decisões e requisitos confirmados.
-13. [docs/EXECUTION_LOG.md](docs/EXECUTION_LOG.md) — histórico cronológico, evidências, decisões, SHAs, testes e artefatos.
-14. [docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md](docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md) — prompt curto de continuidade; orienta continuar pela Fase 0, não começar implementação.
+2. [docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md](docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md) — descrição item a item dos recursos e decisões funcionais atuais.
+3. [docs/PROJECT_EXECUTION_PLAN.md](docs/PROJECT_EXECUTION_PLAN.md) — ordem operacional, estados e gates.
+4. [PROJECT_READINESS_MATRIX.md](PROJECT_READINESS_MATRIX.md) — resumo dos estados.
+5. [docs/FORK_ROLLBACK_FEATURE_AUDIT.md](docs/FORK_ROLLBACK_FEATURE_AUDIT.md) — marcos Git e auditoria histórica das versões do próprio fork.
+6. [docs/LOST_FEATURES_RECOVERY.md](docs/LOST_FEATURES_RECOVERY.md) — recursos implementados depois do baseline e desaparecidos no rollback.
+7. [docs/FUTURE_FEATURES_BACKLOG.md](docs/FUTURE_FEATURES_BACKLOG.md) — somente funcionalidades nunca implementadas em qualquer versão histórica; conferir commits antes de classificar.
+8. [docs/CLEAN_REBUILD_MASTER_PLAN.md](docs/CLEAN_REBUILD_MASTER_PLAN.md) — estratégia geral.
+9. [docs/CLEAN_REBUILD_FEATURE_CATALOG.md](docs/CLEAN_REBUILD_FEATURE_CATALOG.md) — ordem e classificação resumida.
+10. [docs/CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md](docs/CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md) — inventário item a item.
+11. [docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md](docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md) — reconhecimento/aceite da base de código escolhida.
+12. [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) — contexto técnico permanente.
+13. [USER_FEEDBACK_AND_REMEDIATION_PLAN.md](USER_FEEDBACK_AND_REMEDIATION_PLAN.md) — decisões e requisitos confirmados.
+14. [docs/EXECUTION_LOG.md](docs/EXECUTION_LOG.md) — histórico cronológico, evidências, decisões, SHAs, testes e artefatos.
+15. [docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md](docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md) — prompt curto de continuidade; orienta continuar pela Fase 0, não começar implementação.
 
 ## Documentos ativos e suas funções
 
