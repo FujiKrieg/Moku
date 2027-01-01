@@ -34,6 +34,8 @@
 - Mostrar e filtrar pelo repositório de origem. Não resolver a propriedade usando somente nome, package name ou Source ID quando houver ambiguidade.
 - Preservar a proveniência da obra/Source após remoção da extensão. Quando não houver informação suficiente, marcar origem desconhecida/não registrada, sem adivinhar.
 - Obras de Sources removidas/indisponíveis continuam acessíveis na Biblioteca.
+- Acervo por extensão/Source com pesquisa e filtros locais, contagens, estado, entrada para migração e gerenciamento das obras salvas.
+- Conteúdo local com importação por arquivo ou pasta quando suportado; renomear ou excluir entradas locais mediante ação explícita.
 
 ### Configurações, credenciais e saúde
 - Configurações individuais por extensão/Source, com os tipos de campo que a extensão expuser: toggle, opções/listas, multisseleção e texto.
@@ -215,6 +217,7 @@
 - Comparação lado a lado/slider com zoom, pan, enquadramento e posição sincronizados.
 - Salvar perfil por obra com modelo, versão, escala e parâmetros; permitir repetir e optar por não aplicar upscale.
 - Preservar original e master upscaled intactos. Modo “Tamanho visual original” apresenta derivado 2x/4x aproximadamente no tamanho visual do original; manter Pixels 1:1 e Ajustar à largura como modos separados.
+- Aplicar a apresentação visual do derivado com coerência em Single Page, Double Page, Long Strip e PDF quando houver derivado compatível.
 - Renderizar/reduzir com qualidade adequada a line art, retículas e letras; nunca reencodar/substituir o original com uma redução destrutiva.
 - Cache separado por hash da origem e parâmetros de engine/modelo/versão; invalidação nunca apaga originais nem progresso.
 - Usar derivado compatível automaticamente quando pronto; caso contrário abrir original imediatamente.
