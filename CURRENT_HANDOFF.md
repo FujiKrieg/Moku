@@ -22,7 +22,7 @@ O baseline antigo Moku Test #28 permanece uma referência para investigar o pró
 6. Não implementar AniList/MAL. Discord Rich Presence permanece, mas não foi considerado funcional apenas por existir no código: precisa de smoke test e validação de reconexão/ciclo de vida.
 7. A comparação com o 0.17 deve considerar qualidade, opções e controle, não só existência. O Popular Right Now e a Pesquisa Global próprios dos forks antigos são superiores às versões simples do upstream e precisam ser recuperados no Lote 5.
 8. Hero, descrição e atividade da Home nativos devem ser aproveitados; a ambiência precisa ser comparada explicitamente aos modos aprovados, sem presumir que o 0.17 já os tenha.
-9. O Lote 2 foi delimitado como gestão/apresentação de ficha, múltiplas Sources, inventário de capítulos, gaps, filtros/ordenação e progresso operacional; não reimplementa o fundamento de identidade de idioma/Source do Lote 1.
+9. O Lote 2 foi delimitado como gestão/apresentação de ficha, múltiplas Sources, inventário de capítulos, gaps, filtros/ordenação e progresso operacional; não reimplementa o fundamento de identidade de idioma/Source do Lote 1. Associar Sources não pode fundir as entradas PT-BR/EN independentes da Biblioteca nem compartilhar progresso quando a variante exige estado separado.
 10. No Lote 3, configurações são opções da extensão; credenciais são dados de autenticação por Source; coexistência é manter vários repositórios/extensões simultaneamente sem colisões de pacote/Source ID ou sobrescrita de configurações/associações.
 
 ## Documentos principais
