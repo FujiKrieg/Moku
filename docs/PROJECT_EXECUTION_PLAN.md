@@ -24,12 +24,16 @@ O baseline Moku Test #28 dos forks antigos continua útil para localizar impleme
 Consultar [docs/MOKU_017_BASELINE_RECONCILIATION.md](MOKU_017_BASELINE_RECONCILIATION.md) e inspecionar o código real no checkout utilizado.
 
 Regra:
-- Nativo e aprovado no 0.17: preservar e incluir nos testes de não regressão; não reconstruir.
-- Nativo parcialmente: manter o que funciona e implementar apenas o delta comprovado.
+- Nativo equivalente ou melhor que o comportamento aprovado: preservar e testar; não reconstruir.
+- Nativo parcial: manter o que funciona e completar somente o delta comprovado.
+- Nativo, mas inferior à implementação própria aprovada nos forks antigos: não marcar como concluído; recuperar/portar a implementação superior ou suas capacidades.
+- Nativo com regressão/instabilidade: corrigir e testar.
 - Ausente: implementar conforme a lista mestra e o lote.
 - Incerto: investigar o caminho UI → estado → adapter → GraphQL/REST → backend → banco antes de alterar.
 
-A lista de 217 funcionalidades é o escopo do produto, não uma ordem automática de trabalho. A roadmap liga cada faixa de IDs aos lotes e assinala capacidades da base que devem ser mantidas.
+A comparação deve incluir comportamento, opções, controle/granularidade, qualidade, velocidade, estabilidade e preservação de estado/dados. “Existe no upstream” não equivale a “está aprovado”. Exemplos conhecidos: Popular Right Now e Pesquisa Global do upstream são inferiores às soluções próprias anteriores; ambiência da Home ainda precisa de comparação explícita; Discord exige validação runtime.
+
+A lista de 217 funcionalidades é o escopo do produto, não uma ordem automática de trabalho. A roadmap liga cada faixa de IDs aos lotes. Os forks antigos são fonte ativa de recursos superiores aprovados, e não somente referência histórica.
 
 ## 4. Estados permitidos
 
@@ -81,7 +85,8 @@ CI verde, existência de componente, build ou Setup não equivalem a aceite func
 
 Quando o usuário trouxer ideia, correção ou nova funcionalidade:
 - procurar primeiro se já existe na base, nos forks antigos, no código e nos documentos;
-- não duplicar recurso nativo do 0.17;
+- comparar a qualidade e a completude da solução nativa com a implementação própria aprovada;
+- não duplicar recurso nativo equivalente ou superior; não aceitar recurso nativo inferior como concluído;
 - adicionar ou revisar o item correspondente na lista mestra;
 - associar o pedido ao lote correto, registrando prioridade, dependências, risco de dados/performance e critérios de teste;
 - atualizar roadmap, handoff, índice, plano e prompt se a ordem/escopo mudar;
@@ -96,7 +101,7 @@ Quando o usuário trouxer ideia, correção ou nova funcionalidade:
 - Não remover, mesclar, migrar, associar ambiguamente ou substituir conteúdo automaticamente.
 - AniList e MyAnimeList estão fora do escopo.
 - Sync entre instalações não está aprovado; não o tornar requisito.
-- Discord Rich Presence deve ser preservado.
+- Discord Rich Presence deve ser preservado e testado em runtime; código presente não comprova conexão/ciclo de vida funcionais.
 - Downloads convencionais não são a finalidade principal; a área é Preparação.
 - Não criar cache persistente, pré-carga, worker ou CoverWarmup adicional de capas. Somente reutilizar imediatamente a imagem já disponível ao abrir ficha/prévia.
 - O original de qualquer página processada deve permanecer intacto.
