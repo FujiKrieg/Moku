@@ -35,6 +35,8 @@ O reconhecimento inicial não é uma fila de correções herdada dos forks antig
 | LANG-05 | Preferência | Ordem global PT-BR → EN pode ser alterada, persistida e aplicada onde há configuração nativa. |
 | LANG-06 | Configuração individual | Gear abre preferências da Source correta; segredos permanecem mascarados. |
 | LANG-07 | Identidade | Repositório, extensão e variante não se misturam em busca, ficha e biblioteca. |
+| LANG-08 | Manga Ball PT-BR | A Source Manga Ball é identificada pelo nome correto, retorna apenas a variante PT-BR no filtro PT-BR e mantém a mesma origem na ficha, capítulos e leitor. |
+| LANG-09 | Xcomic PT-BR | A Source Xcomic é identificada pelo nome correto, abre a variante PT-BR e mantém cabeçalho, capítulos, progresso e retomada associados a essa variante. |
 | EXT-01 | Repositórios | Adicionar/sincronizar/arquivar/reativar não perde catálogo válido. |
 | EXT-02 | Instalação | Instalar, atualizar, remover e sideload apresentam resultado e estado coerentes. |
 | EXT-03 | Obras salvas | Acervo por Source aparece sem exigir abertura individual prévia de cada Source. |

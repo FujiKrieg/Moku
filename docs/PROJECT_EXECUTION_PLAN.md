@@ -80,9 +80,11 @@ Escopo:
 - Preservação da origem e do idioma da obra em busca, ficha, biblioteca, capítulos, leitor e serviços.
 - Pequenos aprimoramentos restantes da tela Extensions: catálogo e filtros de variantes, preferências individuais, credenciais mascaradas, acervo por Source, health checks e ações de repositório/instalação que forem confirmadas no inventário.
 - Comportamento claro quando a Source não oferece configuração nativa de idioma.
+- Usar Manga Ball e Xcomic como casos concretos de regressão PT-BR; preservar exatamente esses nomes e confirmar a variante real em ficha, Biblioteca, capítulos, cabeçalho do leitor, progresso e retomada.
 
 Critérios de aceite:
 - Testes separados para PT-BR, EN e ALL.
+- Casos reais obrigatórios: Manga Ball PT-BR e Xcomic PT-BR, sem trocar nome, fonte, variante ou idioma entre pesquisa, ficha, Biblioteca e leitor.
 - Duas variantes da mesma extensão não podem misturar obras, capítulos ou progresso.
 - Preferência global não pode esconder outros idiomas de ALL.
 - Configuração individual precisa ser persistida e reaplicada.
