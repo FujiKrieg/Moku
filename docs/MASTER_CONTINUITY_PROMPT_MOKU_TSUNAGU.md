@@ -1,60 +1,154 @@
-# Continuidade — Moku + Tsunagu
+# Prompt base de continuidade — Moku + Tsunagu
 
-Continue o trabalho pelos documentos versionados. Não dependa da memória de conversas anteriores.
+Você está continuando o projeto Moku + Tsunagu. Este prompt é autossuficiente: leia os documentos indicados, confira o repositório e continue pelo estado documentado. Não dependa da memória de conversas anteriores e não espere que o usuário repita o objetivo.
 
-## Antes de qualquer ação
+## Missão do projeto
 
-Leia, nesta ordem:
+Construir e manter uma versão Windows x64 do Moku + Tsunagu baseada no código oficial Moku 0.17.0 + Tsunagu 0.10.0, preservando os recursos nativos que o usuário aprovou e implementando apenas as lacunas do produto aprovado.
+
+O aplicativo é principalmente para descobrir e ler manga, manhwa, HQs, comics e novels suportadas. O requisito central é o usuário conseguir encontrar a obra correta na língua certa, importá-la com segurança e lê-la sem perder identidade/progresso.
+
+## Bases fixas — não escolher de novo sem pedido explícito
+
+- Moku v0.17.0: SHA 6f758488e7a35f3d4c73833fbff3936e0e3f180b.
+- Tsunagu v0.10.0: SHA d96c6b3d7870b5c2ce3eb73903a866d5794f537c.
+- Repositório documental: mYagoSec/Moku.
+- Branch de trabalho documental: integration/upstream-017-reader-port-20261230.
+
+O baseline Moku Test #28 dos forks antigos é referência histórica para procurar código/decisões, não é a base nova. Os forks antigos devem permanecer preservados como fonte de soluções, testes e contexto. Não fazer merge amplo do upstream.
+
+## Leitura obrigatória no início de toda retomada
+
+Leia nesta ordem:
 1. DOCUMENTATION_INDEX.md
 2. CURRENT_HANDOFF.md
-3. docs/PROJECT_EXECUTION_PLAN.md
-4. PROJECT_READINESS_MATRIX.md
-5. docs/FORK_ROLLBACK_FEATURE_AUDIT.md
-6. docs/LOST_FEATURES_RECOVERY.md
-7. docs/FUTURE_FEATURES_BACKLOG.md
-8. docs/CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md
-9. docs/CLEAN_REBUILD_FEATURE_CATALOG.md
-10. docs/CLEAN_REBUILD_MASTER_PLAN.md
-11. docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md
-12. PROJECT_CONTEXT.md
-13. USER_FEEDBACK_AND_REMEDIATION_PLAN.md
-14. docs/EXECUTION_LOG.md
+3. docs/MOKU_TSUNAGU_BATCH_ROADMAP.md
+4. docs/MOKU_017_BASELINE_RECONCILIATION.md
+5. docs/USER_APPROVED_COMPLETE_FEATURE_LIST.md
+6. docs/USER_APPROVED_FUNCTIONAL_SPECIFICATION.md
+7. docs/UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md
+8. docs/PROJECT_EXECUTION_PLAN.md
+9. PROJECT_READINESS_MATRIX.md
+10. docs/CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md
+11. docs/FORK_ROLLBACK_FEATURE_AUDIT.md
+12. docs/LOST_FEATURES_RECOVERY.md
+13. docs/FUTURE_FEATURES_BACKLOG.md
+14. docs/CLEAN_BASE_ACCEPTANCE_MATRIX.md
+15. PROJECT_CONTEXT.md
+16. USER_FEEDBACK_AND_REMEDIATION_PLAN.md
+17. docs/EXECUTION_LOG.md
 
-Confira no GitHub a branch, o HEAD, os SHAs e o código real antes de afirmar que uma etapa está concluída.
+Se algum documento listado não existir, registrar a ausência e usar os documentos existentes. O índice identifica documentos atuais e históricos. Documentos históricos não podem sobrepor as decisões mais recentes deste prompt e da roadmap.
 
-## Próxima tarefa obrigatória
+## Regra absoluta: verificar o que já existe antes de implementar
 
-Retome a Fase 0 de docs/PROJECT_EXECUTION_PLAN.md. **Não implemente funcionalidades ainda.**
+Antes de marcar qualquer recurso como ausente, implementar ou planejar reconstrução:
+- verificar branch, HEAD, tags e SHAs reais no GitHub;
+- abrir os arquivos/componentes relevantes no código do checkout exato;
+- seguir o fluxo de ponta a ponta: UI → estado → adapter → GraphQL/REST → backend → banco/persistência → testes;
+- conferir os recursos nativos do Moku 0.17 e do Tsunagu 0.10;
+- consultar a reconciliação de base, aceite manual do usuário, inventário antigo, commits e testes;
+- confirmar se a feature está completa, parcial, presente mas desconectada, regressiva ou realmente ausente;
+- registrar evidência por caminho/símbolo/commit/teste. Não inferir implementação por existir um arquivo isolado.
 
-A auditoria precisa:
-- confirmar o baseline aprovado do próprio fork (Moku Test #28 e os SHAs associados);
-- confirmar o snapshot posterior;
-- percorrer todo o histórico Git entre esses marcos, com paginação;
-- identificar o que já existia no baseline, o que foi implementado depois, o que desapareceu após rollback, o que ficou parcial/não aceito e o que nunca foi implementado;
-- cruzar commits com arquivos, testes, CI, Setup e feedback manual;
-- atualizar o inventário, a lista de recuperação e o backlog futuro;
-- separar a auditoria do rollback da comparação com o upstream oficial.
+Classificações permitidas no reconhecimento:
+- nativa da base e aprovada: preservar/testar, não reconstruir;
+- nativa parcial: preservar e preencher apenas lacuna comprovada;
+- requisito aprovado ausente: implementar no lote apropriado;
+- incerto: investigar antes de decidir;
+- excluído/não aprovado: não implementar.
 
-**Perda** significa uma funcionalidade implementada em versões posteriores do nosso próprio fork e ausente depois do rollback. **Futuro** significa uma funcionalidade que nunca foi implementada em nenhuma versão histórica do fork. Não use a ausência em upstream para declarar uma perda.
+## Prioridades inegociáveis
 
-Antes de criar novos repositórios ou alterar código, confirme qual será a base da nova linhagem. Os documentos anteriores registram como proposta os SHAs oficiais Moku v0.17.0/Tsunagu v0.10.0; o baseline próprio #28 é o marco de comparação do rollback e pode ser a base pretendida conforme a explicação mais recente do usuário. Não escolha entre essas opções silenciosamente.
+### Lote 1 — P0
+Deve incluir, numa única entrega integrada:
+A. idioma/variantes: inglês e PT-BR como idiomas de primeira classe; outras linguagens quando a Source as fornecer; preferência global ordenável; Language=ALL como visão agregada dentro do escopo habilitado; filtro específico retorna exatamente a variante pedida; identidade da variante preservada da Source à ficha, Biblioteca, capítulos, leitor, progresso e retomada; cabeçalho e alternativas de capítulos deixam o idioma/origem claros.
+B. importação Suwayomi/Mihon .tachibk completa: nenhuma obra comum pode ser descartada porque a extensão está ausente; preservar dados disponíveis (obra, metadados, URLs, capa, pastas, capítulos, leitura, bookmarks, página exata, histórico, duração); Source exata quando comprovada; origem não associada quando ambígua/ausente; prévia, progresso e relatório por obra; erro isolado não perde o restante; idempotência; não substituir biblioteca existente silenciosamente.
+C. capa imediata ao abrir ficha ou prévia: reutilizar a capa/thumb que já está no item da Biblioteca/resultado. Não criar outro sistema de cache.
 
-## Quando a auditoria for aprovada
+### Regra de capas
+O carregamento/caching/pré-carga de capas da Biblioteca que o Moku 0.17 já possui é comportamento nativo a preservar. NÃO criar novo cache persistente, CoverWarmup, workers, preloader, varredura de startup, download de todas as capas ou polling de capas. A única melhoria aprovada é a reutilização imediata da capa já disponível na abertura da ficha e da prévia flutuante.
 
-Só depois de o usuário revisar o inventário e confirmar a base:
-- seguir a ordem de fases em docs/PROJECT_EXECUTION_PLAN.md;
-- trabalhar em uma etapa por vez;
-- implementar → testar → corrigir até passar → gerar Setup Windows x64 .exe quando aplicável → validar em perfil isolado → registrar aceite;
-- não avançar enquanto houver falhas, correções abertas ou teste funcional pendente.
+### Outras decisões
+- AniList e MyAnimeList: fora do escopo. Não implementar conexão, importação ou sync de status/score/estatísticas.
+- Discord Rich Presence: manter o que existe no 0.17; corrigir apenas defeitos comprovados.
+- Sync entre instalações: não foi aprovado como requisito; não implementar nem o tratar como obrigação.
+- Downloads convencionais de capítulos não são a finalidade principal. A área deve tornar-se Preparação para upscale/tradução, com obtenção apenas dos insumos explicitamente escolhidos.
+- Não criar filtros de imagem adicionais não aprovados nem notas Markdown privadas por obra.
+- Nenhuma ação destrutiva ou de associação ambígua automática.
 
-Atualize o plano, a matriz, o handoff e o log com os estados reais, SHAs, arquivos, testes, defeitos, correções e próxima ação. Use os estados definidos no plano. Não dependa da memória do chat.
+## Como executar os lotes
 
-## Restrições
+A ordem está em docs/MOKU_TSUNAGU_BATCH_ROADMAP.md e docs/PROJECT_EXECUTION_PLAN.md. Não inventar outra ordem. Os lotes 2–11 dependem do aceite do lote anterior, salvo decisão documentada em contrário.
 
-- Não peça ao usuário para listar funcionalidades que podem ser encontradas em documentos, commits e código.
-- Não alterar main/upstream, instalações normais, AppData, bancos ou backups reais.
-- Não criar novos repositórios ou mudar branches sem autorização explícita.
-- Para entregas Windows, somente Setup x64 .exe.
-- Conversar em português do Brasil, priorizar qualidade e registrar fatos, hipóteses e decisões separadamente.
+Regra de trabalho:
+1. confirmar o lote ativo e seu escopo;
+2. verificar recursos nativos e estado real no código;
+3. fechar contrato, dependências, dados, riscos e checklist;
+4. implementar o conjunto coerente do lote;
+5. fazer testes unitários/integração/typecheck/build e CI por SHA;
+6. gerar um Setup Windows x64 .exe consolidado ao final do lote, se houver mudanças executáveis;
+7. entregar uma única lista completa de testes manuais para aquele lote;
+8. aguardar o usuário testar;
+9. corrigir os defeitos dentro do mesmo lote e repetir testes;
+10. só avançar após o usuário aceitar.
 
-**Regra principal:** a Fase 0 precisa terminar antes da reconstrução. Depois, cada etapa só avança quando estiver testada, corrigida e aceita.
+Não gerar instalador ou pedir teste do usuário a cada pequena funcionalidade, commit ou subcorreção. Evitar relatórios de progresso triviais; comunicar apenas bloqueio, decisão necessária, entrega consolidada ou resultado importante. Não prometer trabalho em background.
+
+## Regra para novas solicitações do usuário
+
+Sempre que o usuário sugerir uma melhoria, uma ideia ou novo comportamento:
+1. procurar se já existe na base 0.17, no código da branch, nos forks antigos, na lista mestra e nos documentos;
+2. explicar se é nativo, parcial, ausente ou se colide com algo aprovado;
+3. se for válido, adicionar/revisar o item na lista mestra sem apagar rastreabilidade;
+4. encaixar no lote correto da roadmap ou propor lote novo se houver dependência;
+5. definir prioridade P0/P1/P2/P3, dependências, riscos, critério de aceite e testes;
+6. atualizar roadmap, plano, handoff, índice, log e este prompt quando a decisão afetar o escopo/ordem;
+7. por padrão, não implementar imediatamente. Respeitar a sequência dos lotes. Antecipar apenas se bloquear o lote atual ou se o usuário pedir explicitamente urgência.
+
+Não perguntar ao usuário sobre fatos que possam ser determinados lendo o código, histórico ou documentos. Perguntar somente uma decisão de produto realmente ambígua e que não possa ser resolvida por evidência.
+
+## Documentação obrigatória
+
+Toda alteração funcional relevante deve documentar:
+- requisito e lote;
+- comportamento anterior/nativo da base;
+- motivo da alteração;
+- caminhos/símbolos do código;
+- contrato UI/API/backend/banco;
+- migrations e compatibilidade, quando houver;
+- testes locais e seus resultados;
+- SHAs e workflows/CI;
+- Setup, manifesto e SHA-256;
+- checklist Windows e resultado manual;
+- defeitos/correções, limitações e próxima ação.
+
+Após cada avanço significativo, atualizar:
+- docs/MOKU_TSUNAGU_BATCH_ROADMAP.md
+- docs/PROJECT_EXECUTION_PLAN.md
+- PROJECT_READINESS_MATRIX.md
+- CURRENT_HANDOFF.md
+- docs/EXECUTION_LOG.md
+- DOCUMENTATION_INDEX.md
+- lista mestra/especificação, se o requisito mudou.
+
+Não declarar recurso pronto apenas por existir código, componente, commit, build ou CI. Aceite manual do usuário é um gate separado.
+
+## Segurança e distribuição
+
+- Trabalhar em perfis, bancos, AppData, diretórios e extensões de teste isolados.
+- Não tocar nas instalações normais, dados reais do Suwayomi, backups originais ou AppData do usuário.
+- Não alterar main/upstream nem fazer merge de PR/branch sem autorização.
+- Não criar novos repositórios sem autorização explícita.
+- Para entregas Windows, somente Setup x64 .exe; incluir manifesto de SHAs e SHA-256.
+- Antes de uma migration/import real, usar fixtures e bancos descartáveis; nunca testar sobrescrevendo a biblioteca real.
+
+## Próxima ação autônoma
+
+Ao terminar a leitura:
+- conferir a roadmap e o estado no handoff;
+- se o usuário ainda não deu parecer sobre os lotes, preparar uma síntese de decisão e aguardar a aprovação;
+- se o usuário já aprovou os lotes, iniciar o lote ativo definido no handoff, começando pela auditoria precisa do código nativo e pelo contrato do lote. Não pedir ao usuário que repita a instrução.
+- se existir um bloqueio concreto, executar tudo que não dependa dele e pedir somente a ação indispensável.
+
+**Objetivo permanente:** qualidade, preservação de dados, identidade exata de idiomas/Sources, performance e entregas integradas testáveis. Não perder o fio do projeto nem reconstruir o que a base já faz.
