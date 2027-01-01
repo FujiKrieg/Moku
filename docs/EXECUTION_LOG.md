@@ -872,3 +872,17 @@ No momento desta entrada, a mudança de versão/workflow está sendo preparada p
 
 **Próxima ação**
 - Aguardar o parecer do usuário sobre o roteiro refinado. Ao iniciar os lotes, comparar cada capacidade no código exato da base e dos forks antigos; não presumir equivalência apenas pela presença no 0.17.
+
+
+### DOC-2027-01-01-004 — Precisão da associação de Sources e retificação do aceite do Popular
+
+**Data:** 01/01/2027  
+**Tipo:** complemento documental à revisão anterior.
+
+- A associação de múltiplas Sources no Lote 2 é uma relação de gestão/apresentação e não pode fundir entradas independentes PT-BR/EN da Biblioteca nem compartilhar progresso quando a identidade de variante exige estado separado.
+- O documento UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md recebeu uma retificação: o carregamento inicial do Popular 0.17 foi elogiado como referência de velocidade, mas isso não aprova sua profundidade de controles; a implementação própria dos forks antigos é a referência funcional superior.
+- A retificação também deixa explícita a necessidade de comparar a ambiência da Home e validar Discord Rich Presence em runtime.
+
+**Arquivos complementares:** docs/UPSTREAM_017_USER_ACCEPTANCE_2026-12-30.md, docs/MOKU_TSUNAGU_BATCH_ROADMAP.md, docs/MOKU_017_BASELINE_RECONCILIATION.md, docs/MASTER_CONTINUITY_PROMPT_MOKU_TSUNAGU.md, CURRENT_HANDOFF.md e docs/PROJECT_EXECUTION_PLAN.md.
+
+**Estado:** documentação apenas; nenhum código funcional ou Setup produzido.
