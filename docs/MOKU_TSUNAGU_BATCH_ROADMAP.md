@@ -141,6 +141,7 @@ O documento MOKU_017_BASELINE_RECONCILIATION.md é a triagem inicial, não autor
 
 - Completar a ficha com a lista de todas as Sources/variantes associadas, mostrando repositório, extensão, Source, idioma e disponibilidade.
 - Permitir associar uma nova Source à mesma obra lógica somente quando houver evidência suficiente de identidade; distinguir Adicionar Source, Mesclar obras e Migrar origem principal.
+- A associação a uma mesma obra lógica não funde entradas independentes da Biblioteca: variantes PT-BR/EN permanecem registros separados quando a identidade da Source/variante assim exige, com progresso, capítulos e estado próprios. Relacionar Sources nunca pode mesclar estados automaticamente.
 - Mostrar total de capítulos por Source e estados distintos para contagem conhecida, ainda carregando, indisponível e zero real.
 - Preservar agrupamento nativo de versões alternativas de capítulo; completar seleção e metadados de cada versão sem reimplementar o agrupador.
 - Detector conservador de lacunas, indicando intervalos e grau de confiança. Não apontar falsos gaps por especiais, decimais, extras, numeração alternativa ou scanlators diferentes.
