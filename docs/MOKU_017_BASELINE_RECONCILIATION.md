@@ -96,6 +96,37 @@ O 0.17 já inclui:
 
 **Não reconstruir:** botões, telas e formatos básicos que já existem. O trabalho é melhorar a semântica do importador e a portabilidade que realmente faltar.
 
+## 2.10 Reconciliação resumida dos 217 itens da lista mestra
+
+Esta tabela evita interpretar cada item da lista como uma nova implementação. É uma triagem de base baseada no aceite manual do usuário, nos arquivos inspecionados e nos inventários históricos. A classificação não substitui a auditoria do lote ativo no código exato antes de alterar arquivos.
+
+| IDs da lista mestra | Situação preliminar em 0.17 | Diretriz |
+|---|---|---|
+| 1–5 | São identidade/regras gerais do produto, não uma feature isolada | Aplicar a todos os lotes; manter Windows x64, foco leitura, performance e proteção de dados. |
+| 6–8 | Parcial: o 0.17 já tem variantes e filtro de idioma, mas a semântica global/ALL e o percurso completo EN/PT-BR precisam ser fechados | Lote 1 completa a identidade e não reconstrói o seletor/telas do zero. |
+| 9–29 | Misto: catálogo, extensões, Sources, preferências, health e backend já têm componentes; colisões entre repositórios, proveniência e alguns fluxos precisam ser confirmados | Lote 3 audita cada capacidade e implementa apenas a lacuna real. |
+| 30–43 | Existe pesquisa por palavra-chave/Global Search na base, mas o upstream Search não foi aprovado pelo usuário como solução final; os forks antigos contêm melhorias de busca agrupada e preservação de estado | Lote 5 reaproveita a solução própria aprovada; não portar o layout upstream sem revisão. |
+| 44–51 | Navegação por Source, filtro Language, menu de contexto e adição à Biblioteca existem parcialmente/nativamente | Lote 5 preserva os componentes e completa saved/recent search e Quick Add conforme necessário. |
+| 52–60 | Tags e Popular Right Now existem na base | Lote 5 preserva a funcionalidade básica; adiciona somente semântica AND/OR, seleção independente de Sources, intercalação/snapshot e critérios já aprovados que ainda faltem. |
+| 61 | Descoberta por metadados depende do dado exposto na ficha e dos atalhos existentes | Lote 5 só completa o que não estiver conectado. |
+| 62–86 | Ficha, Source list, capítulo, agrupamento de versões, progresso e leitor básico existem | Lote 2 corrige identidade/idioma/gaps/filtros/progresso e preserva o agrupamento de versões; não cria uma ficha ou ChapterList alternativa. |
+| 87–102 | Biblioteca, pastas, vistas e estados básicos existem | Lote 4 aperfeiçoa ações em lote, filtros/sorts, diagnósticos e fluidez somente onde o código demonstrar lacuna. |
+| 103–111 | O 0.17 tem estrutura de migração/link/merge, mas a experiência individual/em lote e transferência precisam de verificação por cenário | Lote 6 melhora o fluxo existente, sem reconstruir um sistema paralelo. |
+| 112–117 | Importação .tachibk existe, mas foi confirmado que entradas remotas são ignoradas quando sua Source não está instalada; prévia/relatório por obra e tolerância a falhas também são insuficientes | Lote 1 corrige importação e preservação de todas as entradas. |
+| 118–120 | Exportação Mihon/Tachiyomi, snapshots SQLite e restore de banco já existem | Lote 11 valida round-trip e amplia apenas formatos/manifestos/segurança que estiverem faltando. |
+| 121–147 | Hero, descrição, Recent Activity, Heatmap e partes das estatísticas existem; o configurador completo de Highlights e suas fontes/opções é mais amplo | Lote 7 preserva Home nativa e completa a configuração de 10 destaques/5 pins/feeds/pasta/rotação/ambiência/histórico. |
+| 148–166 | Single/Double/Long Strip, controles principais e leitor de novels são nativos | Lote 8 corrige contratos e regressões, testa e adiciona apenas lacunas comprovadas; não reescreve os leitores. |
+| 167–181 | Há sistema de downloads/automação no código, mas o produto solicitado é Preparação para processamento, não download offline convencional | Lote 9 reorganiza o objetivo e implementa a fila de preparação/upscale/tradução sem polling agressivo. |
+| 182–194 | Integração local de upscale do escopo aprovado ainda é uma capacidade nova a construir sobre Upscayl/CLI | Lote 9. |
+| 195–201 | Pipeline integrado de tradução por OCR/inpainting/lettering é uma capacidade nova e complexa | Lote 10, separado do upscale e posterior a ele. |
+| 202 | Discord Rich Presence já está integrado no 0.17 | Preservar e testar ciclo de vida no Lote 11; não reconstruir. |
+| 203–210 | Armazenamento e alguns diagnósticos já existem; instrumentação/relatórios e limites variam | Lote 11 inspeciona por item e completa só as lacunas, preservando StorageInfo e snapshots. |
+| 211–217 | Prévia flutuante, menus de contexto, diálogos e interações já têm componentes nativos | Preservar. A correção de capa imediata pertence ao Lote 1; demais melhorias só se houver falha observada/necessidade aprovada. |
+
+**Status dessa tabela:** triagem inicial para evitar duplicação. Para qualquer linha descrita como “misto”, “parcial” ou “depende”, o lote correspondente deve consultar código e testes antes de alterar. Não usar esta tabela como afirmação de que cada subitem está 100% concluído.
+
+---
+
 ## 3. Auditoria concreta do importador .tachibk do 0.17
 
 Arquivos oficiais inspecionados na base fixada:
