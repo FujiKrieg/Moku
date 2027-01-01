@@ -1,41 +1,50 @@
-# Backlog de funcionalidades futuras — Moku + Tsunagu
+# Funcionalidades futuras — Moku + Tsunagu
 
-**Estado:** backlog para depois das prioridades essenciais. Nada aqui deve ser implementado automaticamente. A classificação deve permanecer separada entre ideia registrada e melhoria ainda não aprovada.
+**Definição:** funcionalidades desejadas que ainda não foram implementadas em nenhuma versão histórica dos nossos forks.
 
-## Ideias futuras já registradas no inventário
+Se um recurso foi implementado depois do baseline aprovado e desapareceu após o rollback, ele pertence a [LOST_FEATURES_RECOVERY.md](LOST_FEATURES_RECOVERY.md), não a este backlog.
 
-| ID | Ideia | Observação |
+## Regra de confirmação
+
+Antes de chamar algo de futuro:
+1. Pesquisar os feedbacks, documentos, issues, PRs e planejamentos.
+2. Pesquisar o histórico completo de commits do Moku e Tsunagu.
+3. Verificar se existiu código funcional, integração, teste, Setup ou aceite.
+4. Se existiu depois do baseline, encaminhar para auditoria de rollback.
+5. Se nunca existiu funcionalmente, registrar como futuro.
+6. Separar pedido aprovado de ideia ocasional.
+
+## Candidatos ainda não reconciliados
+
+Os itens abaixo aparecem em notas anteriores, mas precisam ser cruzados com o histórico antes de serem chamados de futuros confirmados:
+
+| ID provisório | Ideia | Situação |
 |---|---|---|
-| FUT-01 | Tradução opcional de capítulos | Preservar o original e permitir alternar/comparar. |
-| FUT-02 | Upscale local de páginas por obra | Manter original e proveniência do derivado. |
-| FUT-03 | Integração local com ferramenta de upscale | Não automatizar a interface gráfica do aplicativo externo. |
-| FUT-04 | Preparação/pré-carregamento de capítulos em segundo plano | Fila com prioridade, limite de recursos, cancelamento e estado visível. |
-| FUT-05 | Cache de páginas em disco | Avaliar espaço, I/O e utilidade para releitura/offline. |
-| FUT-06 | Prévia flutuante | Melhorias opcionais e protótipo antes de decidir. |
-| FUT-07 | Recent Activity | Novos formatos de apresentação, mantendo os dados existentes. |
-| FUT-08 | Biblioteca | Melhorias adicionais de navegação e scroll. |
-| FUT-09 | Notificações nativas do Windows | Definir eventos, controles e frequência. |
-| FUT-10 | Tracking | Outros provedores além dos já existentes. |
-| FUT-11 | Menus de contexto | Refinamentos depois de inventariar todas as ações. |
+| FUT-CAND-01 | Tradução opcional de capítulos, preservando o original e permitindo alternar/comparar | Pesquisar histórico/protótipos. |
+| FUT-CAND-02 | Upscale local de páginas por obra, mantendo original e derivado | Pesquisar histórico/provas de conceito. |
+| FUT-CAND-03 | Integração local com ferramenta de upscale | Pesquisar histórico e decisões. |
+| FUT-CAND-04 | Preparação/pré-carregamento de capítulos em segundo plano | Verificar se existiu protótipo. |
+| FUT-CAND-05 | Cache de páginas em disco | Verificar se já foi implementado. |
+| FUT-CAND-06 | Melhorias na prévia flutuante | Separar o que já existe da melhoria desejada. |
+| FUT-CAND-07 | Novos formatos de Recent Activity | Verificar feedbacks e implementações posteriores. |
+| FUT-CAND-08 | Melhorias adicionais de navegação/scroll da Biblioteca | Pode já ter sido implementado após o baseline; pesquisar antes. |
+| FUT-CAND-09 | Notificações nativas do Windows | Distinguir avisos internos de notificações do sistema. |
+| FUT-CAND-10 | Outros provedores de tracking | Conferir os provedores já presentes em qualquer versão. |
+| FUT-CAND-11 | Refinamentos de menus de contexto | Distinguir ações existentes de novas melhorias. |
 
-## Candidatos técnicos encontrados nas auditorias — ainda não aprovados como escopo
+## Candidatos técnicos de auditoria
 
-Estes itens aparecem como lacunas ou possíveis melhorias de paridade. Não devem ser tratados como pedidos confirmados sem revisão:
+Não são requisitos aprovados automaticamente:
+- extensionListUrl/listas externas de repositório.
+- Aviso quando extensão sai do índice.
+- Identificador numérico versionCode.
+- Verificação de assinatura de artefatos.
+- Renovação de URL de capa expirada.
+- Idiomas genéricos pt e pt-PT além de PT-BR.
+- Tradução integral da interface, caso ainda não esteja coberta pela base escolhida.
+- Consulta leve de Sources na prévia.
+- Outros provedores de tracking.
 
-- Suporte a lista externa de repositório de extensões (extensionListUrl).
-- Aviso de extensão que deixou de constar no índice.
-- Uso de identificador numérico de versão (versionCode) para comparação mais confiável.
-- Validação/verificação de assinatura de artefatos, após estudar o modelo dos repositórios.
-- Renovação de URL de capa expirada mantendo a imagem anterior.
-- Suporte adicional a tags de idioma genéricas como pt e pt-PT, sem substituir PT-BR.
-- Tradução integral da interface para português, caso ainda não exista na base oficial.
-- Consulta leve de Sources para evitar efeitos colaterais de sincronização em telas de prévia.
-- Avaliar outros provedores de tracking apenas se houver necessidade real.
+## Regra
 
-## Regra de priorização
-
-1. Não iniciar FUT enquanto Fases 1 e 2 estiverem pendentes.
-2. Não iniciar FUT enquanto houver defeitos bloqueadores nas funcionalidades essenciais.
-3. Cada item precisa de aprovação, escopo, dependências, análise de custo/risco e critérios de teste.
-4. Um item pode ser descartado, adiado ou redefinido; registrar a decisão e o motivo.
-5. Atualizar o plano de execução somente depois da aprovação explícita do item.
+Não iniciar este backlog antes das prioridades essenciais. Cada item confirmado como futuro precisa de aprovação, escopo, dependências, custo/risco e critérios de teste. Estar documentado não autoriza implementação automática.

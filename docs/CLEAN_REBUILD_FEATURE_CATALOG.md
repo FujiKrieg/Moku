@@ -1,58 +1,44 @@
 # Catálogo priorizado — reconstrução limpa Moku + Tsunagu
 
 **Revisado:** 01/01/2027  
-**Objetivo:** mostrar a ordem aprovada, apontar para o inventário item a item e separar funcionalidades antigas, perdas ainda não confirmadas e ideias futuras.
+**Objetivo:** separar o que foi preservado no baseline, o que se perdeu no rollback do nosso próprio fork e o que nunca foi implementado.
 
-## 1. Ordem obrigatória
+## Ordem obrigatória
 
 | Ordem | Frente | Resultado esperado |
 |---|---|---|
-| 0 | Fechar auditoria e reconhecer a base oficial | Inventário reconciliado; saber o que Moku 0.17.0/Tsunagu 0.10.0 já oferecem sem adaptações. |
-| 1 | Idiomas e Extensions | PT-BR, EN, ALL, identidade correta de Source/variante e pequenos aprimoramentos restantes. |
-| 2 | Backup e Suwayomi | Importar integralmente a biblioteca do .tachibk, inclusive obras sem extensão/repositório disponível. |
-| 3 | Funcionalidades próprias | Reconstruir seletivamente os recursos do fork antigo que não forem cobertos pelo upstream. |
-| 4 | Futuro | Ideias opcionais somente depois das funcionalidades essenciais. |
+| 0 | Auditoria histórica e definição da base | Confirmar baseline #28, snapshot posterior, perdas do rollback e funcionalidades futuras; resolver separadamente qual código será a base da nova linhagem. |
+| 1 | Idiomas e Extensions | PT-BR, EN, ALL, identidade de Source/variante e pequenos aprimoramentos restantes. |
+| 2 | Backup e Suwayomi | Importação completa do .tachibk e validação de .mokubackup, .mokuext e snapshots. |
+| 3 | Funcionalidades próprias | Recuperar os recursos aprovados que se perderam no rollback, por dependência, sem perder os que já estavam no baseline. |
+| 4 | Futuro | Somente recursos nunca implementados em nenhuma versão histórica, após aprovação. |
 
-O ciclo de implementação e aceite está em [PROJECT_EXECUTION_PLAN.md](PROJECT_EXECUTION_PLAN.md).
+O ciclo de implementação e testes está em [PROJECT_EXECUTION_PLAN.md](PROJECT_EXECUTION_PLAN.md).
 
-## 2. Inventário detalhado
+## Inventário detalhado
 
-[CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md](CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md) é a descrição funcional item a item. Abrange idiomas e extensões; backup; busca; Popular; Tags; Home; Biblioteca; ficha e capítulos; leitor; novels; arquivos locais; migração; downloads; automação; integrações; Sync; desempenho e ideias futuras.
+[CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md](CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md) é a descrição item a item. Ainda precisa receber classificação cronológica individual.
 
-O inventário não deve ser considerado fechado até que todos os itens sejam cruzados com as três auditorias técnicas, feedbacks e histórico de commits.
+## Significado das categorias
 
-## 3. Classificação de evidência
+- **Preservada:** já existia no baseline aprovado do nosso próprio fork.
+- **Perdida no rollback:** foi implementada em versão posterior do nosso fork e desapareceu ao voltar para o baseline.
+- **Parcial/não aceita:** foi iniciada, mas não chegou a existir como fluxo integrado aceito.
+- **Futura:** nunca foi implementada em qualquer versão histórica do fork.
+- **Nativa da base de partida:** já existe na base de código escolhida para nova linhagem; classificação independente.
 
-Cada item deve distinguir:
-- Implementado e comprovado no fork antigo.
-- Implementado parcialmente ou sem integração comprovada.
-- Solicitado/planejado, mas não implementado.
-- Já existente no upstream oficial.
-- Ausente no upstream e candidato a reconstrução.
-- Perda confirmada após comparação.
-- Futuro opcional.
-- Decisão pendente ou não comprovado.
+A ausência de um recurso na base oficial não significa que ele foi perdido no rollback. A presença na base oficial também não apaga o fato histórico de que o fork o implementou antes.
 
-Existência de arquivo não significa funcionalidade integrada. A comparação deve seguir tela → estado → API → banco → persistência/restore → comportamento instalado.
+## Auditoria do rollback
 
-## 4. Descobertas já registradas
+Veja [FORK_ROLLBACK_FEATURE_AUDIT.md](FORK_ROLLBACK_FEATURE_AUDIT.md) e [LOST_FEATURES_RECOVERY.md](LOST_FEATURES_RECOVERY.md).
 
-1. O histórico diário/mensal antigo contém formatação HH:mm por capítulo e pode exibir página final.
-2. Home Highlights tem helper e configuração, mas a integração com o Hero visível precisa ser confirmada.
-3. Popular tem shuffle persistente para resultados que chegam; a ação de reverter foi comprovada na navegação por Source, não necessariamente no Popular.
-4. O importador antigo preserva obras com Source indisponível; o formato .tachibk não fornece packageName/chave de repositório por obra, e há campos de página/histórico que precisam de implementação completa.
-5. As auditorias antigas registram limitações e recursos adicionais que ainda precisam ser reconciliados item a item com o inventário.
+O histórico registra Moku Test #28 como baseline: Moku `cf6d60f6fa3a2587f6b617ecace6433f65138837`, Tsunagu `2b49df858754d14a38e9929ca5cd04e9eaa09d40`. Os heads históricos posteriores consultados são Moku `986db9536f0320a7607a74112d44a56511a82cec` e Tsunagu `296015172b9d55404c51c20244ed03c43e743aa2`. Compare estrutural encontrou 910/820 commits posteriores e 193/167 paths alterados; isso ainda não é inventário de perdas.
 
-## 5. Recursos antigos e possíveis perdas
+## Funcionalidades futuras
 
-A relação dos recursos encontrados no fork antigo e a matriz comparativa de recuperação estão em [LOST_FEATURES_RECOVERY.md](LOST_FEATURES_RECOVERY.md).
+O backlog [FUTURE_FEATURES_BACKLOG.md](FUTURE_FEATURES_BACKLOG.md) precisa conter apenas recursos nunca implementados nos forks. Itens implementados em versões posteriores e perdidos ao voltar devem ser transferidos para recuperação de rollback.
 
-**Não há perdas confirmadas ainda.** O inventário antigo existe, mas a matriz só pode identificar perdas depois de comparar cada recurso com a base oficial fixa e comprovar sua ausência ou diferença. Recursos apenas parcialmente integrados devem manter esse estado.
+## Comparação da base de código de partida
 
-## 6. Backlog futuro
-
-O backlog de ideias registradas e candidatos técnicos ainda não aprovados está em [FUTURE_FEATURES_BACKLOG.md](FUTURE_FEATURES_BACKLOG.md). A presença no backlog não autoriza implementação automática nem altera a prioridade das Fases 1 e 2.
-
-## 7. Regra para o reconhecimento do upstream
-
-A checagem da base limpa serve para identificar o que pode ser mantido nativamente e o que precisa ser reconstruído. Não deve transformar problemas específicos dos forks antigos em defeitos atribuídos à base oficial. Nenhum recurso será descartado apenas porque a implementação antiga está parcialmente integrada.
+A checagem da base escolhida serve para identificar o que já existe nativamente e evitar reconstrução desnecessária. Ela é separada da auditoria de rollback. A base de código inicial da nova linhagem deve ser confirmada antes da criação dos novos repositórios ou implementação.

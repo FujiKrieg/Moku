@@ -1,33 +1,31 @@
-# Matriz de prontidão — nova linhagem Moku + Tsunagu
+# Matriz de prontidão — Moku + Tsunagu
 
 **Snapshot:** 01/01/2027  
-**Fonte de estado detalhado:** [docs/PROJECT_EXECUTION_PLAN.md](docs/PROJECT_EXECUTION_PLAN.md). Esta matriz é apenas um resumo e não pode alterar a ordem do plano.
+**Fonte de estado detalhado:** [docs/PROJECT_EXECUTION_PLAN.md](docs/PROJECT_EXECUTION_PLAN.md). Esta matriz é resumo e não altera a ordem do plano.
 
 ## Estado geral
 
-- Nova linhagem: planejamento; implementação funcional ainda não iniciada.
-- Moku oficial de origem: v0.17.0 — 6f758488e7a35f3d4c73833fbff3936e0e3f180b.
-- Tsunagu oficial de origem: v0.10.0 — d96c6b3d7870b5c2ce3eb73903a866d5794f537c.
-- Forks antigos: preservados como referência técnica.
-- Novos repositórios: ainda não criados.
-- Auditoria: documentação extensa já existe; reconciliação item a item e classificação final de perdas ainda abertas.
-- Base oficial limpa: reconhecimento funcional isolado ainda pendente.
-- Nenhum recurso foi declarado perdido sem comparação verificável com a base oficial.
+- Auditoria de rollback do próprio fork: EM ANÁLISE.
+- Baseline técnico registrado: Moku Test #28 — Moku `cf6d60f6fa3a2587f6b617ecace6433f65138837`; Tsunagu `2b49df858754d14a38e9929ca5cd04e9eaa09d40`.
+- Snapshot posterior disponível: Moku `986db9536f0320a7607a74112d44a56511a82cec`; Tsunagu `296015172b9d55404c51c20244ed03c43e743aa2`.
+- Compare preliminar: 910 commits posteriores no Moku, 820 no Tsunagu; 193 e 167 caminhos de arquivo alterados. Não representa contagem de funcionalidades.
+- O histórico completo desses intervalos ainda não foi paginado/revisado.
+- A classificação de funcionalidades preservadas, perdidas, parciais e futuras permanece aberta.
+- A base de código da nova linhagem ainda precisa ser confirmada diante da distinção entre baseline aprovado do fork e SHAs oficiais registrados nos planos anteriores.
+- Nenhum repositório novo ou código funcional foi criado/alterado.
 
-## Fases e estado
+## Fases
 
 | Ordem | Fase | Estado | Próximo gate |
 |---|---|---|---|
-| 0 | Fechar auditoria, reconciliar inventário e reconhecer a base oficial | EM ANÁLISE | Cruzar as três auditorias com código/histórico e executar reconhecimento isolado dos SHAs fixos. |
-| 1 | Idiomas, Sources e pequenos aprimoramentos de Extensions | NÃO INICIADA | Fechar contrato PT-BR/EN/ALL e identidade de Source/variante. |
-| 2 | Backup e importação integral Suwayomi, .mokubackup, .mokuext e snapshots | NÃO INICIADA | Especificação de formato, fixtures e testes de integridade. |
-| 3 | Funcionalidades próprias do fork | NÃO INICIADA | Seguir as subetapas 3.1–3.8 do plano de execução. |
-| 4 | Futuro opcional | NÃO INICIADA | Revisar backlog e aprovar itens individualmente. |
+| 0 | Auditar o rollback do próprio fork, separar futuro e confirmar a base de partida | EM ANÁLISE | Confirmar baseline/snapshot, percorrer todos os commits, comprovar funcionalidades item a item e resolver a base inicial. |
+| 1 | Idiomas, Sources e Extensions | NÃO INICIADA | Contrato PT-BR/EN/ALL e identidade, com Manga Ball e Xcomic como testes. |
+| 2 | Backup e importação Suwayomi + formatos próprios | NÃO INICIADA | Especificação, fixtures, round-trip e integridade. |
+| 3 | Recuperação das funcionalidades próprias | NÃO INICIADA | Usar inventário cronológico e dependências aprovadas. |
+| 4 | Futuro nunca implementado | NÃO INICIADA | Confirmar por histórico e aprovar item a item. |
 
 ## Regra de aceite
 
-Cada etapa passa por especificação → implementação → testes → CI no SHA exato → Setup Windows x64 .exe → validação funcional no perfil isolado → correções, se necessárias → aceite.
+Para cada funcionalidade: especificar → implementar → testar → CI no SHA exato → Setup Windows x64 .exe → validar em perfil isolado → corrigir erros → aceitar. Não avançar com falhas ou teste manual pendente.
 
-Uma fase só muda para CONCLUÍDA / ACEITA quando todas as evidências e testes obrigatórios estiverem registrados. CI ou compilação, sozinhas, não concluem uma fase.
-
-Atualize esta matriz e o CURRENT_HANDOFF sempre que o estado mudar. O detalhamento, IDs, evidências, histórico e próxima ação ficam em docs/PROJECT_EXECUTION_PLAN.md e docs/EXECUTION_LOG.md.
+A fase só muda para CONCLUÍDA / ACEITA com evidências registradas. CI/build sozinhas não equivalem a aceite.

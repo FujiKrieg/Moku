@@ -1,56 +1,59 @@
-# Recursos antigos a preservar e possíveis perdas — Moku + Tsunagu
+# Funcionalidades perdidas no rollback — Moku + Tsunagu
 
-**Estado:** investigação aberta. Nenhum recurso está classificado como perda confirmada na nova linhagem enquanto a comparação funcional com os SHAs oficiais não for concluída.
+**Definição correta:** funcionalidades implementadas em versões posteriores do nosso próprio fork e que desapareceram quando voltamos para uma versão anterior aprovada.
 
-## Como interpretar
+Isso **não** significa funcionalidades ausentes na base oficial. O upstream é uma comparação separada.
 
-Há três perguntas diferentes:
-1. O recurso existia no fork antigo?
-2. O recurso já existe na base oficial Moku 0.17.0/Tsunagu 0.10.0?
-3. Se não existir no upstream, precisa ser reconstruído nesta nova linhagem?
+## Baseline e snapshot posterior
 
-Encontrar código antigo responde apenas à primeira pergunta. Encontrar um componente não prova integração completa. Um item só recebe o estado **PERDA CONFIRMADA / RECONSTRUIR** depois de comparar a implementação antiga com a base oficial, validar o escopo desejado e registrar evidência.
+A referência técnica registrada para a versão aprovada é Moku Test #28:
+- Moku `cf6d60f6fa3a2587f6b617ecace6433f65138837`.
+- Tsunagu `2b49df858754d14a38e9929ca5cd04e9eaa09d40`.
 
-## Recursos do fork antigo já mapeados
+Heads posteriores disponíveis para começar a investigação:
+- Moku `986db9536f0320a7607a74112d44a56511a82cec`.
+- Tsunagu `296015172b9d55404c51c20244ed03c43e743aa2`.
 
-O inventário detalhado é a lista canônica e deve continuar sendo atualizado item por item. Os principais grupos com evidência de implementação ou código parcial são:
+O Setup exato do #28 e o snapshot final anterior ao rollback ainda precisam ser confirmados. Ver [FORK_ROLLBACK_FEATURE_AUDIT.md](FORK_ROLLBACK_FEATURE_AUDIT.md).
 
-| Grupo | Recursos antigos mapeados | Referência |
-|---|---|---|
-| Idiomas e Extensions | PT-BR/EN/ALL, catálogo de variantes, preferências por Source, credenciais, health, repositórios, acervo e identidade/proveniência | Inventário §1 |
-| Backup e restore | Importação Suwayomi, obras sem extensão, .mokubackup, .mokuext, snapshots e Sync | Inventário §2 |
-| Busca e descoberta | Global Search, Popular Right Now, busca por Source, filtros e Tags AND/OR | Inventário §3 |
-| Home e histórico | Hero, pins, ambiência, Highlights parcialmente integrados, Recent Activity, Heatmap, detalhes diários/mensais, estatísticas e histórico | Inventário §4 |
-| Biblioteca | Pastas, abas, filtros, sete ordenações, ações em lote, capas, cache e diagnósticos | Inventário §5 |
-| Ficha e capítulos | Múltiplas Sources, alternativas, lacunas, progresso por variante, capas e atualização de capítulos | Inventário §6 |
-| Leitor e novels | Single/Double/Long Strip, presets, ajustes, zoom, seek, progresso, retomada, novels e arquivos locais | Inventário §7 |
-| Migração | Migração individual/em lote, revisão de candidatos e retomada de jobs | Inventário §8 |
-| Operação e integrações | Downloads, CBZ, automação, AniList, MyAnimeList, Discord Rich Presence, FlareSolverr, Sync e diagnósticos | Inventário §§9–10 |
+## O que conta como perda
 
-## Itens parciais ou que não devem ser apresentados como concluídos
+Um item só será **PERDIDO NO ROLLBACK — COMPROVADO** quando:
+1. foi implementado no próprio fork depois do baseline;
+2. seu fluxo chegou a existir funcionalmente, e não apenas como arquivo/rascunho;
+3. aparece no snapshot posterior;
+4. está ausente no estado para o qual voltamos;
+5. commits, diff e testes/Setup/feedback sustentam essa conclusão.
 
-- Home Highlights: helpers/configuração existem, mas a integração com o Hero visível precisa ser comprovada.
-- Importação/exportação de página exata e histórico: os campos existem no formato Suwayomi, mas o fluxo antigo consultado não os aplica integralmente.
-- Alguns recursos de desempenho/cache estão implementados em módulos distintos; o fluxo completo precisa de validação integrada.
-- Outros estados parciais estão descritos no inventário e nas auditorias. Preservar a classificação original até concluir o teste.
+## Estados
 
-## Matriz de perda — preencher após comparação com o upstream
+- Preservada no baseline #28.
+- Candidata a perdida no rollback.
+- Perdida no rollback — comprovada.
+- Parcial / não aceita.
+- Mudança interna (correção, refatoração, teste ou infraestrutura).
+- Não encontrada / precisa de investigação.
 
-| Recurso | Fork antigo | Upstream 0.17.0/0.10.0 | Nova linhagem | Evidência | Decisão |
-|---|---|---|---|---|---|
-| Cada item do inventário | Conferir item a item | Pendente de reconhecimento | Não implementado | Caminho/commit/teste | Preservar, adaptar, reconstruir ou manter nativo |
+## Grupos já identificados para investigação
 
-Não preencher a coluna de perda por suposição. Recursos que já existiam no upstream não são perdas. Recursos que estavam apenas parcialmente ligados no fork antigo devem permanecer parciais, mesmo que sejam desejáveis.
+- Home: Hero, highlights, ambiência, Activity, Heatmap e detalhes.
+- Busca e Popular: sessões, snapshots, shuffle, diversidade, paginação e retorno ao estado anterior.
+- Extensions: catálogo, configurações, health, acervo por Source/variante e migração.
+- Idiomas: PT-BR/EN/ALL, identidade de variantes e origem exibida no leitor.
+- Biblioteca: pastas, abas, filtros, ordenação, capas, cache, diagnósticos e scroll.
+- Ficha/capítulos: múltiplas Sources, alternativas, lacunas, atualização e progresso por variante.
+- Leitor: modos, seek, Long Strip, transições, presets, zoom e retomada.
+- Backup/Tsunagu: .mokubackup, .mokuext, snapshots, importação, identidade e Sync.
+- Operação: downloads, automação, fontes locais, FlareSolverr, tracking, Discord e diagnósticos.
 
-## Fontes obrigatórias para fechar esta matriz
+Essa lista é preliminar; cada grupo deve virar itens individuais no inventário com evidências.
 
-- docs/CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md
-- docs/audits/1 SUWAYOMI_FULL_ARCHITECTURE_AUDIT.md
-- docs/audits/2 MOKU_TSUNAGU_FULL_ARCHITECTURE_AUDIT.md
-- docs/audits/3 SUWAYOMI_MOKU_TSUNAGU_CORRELATION.md
-- USER_FEEDBACK_AND_REMEDIATION_PLAN.md
-- docs/EXECUTION_LOG.md
-- Histórico de commits dos dois forks antigos
-- Código e testes nos SHAs oficiais fixos
+## Matriz a preencher
 
-A matriz permanece aberta até que todas as linhas tenham sido reconciliadas ou explicitamente marcadas como não confirmadas.
+| ID | Funcionalidade | Estado no baseline | Primeiro commit posterior | Estado no snapshot avançado | Estado após rollback | Teste/Setup/aceite | Classificação | Decisão |
+|---|---|---|---|---|---|---|---|---|
+| ROL-0001 | Uma funcionalidade por linha | A verificar | SHA | A verificar | A verificar | Evidências | Candidata/comprovada/parcial/interna | Recuperar/preservar/descartar |
+
+**Não** comparar esta matriz com a base oficial para decidir se um recurso foi perdido. Comparar os próprios estados históricos do Moku e do Tsunagu.
+
+O inventário canônico é [CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md](CLEAN_REBUILD_DETAILED_FEATURE_INVENTORY.md). A auditoria só fecha após reconciliar todos os itens com commits, árvores, testes e histórico.
