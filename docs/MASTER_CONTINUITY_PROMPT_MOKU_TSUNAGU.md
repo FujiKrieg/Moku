@@ -4,7 +4,7 @@ Você está continuando o projeto Moku + Tsunagu. Este prompt é autossuficiente
 
 ## Missão do projeto
 
-Construir e manter uma versão Windows x64 do Moku + Tsunagu baseada no código oficial Moku 0.17.0 + Tsunagu 0.10.0, preservando os recursos nativos que o usuário aprovou e implementando apenas as lacunas do produto aprovado.
+Construir e manter uma versão Windows x64 do Moku + Tsunagu baseada no código oficial Moku 0.17.0 + Tsunagu 0.10.0, preservando recursos nativos somente quando forem equivalentes ou melhores que o produto aprovado; recuperando/portando funcionalidades próprias superiores dos forks antigos quando o upstream tiver uma versão inferior; e implementando as lacunas reais.
 
 O aplicativo é principalmente para descobrir e ler manga, manhwa, HQs, comics e novels suportadas. O requisito central é o usuário conseguir encontrar a obra correta na língua certa, importá-la com segurança e lê-la sem perder identidade/progresso.
 
@@ -47,16 +47,27 @@ Antes de marcar qualquer recurso como ausente, implementar ou planejar reconstru
 - abrir os arquivos/componentes relevantes no código do checkout exato;
 - seguir o fluxo de ponta a ponta: UI → estado → adapter → GraphQL/REST → backend → banco/persistência → testes;
 - conferir os recursos nativos do Moku 0.17 e do Tsunagu 0.10;
+- comparar cada recurso com os forks antigos, seus commits, testes e feedback aprovado — não basta encontrar uma tela/função com o mesmo nome;
+- avaliar comportamento, opções, granularidade, controle, qualidade, velocidade, estabilidade e preservação do estado/dados;
 - consultar a reconciliação de base, aceite manual do usuário, inventário antigo, commits e testes;
 - confirmar se a feature está completa, parcial, presente mas desconectada, regressiva ou realmente ausente;
 - registrar evidência por caminho/símbolo/commit/teste. Não inferir implementação por existir um arquivo isolado.
 
-Classificações permitidas no reconhecimento:
-- nativa da base e aprovada: preservar/testar, não reconstruir;
-- nativa parcial: preservar e preencher apenas lacuna comprovada;
+Classificações obrigatórias no reconhecimento:
+- nativa equivalente ou melhor que a implementação aprovada: preservar e testar, sem reconstruir;
+- nativa parcial: preservar o que funciona e completar apenas o delta comprovado;
+- nativa, porém inferior à implementação própria aprovada: recuperar/portar a versão superior ou suas capacidades; não marcar como concluída;
+- nativa com regressão/instabilidade: corrigir e provar por teste;
 - requisito aprovado ausente: implementar no lote apropriado;
-- incerto: investigar antes de decidir;
+- incerto/não auditado: investigar antes de decidir;
 - excluído/não aprovado: não implementar.
+
+Exemplos já decididos:
+- Popular Right Now do 0.17 não substitui o Popular aprimorado dos forks antigos; recuperar controles e seleção de Sources no Lote 5.
+- Pesquisa Global do 0.17 existe, mas foi considerada ruim; recuperar a implementação própria aprovada no Lote 5.
+- Hero/descrição/atividade nativos devem ser aproveitados; não presumir que os modos de ambiência estejam completos. Comparar e completar no Lote 7.
+- Discord Rich Presence existe no código, mas requer teste runtime/reconexão antes de ser declarado funcional.
+- Biblioteca/capas: preservar a experiência aprovada; não criar cache ou preloader novo. Só reusar imediatamente a capa já disponível ao abrir ficha/prévia.
 
 ## Prioridades inegociáveis
 
