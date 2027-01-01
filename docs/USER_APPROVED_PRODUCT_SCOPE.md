@@ -126,6 +126,7 @@
 - Mostrar se a obra já está salva e em quais pastas. Adicionar em outra pasta sem duplicar; remover de uma pasta exige confirmação explícita; Cancelar preserva tudo.
 - Rolagem longa suave e responsiva, sem jumps, microtravadas ou recarregamentos desnecessários de capas.
 - Reutilizar capas cacheadas e priorizar o que está visível sem limitar a visualização da coleção inteira.
+- Pré-aquecer em background, com concorrência limitada, capas conhecidas de obras salvas; atualizar o cache após adicionar/importar/sincronizar/migrar/alterar Source ou capa. Não executar downloads de páginas de capítulos como parte desse aquecimento.
 - Diagnóstico da Biblioteca para agrupar possíveis duplicatas, capas ausentes e Sources indisponíveis.
 - Duplicatas ficam para comparação/revisão manual; nunca mesclar, remover, substituir ou limpar automaticamente.
 - Preservar categorias, ordem, datas, membership e vínculos da Biblioteca importada.
@@ -160,6 +161,7 @@
 ## 9. Home, Hero, destaques, atividade e estatísticas
 
 - Hero com obra em destaque/continuação, capa, título, descrição/sinopse, metadados, progresso e ações para retomar/abrir.
+- Área Up Next/próximos capítulos e dados de tracking AniList/MyAnimeList próximos ao Hero quando cada serviço estiver conectado.
 - Sinopse em Markdown; se não houver, não deixar placeholder/espaço vazio. Buscar metadados da obra ativa sem bloquear o primeiro paint.
 - Home Highlights configuráveis pela engrenagem: 1–10 itens, até 5 pins manuais priorizados, sem duplicatas.
 - Fontes dos destaques: últimas lidas, últimas adicionadas, Popular Now com Sources selecionáveis, aleatórias, mais lidas pelo usuário e Biblioteca/pasta escolhida.
